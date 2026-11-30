@@ -27,9 +27,11 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
 - The pull counts from where the finger lands, not from the middle of the
   button; under 1.5 units of movement is no flick. A `pointercancel` drops the
   drag, and a finger still down when a shot starts is no flick.
-- A game controller (`src/lib/pad.ts`) flicks through the finger's own drag
-  in `board.ts`: the same band, arrow, lift and `flickFor`, so the physics
-  never knows which it was. The left stick points where the button goes,
+- A game controller (`src/lib/pad.ts`) flicks through the finger's own hold
+  in `board.ts` (`src/game/hold.ts`: idle, picked, aiming by finger or pad,
+  sliding the goleiro; each state draws what it holds and clears it on the
+  way out): the same band, arrow, lift and `flickFor`, so the physics never
+  knows which it was. The left stick points where the button goes,
   south flicks; buttons are named by where they sit (south is ✕ on a
   DualSense, B on an 8BitDo). Off the table the d-pad moves through the
   screen's buttons. A touch takes over at once.
@@ -138,6 +140,8 @@ src/game/table.ts         the table drawn: tray, felt, lines, goals, buttons
 src/game/board.ts         the table on the screen, shared: both sides, both
                           goleiros, a flick played out (a chip's ball rising off
                           its shadow), the finger (and a chip's lift, held for)
+src/game/hold.ts          who holds what on the table, finger or controller, as
+                          states, and the pure parts of it (the unit tests')
 src/game/partida.ts       a match on the screen, two players or one against the
                           computer (a round of the Copa too): the toss, the note
                           that turns to face whoever has to act, "Pro gol!" and
@@ -194,7 +198,7 @@ src/assets/tray.webp      the wooden tray, cut from the design handoff, its rim
                           as deep at the bottom as at the top
 tests/unit/               physics, planner, the match's rules, the computer, set-ups, teams,
                           squads, the Copa, the guide's demos, storage, sfx, speech, crests,
-                          the recordings, the controller's sticks, the state machines
+                          the recordings, the controller's sticks, the state machines, who holds what
 tests/e2e/                Playwright, real finger drags through the table's viewBox
                           (and a pretend controller, pad.spec.ts);
                           a screen that will not open (router), and a new version

@@ -28,6 +28,8 @@ import type { Team } from './teams';
 import { BAND, ballPiece, camAt, cssOf, goalPieces, goleiroPiece, type Attack, type Mark, type Piece, type Shape } from './camera';
 import { crestOf } from '../lib/crests';
 import { cycleFocus, latch, padInUse, pressFocused, pressShown, towards, usePad, type Sample } from '../lib/pad';
+import { machine } from '../lib/machine';
+import { HOLD_MOVES, nearest, nudge, waitOut, type Hold } from './hold';
 
 /** a goleiro's place across its line, or null for none */
 export interface Keepers {
@@ -495,45 +497,90 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
     tag.style.display = '';
   };
 
-  /* ── the finger ─────────────────────────────────────────────────────── */
+  /* ── the finger, and a controller: who holds what (src/game/hold.ts) ── */
 
   let finger: Finger = { side: () => null, flick: () => undefined };
-  let drag: { side: Side; index: number; pointer: number; from: Point } | null = null;
-  /* a chip being built: since when the finger has held still, where, and how much lift so far */
-  let chip: { since: number; at: Point; lift: number } | null = null;
+  /* the goleiro a finger or the stick may slide now, if any (placing, from the screen) */
+  let slide: { which: 'top' | 'bottom'; onMove?: (x: number, out: number) => void; area: boolean } | null = null;
+  /* the controller's picked button, on the table */
+  const pickRing = svg('circle', { r: R + 1.2, class: 'bt-pad-pick', 'aria-hidden': 'true' });
+  pickRing.style.display = 'none';
+  board.insertBefore(pickRing, arrowEl);
+
+  const showPick = (side: Side, index: number): void => {
+    const p = scene[side][index];
+    if (!p) return;
+    pickRing.setAttribute('cx', p.x.toFixed(2));
+    pickRing.setAttribute('cy', p.y.toFixed(2));
+    pickRing.style.display = '';
+    board.dataset.pick = `${side}${index}`;
+    showTag(side, index);
+  };
+  const hidePick = (): void => {
+    pickRing.style.display = 'none';
+    delete board.dataset.pick;
+    tag.style.display = 'none';
+  };
+
+  /* each state draws what it holds on the way in, and clears it on the way
+     out: nothing guide-like is left on the table once nothing is held */
+  const hold = machine<Hold>({ kind: 'idle' }, {
+    moves: HOLD_MOVES,
+    enter: {
+      picked: (now) => showPick(now.side, now.index),
+      aiming: (now) => {
+        if (now.by === 'pad') showPick(now.side, now.index);
+        else { clearAim(); showTag(now.side, now.index); }
+        if (now.chip) buildLift();
+      },
+    },
+    exit: {
+      picked: () => hidePick(),
+      aiming: (was) => { clearAim(); if (was.by === 'pad') hidePick(); },
+    },
+  });
+  type Aiming = Extract<Hold, { kind: 'aiming' }>;
+  const aiming = (): Aiming | null => (hold.now.kind === 'aiming' ? hold.now : null);
+  /** the controller's own: its picked button, or its aim */
+  const padHolds = (): Extract<Hold, { kind: 'picked' }> | Aiming | null => {
+    const h = hold.now;
+    return h.kind === 'picked' || (h.kind === 'aiming' && h.by === 'pad') ? h : null;
+  };
+  const letGo = (): void => { if (!hold.is('idle')) hold.go({ kind: 'idle' }); };
 
   /** the lift shown: the ring filled that far, and the way as dots that
       swell where the ball is higher (none for a flick too small to see) */
   const showLift = (): void => {
-    if (!drag || !chip) return;
-    const from = scene[drag.side][drag.index]!;
+    const a = aiming();
+    if (!a?.chip) return;
+    const from = scene[a.side][a.index]!;
     lifter.style.display = '';
     lifter.setAttribute('transform', `translate(${from.x.toFixed(2)} ${from.y.toFixed(2)})`);
-    lifter.setAttribute('data-lift', chip.lift.toFixed(2));
+    lifter.setAttribute('data-lift', a.chip.lift.toFixed(2));
     const round = 2 * Math.PI * RING;
-    ringFill.setAttribute('stroke-dasharray', `${(chip.lift * round).toFixed(2)} ${round.toFixed(2)}`);
-    const pull = chip.at;
+    ringFill.setAttribute('stroke-dasharray', `${(a.chip.lift * round).toFixed(2)} ${round.toFixed(2)}`);
+    const pull = a.chip.at;
     if (tiny(pull)) { dots.replaceChildren(); return; }
-    const f = flickFor(drag.index, pull.x, pull.y);
+    const f = flickFor(a.index, pull.x, pull.y);
     const s = Math.sqrt(f.vx * f.vx + f.vy * f.vy) || 1;
     const [ux, uy] = [f.vx / s, f.vy / s];
     const long = 8 + (s / 130) * 22;
     const b = scene.ball;
+    const lift = a.chip.lift;
     dots.replaceChildren(...Array.from({ length: 9 }, (_, i) => {
       const t = (i + 1) / 10;
-      const high = chip!.lift * 4 * t * (1 - t);
+      const high = lift * 4 * t * (1 - t);
       return svg('circle', { cx: (b.x + ux * long * t).toFixed(2), cy: (b.y + uy * long * t).toFixed(2), r: (0.35 + 1.1 * high).toFixed(2) });
     }));
   };
-  /** while a chip is held: its lift builds with the time held still */
+  /** while a chip is held: its lift builds with the time held still, for as long as the aim lasts */
   const buildLift = (): void => {
-    if (!drag || !chip) return;
-    chip.lift = Math.min(1, Math.max(0, (performance.now() - chip.since - CHIP_WAIT) / CHIP_FILL));
+    const a = aiming();
+    if (!a?.chip) return;
+    a.chip.lift = Math.min(1, Math.max(0, (performance.now() - a.chip.since - CHIP_WAIT) / CHIP_FILL));
     showLift();
     life.later(buildLift, 40);
   };
-  let slide: { which: 'top' | 'bottom'; onMove?: (x: number, out: number) => void; area: boolean } | null = null;
-  let sliding: { pointer: number; from: Point; start: number; startOut: number } | null = null;
 
   const toTable = (e: PointerEvent): Point => {
     const box = board.getBoundingClientRect();
@@ -547,39 +594,39 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
 
   /** the held button pulled back this far: the band, the arrow, the way, and a chip's lift started again if it moved */
   const showAim = (pull: Point): void => {
-    if (!drag) return;
-    const from = scene[drag.side][drag.index]!;
+    const a = aiming();
+    if (!a) return;
+    a.pull = pull;
+    const from = scene[a.side][a.index]!;
     /* a chip: moving the finger (aiming again) starts its lift again */
-    if (chip && Math.sqrt((pull.x - chip.at.x) ** 2 + (pull.y - chip.at.y) ** 2) > CHIP_MOVE) {
-      chip = { since: performance.now(), at: pull, lift: 0 };
+    if (a.chip && Math.sqrt((pull.x - a.chip.at.x) ** 2 + (pull.y - a.chip.at.y) ** 2) > CHIP_MOVE) {
+      a.chip = { since: performance.now(), at: pull, lift: 0 };
       showLift();
     }
     /* the band from the button, as far back as it has been pulled */
     band.setAttribute('x1', from.x.toFixed(2)); band.setAttribute('y1', from.y.toFixed(2));
     band.setAttribute('x2', (from.x + pull.x).toFixed(2)); band.setAttribute('y2', (from.y + pull.y).toFixed(2));
     if (tiny(pull)) { for (const n of [path, trail, arrowEl]) n.setAttribute('points', ''); return; }
-    const f = flickFor(drag.index, pull.x, pull.y);
+    const f = flickFor(a.index, pull.x, pull.y);
     arrow(from, f);
-    const shown = finger.guide?.(drag.side, drag.index, f);
+    const shown = finger.guide?.(a.side, a.index, f);
     way(shown?.ball ?? [], shown?.mine ?? []);
   };
   /** let go, pulled back this far: a flick, unless it is too small to see */
   const fire = (pull: Point): void => {
-    if (!drag) return;
-    const { side, index } = drag;
-    const lift = chip?.lift ?? 0;
-    drag = null;
-    chip = null;
-    clearAim();
+    const a = aiming();
+    if (!a) return;
+    const lift = a.chip?.lift ?? 0;
+    hold.go({ kind: 'idle' });
     /* a tap, or a pull too small to see, is not a flick */
     if (tiny(pull)) return;
-    finger.flick(side, index, { ...flickFor(index, pull.x, pull.y), ...(lift > 0 ? { lift } : {}) });
+    finger.flick(a.side, a.index, { ...flickFor(a.index, pull.x, pull.y), ...(lift > 0 ? { lift } : {}) });
   };
 
   board.addEventListener('pointerdown', (e) => {
     supporters();
-    /* the table tilted: nothing to pick up until it is back */
-    if (drag || sliding || cam > 0) return;
+    /* something already held, or the table tilted: nothing to pick up until it is back */
+    if (hold.is('aiming', 'sliding') || cam > 0) return;
     const p = toTable(e);
     /* the goleiro being placed: a finger near it slides it; anywhere else
        on the table is for the buttons, if any may be flicked now */
@@ -590,7 +637,7 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
       const y = slide.which === 'top' ? mid : L - mid;
       if (Math.abs(p.x - x) < goleiro.w / 2 + 5 && Math.abs(p.y - y) < 8) {
         e.preventDefault();
-        sliding = { pointer: e.pointerId, from: p, start: x, startOut: out };
+        hold.go({ kind: 'sliding', pointer: e.pointerId, from: p, start: x, startOut: out });
         try { board.setPointerCapture(e.pointerId); } catch { /* the slide still works inside the table */ }
         return;
       }
@@ -608,93 +655,73 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
     if (best < 0) return;
     e.preventDefault();
     if (finger.may && !finger.may(side, best)) return;
-    drag = { side, index: best, pointer: e.pointerId, from: p };
-    chip = finger.chip?.() ? { since: performance.now(), at: { x: 0, y: 0 }, lift: 0 } : null;
-    if (chip) buildLift();
+    const chip = finger.chip?.() ? { since: performance.now(), at: { x: 0, y: 0 }, lift: 0 } : null;
+    hold.go({ kind: 'aiming', by: 'finger', side, index: best, pointer: e.pointerId, from: p, pull: { x: 0, y: 0 }, chip });
     try { board.setPointerCapture(e.pointerId); } catch { /* the drag still works inside the table */ }
-    clearAim();
-    showTag(side, best);
   });
   board.addEventListener('pointermove', (e) => {
-    if (sliding && e.pointerId === sliding.pointer && slide) {
+    const h = hold.now;
+    if (h.kind === 'sliding' && e.pointerId === h.pointer && slide) {
       const p = toTable(e);
-      const x = sliding.start + (p.x - sliding.from.x);
+      const x = h.start + (p.x - h.from.x);
       /* off the line is into the table: down from the top goal, up from the bottom one */
-      const out = slide.area ? sliding.startOut + (p.y - sliding.from.y) * (slide.which === 'top' ? 1 : -1) : 0;
+      const out = slide.area ? h.startOut + (p.y - h.from.y) * (slide.which === 'top' ? 1 : -1) : 0;
       slide.onMove?.(x, out);
       return;
     }
-    if (!drag || e.pointerId !== drag.pointer) return;
-    showAim(pullOf(e, drag.from));
+    if (h.kind === 'aiming' && h.by === 'finger' && e.pointerId === h.pointer) showAim(pullOf(e, h.from));
   });
-  const up = (e: PointerEvent): void => {
-    if (sliding && e.pointerId === sliding.pointer) { sliding = null; return; }
-    if (!drag || e.pointerId !== drag.pointer) return;
-    fire(pullOf(e, drag.from));
+  /** is this the finger that holds what is held? */
+  const mine = (e: PointerEvent): boolean => {
+    const h = hold.now;
+    return (h.kind === 'sliding' || (h.kind === 'aiming' && h.by === 'finger')) && e.pointerId === h.pointer;
   };
-  board.addEventListener('pointerup', up);
-  /* the system took the finger (a swipe from the edge, a call): no flick */
-  board.addEventListener('pointercancel', (e) => {
-    if (sliding && e.pointerId === sliding.pointer) sliding = null;
-    if (drag && e.pointerId === drag.pointer) { drag = null; chip = null; clearAim(); }
+  board.addEventListener('pointerup', (e) => {
+    if (!mine(e)) return;
+    const h = hold.now;
+    if (h.kind === 'aiming') fire(pullOf(e, h.from)); else hold.go({ kind: 'idle' });
   });
+  /* the system took the finger (a swipe from the edge, a call): no flick */
+  board.addEventListener('pointercancel', (e) => { if (mine(e)) hold.go({ kind: 'idle' }); });
 
   /* ── a controller (src/lib/pad.ts) ──────────────────────────────────── */
 
-  /* the controller's drag is the finger's, with a pointer no finger has: the
-     same band, arrow, way and lift, let go with south. The left stick points
-     where the button goes and how hard; let go of it and the aim stays, as it
-     was before the stick sprang back, for the right stick to nudge and south
-     to flick. The d-pad picks another button; east drops the aim */
-  const PAD = -7;
+  /* The controller holds as a finger does, with the same band, arrow, way
+     and lift, let go with south. The left stick points where the button goes
+     and how hard; let go of it and the aim stays, as it was before the stick
+     sprang back, for the right stick to nudge and south to flick. The d-pad
+     picks another button; east drops the aim. */
   const MAX_PULL = MAX_SPEED / PULL;
-  const pickRing = svg('circle', { r: R + 1.2, class: 'bt-pad-pick', 'aria-hidden': 'true' });
-  pickRing.style.display = 'none';
-  board.insertBefore(pickRing, arrowEl);
-  let pick: { side: Side; index: number } | null = null;
-  let aim: Point | null = null;
   let samples: Sample[] = [];
   let pushing = false;
   let listened = false;
-  /* which controllers' sticks are waited out (frame), and what the table last wanted them for */
+  /* which controllers' sticks are waited out, and what the table last wanted them for */
   let held: boolean[] = [];
   let wasMode: 'slide' | 'aim' | null = null;
   /** the buttons the side may flick now, where they are (null for one it
       may not: out, or not glowing at a kick-off). Not finger.may, which says
       why not out loud: that is asked only of the one flicked */
   const flickable = (side: Side): (Point | null)[] => scene[side].map((b, i) => (b && !buttons[side][i]?.classList.contains('spent') ? b : null));
+  /** the controller's hold given up: nothing picked, nothing aimed */
   const unpick = (): void => {
-    pick = null; aim = null; samples = []; pushing = false;
-    pickRing.style.display = 'none';
-    delete board.dataset.pick;
-    if (drag?.pointer === PAD) { drag = null; chip = null; clearAim(); }
-  };
-  const showPick = (): void => {
-    if (!pick) return;
-    const p = scene[pick.side][pick.index]!;
-    pickRing.setAttribute('cx', p.x.toFixed(2));
-    pickRing.setAttribute('cy', p.y.toFixed(2));
-    pickRing.style.display = '';
-    board.dataset.pick = `${pick.side}${pick.index}`;
-    showTag(pick.side, pick.index);
+    samples = []; pushing = false;
+    if (padHolds()) hold.go({ kind: 'idle' });
   };
   /** the aim dropped, the button still picked */
   const unaim = (): void => {
-    aim = null; samples = []; pushing = false;
-    if (drag?.pointer === PAD) { drag = null; chip = null; clearAim(); }
-    showPick();
+    samples = []; pushing = false;
+    const a = aiming();
+    if (a?.by === 'pad') hold.go({ kind: 'picked', side: a.side, index: a.index });
   };
   const aimPad = (pull: Point): void => {
-    if (!pick) return;
-    if (drag?.pointer !== PAD) {
-      drag = { side: pick.side, index: pick.index, pointer: PAD, from: { x: 0, y: 0 } };
-      chip = null;
-    }
+    const h = hold.now;
+    if (h.kind === 'picked') hold.go({ kind: 'aiming', by: 'pad', side: h.side, index: h.index, pointer: null, from: { x: 0, y: 0 }, pull, chip: null });
+    const a = aiming();
+    if (a?.by !== 'pad') return;
     /* Cobertura armed or put away while aiming */
     const wants = !!finger.chip?.();
-    if (wants && !chip) { chip = { since: performance.now(), at: pull, lift: 0 }; buildLift(); }
-    if (!wants && chip) { chip = null; lifter.style.display = 'none'; dots.replaceChildren(); }
-    aim = pull;
+    if (wants && !a.chip) { a.chip = { since: performance.now(), at: pull, lift: 0 }; buildLift(); }
+    if (!wants && a.chip) { a.chip = null; lifter.style.display = 'none'; dots.replaceChildren(); }
     showAim(pull);
   };
   const slideBy = (dx: number, dOut: number): void => {
@@ -703,41 +730,33 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
     slide.onMove?.(keeperAt(slide.which) + dx, out);
   };
   usePad({
-    claims: () => padInUse() && cam <= 0 && !sliding && !(drag && drag.pointer !== PAD) && (slide !== null || finger.side() !== null),
+    claims: () => padInUse() && cam <= 0 && !hold.is('sliding') && aiming()?.by !== 'finger' && (slide !== null || finger.side() !== null),
     keepsBack: () => listened,
     release: unpick,
     frame: ({ fine, sticks, dt }) => {
       /* a stick still held as the table changes from aiming to a goleiro, or
-         back (the kicker's, as the ball comes), is not for the new thing: it
-         is waited out until it is let go */
+         back (the kicker's, as the ball comes), is waited out until it is let go */
       const mode = slide ? 'slide' : 'aim';
-      if (mode !== wasMode) { held = sticks.map((p) => wasMode !== null && !!(p.x || p.y)); wasMode = mode; }
-      sticks.forEach((p, n) => { if (!p.x && !p.y) held[n] = false; });
-      const free = sticks.filter((_, n) => !held[n]);
-      const stick = free.reduce((a, p) => (p.x * p.x + p.y * p.y > a.x * a.x + a.y * a.y ? p : a), { x: 0, y: 0 });
+      const sorted = waitOut(held, sticks, wasMode !== null && mode !== wasMode);
+      wasMode = mode;
+      held = sorted.held;
+      const stick = sorted.stick;
       /* a goleiro to slide: the stick moves him, across and (1 Toque) off his line */
       if (slide) {
-        if (pick) unpick();
+        unpick();
         if (stick.x || stick.y) slideBy(stick.x * 34 * dt, stick.y * 22 * dt);
         return;
       }
       const side = finger.side();
       if (!side) return;
       const can = flickable(side);
-      if (!pick || pick.side !== side || !can[pick.index]) {
+      const mineNow = padHolds();
+      if (!mineNow || mineNow.side !== side || !can[mineNow.index]) {
         unpick();
         /* the one nearest the ball, to start with */
-        let best = -1;
-        let near = Infinity;
-        can.forEach((b, i) => {
-          if (!b) return;
-          const d = (b.x - scene.ball.x) ** 2 + (b.y - scene.ball.y) ** 2;
-          if (d < near) { near = d; best = i; }
-        });
+        const best = nearest(can, scene.ball);
         if (best < 0) return;
-        pick = { side, index: best };
-        clearAim();
-        showPick();
+        hold.go({ kind: 'picked', side, index: best });
       }
       const now = performance.now();
       if (stick.x || stick.y) {
@@ -756,18 +775,11 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
         if (pull && !tiny(pull)) aimPad(pull); else unaim();
         return;
       }
-      /* the right stick nudges the aim kept: across turns it, up and down makes it harder and softer */
-      if (aim && (fine.x || fine.y)) {
-        const size = Math.sqrt(aim.x * aim.x + aim.y * aim.y) || 1;
-        const [ux, uy] = [aim.x / size, aim.y / size];
-        const turn = fine.x * 0.9 * dt;
-        const [tx, ty] = [ux - uy * turn, uy + ux * turn];
-        const t = Math.sqrt(tx * tx + ty * ty) || 1;
-        const grown = Math.min(MAX_PULL, Math.max(1.6, size - fine.y * 9 * dt));
-        aimPad({ x: (tx / t) * grown, y: (ty / t) * grown });
-      }
-      /* held still, a chip's lift builds (buildLift); the ring follows its button */
-      if (!aim) showPick();
+      const a = aiming();
+      if (a?.by === 'pad' && (fine.x || fine.y)) aimPad(nudge(a.pull, fine, dt, MAX_PULL));
+      /* the ring follows its button */
+      const h = hold.now;
+      if (h.kind === 'picked') showPick(h.side, h.index);
     },
     press: (b) => {
       if (slide) {
@@ -778,29 +790,27 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
         return false;
       }
       if (b === 'south') {
-        if (aim && drag?.pointer === PAD && pick) {
-          if (finger.may && !finger.may(pick.side, pick.index)) { unaim(); return true; }
-          const a = aim;
-          aim = null; samples = [];
-          pickRing.style.display = 'none';
-          pick = null;
-          delete board.dataset.pick;
-          fire(a);
+        const a = aiming();
+        if (a?.by === 'pad') {
+          if (finger.may && !finger.may(a.side, a.index)) { unaim(); return true; }
+          samples = [];
+          fire(a.pull);
           return true;
         }
         return pressFocused() || true;
       }
-      if (b === 'east') { if (aim) unaim(); return true; }
+      if (b === 'east') { unaim(); return true; }
       if (b === 'north') return pressShown('button.call') || true;
       if (b === 'west') return pressShown('button.pronto') || true;
       if (b === 'r1') return pressShown('button.chip') || true;
       if (b === 'l1') { cycleFocus(); return true; }
-      if ((b === 'up' || b === 'down' || b === 'left' || b === 'right') && pick) {
+      const cur = padHolds();
+      if ((b === 'up' || b === 'down' || b === 'left' || b === 'right') && cur) {
         const dir = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } }[b];
-        const can = flickable(pick.side);
-        const from = can[pick.index]!;
-        const i = towards(from, dir, can.map((p, j) => (j === pick!.index ? null : p)));
-        if (i >= 0) { unaim(); pick = { side: pick.side, index: i }; clearAim(); showPick(); }
+        const can = flickable(cur.side);
+        const from = can[cur.index]!;
+        const i = towards(from, dir, can.map((p, j) => (j === cur.index ? null : p)));
+        if (i >= 0) { samples = []; pushing = false; hold.go({ kind: 'picked', side: cur.side, index: i }); }
         return true;
       }
       return false;
@@ -816,7 +826,8 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
     glow,
     placing: (which, onMove, area = false) => {
       slide = which ? { which, onMove, area } : null;
-      sliding = null;
+      /* a finger sliding the last goleiro lets go of it */
+      if (hold.is('sliding')) hold.go({ kind: 'idle' });
       top.g.classList.toggle('placing', which === 'top');
       bottom.g.classList.toggle('placing', which === 'bottom');
       for (const g of [top.g, bottom.g]) g.classList.toggle('area', area);
@@ -829,6 +840,6 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
     tv,
     zoom,
     listen: (f) => { finger = f; listened = true; },
-    drop: () => { drag = null; sliding = null; aim = null; samples = []; pushing = false; pick = null; pickRing.style.display = 'none'; delete board.dataset.pick; clearAim(); },
+    drop: () => { samples = []; pushing = false; letGo(); clearAim(); },
   };
 }
