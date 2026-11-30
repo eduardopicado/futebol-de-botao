@@ -9,6 +9,7 @@ import { startPads } from './lib/pad';
 import { soundsOn } from './game/choices';
 import * as home from './game/home';
 import { mountScene } from './game/scene';
+import { watchSound } from './game/sound-note';
 
 const routes: Route[] = [
   { path: 'home', mount: home.mount },
@@ -34,25 +35,26 @@ const routes: Route[] = [
 /* iOS keeps speech and audio locked until they are started inside a real
    gesture, so the very first tap anywhere unlocks the device voice and the
    sound effects. */
-function unlockOnFirstTap(): void {
-  const once = () => {
-    unlockSpeech();
-    void unlockSfx();
-    document.removeEventListener('pointerdown', once);
-    document.removeEventListener('keydown', once);
+function listenForTaps(): void {
+  let first = true;
+  /* every tap, one way in. Safari may count a touch as a tap only when the
+     finger lifts, so the recordings and the sound effects are woken then too,
+     and on every tap: iOS silences sound again whenever the iPad sleeps or
+     the app is left and reopened, and a silenced sound comes back only in a
+     tap (src/lib/sfx.ts). All cheap to ask */
+  const tapped = (e: Event): void => {
+    if (first && e.type !== 'pointerup') {
+      first = false;
+      unlockSpeech();
+      void unlockSfx();
+    }
+    unlockClips();
+    if (e.type !== 'keydown') wakeSfx();
   };
-  document.addEventListener('pointerdown', once);
-  document.addEventListener('keydown', once);
-  /* Safari may count a touch as a tap only when the finger lifts, so the
-     recordings and the sound effects are woken then too, and on every tap:
-     iOS silences sound again whenever the iPad sleeps or the app is left
-     and reopened. Both are cheap to ask */
-  for (const type of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(type, unlockClips);
-  document.addEventListener('pointerdown', wakeSfx);
-  document.addEventListener('pointerup', wakeSfx);
+  for (const type of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(type, tapped);
   /* back from the background, iOS may have silenced them for good: the next
-     tap starts them afresh (src/lib/sfx.ts) */
-  document.addEventListener('visibilitychange', () => { if (document.hidden) staleSfx(); });
+     tap starts them afresh, and until then the game says so (sound-note.ts) */
+  document.addEventListener('visibilitychange', () => { if (document.hidden) staleSfx('away'); });
 }
 
 setSfxEnabled(soundsOn());
@@ -61,7 +63,8 @@ watchVoices();
    if not. Fetched now, not on the first tap (src/lib/sfx.ts says why) */
 void loadClips();
 void loadSfx();
-unlockOnFirstTap();
+listenForTaps();
+watchSound();
 watchForUpdates();
 /* a game controller, if one is paired (src/lib/pad.ts) */
 startPads();
