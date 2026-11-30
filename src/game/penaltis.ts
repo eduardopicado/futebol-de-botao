@@ -26,6 +26,7 @@
 
 import { el } from '../lib/dom';
 import { lifetime } from '../lib/life';
+import { machine } from '../lib/machine';
 import { pick } from '../lib/random';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sfx';
@@ -101,9 +102,44 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
 
   let s: Shootout = newShootout('a');
   let m: Match = penaltyFor('a', rule);
-  /* a kick, a pause or the toss is under way: no finger does anything */
-  let busy = true;
   let sliding = { x: 0, out: 0 };
+
+  /* Where the screen is in a kick (src/lib/machine.ts):
+   *   toss ─▶ ready ⇄ thinking ─▶ playing ─▶ ready | thinking | over ─▶ toss
+   * ready: a player places their goleiro, or takes the kick (the shot clock
+   * runs while it does); thinking: the computer does, asked once on the way
+   * in; playing: the kick and what it led to. Only ready lets a finger or a
+   * button do anything. */
+  type Turn = { kind: 'toss' } | { kind: 'ready' } | { kind: 'thinking' } | { kind: 'playing' } | { kind: 'over' };
+  let news = '';
+  let asked: (() => void) | null = null;
+  const turn = machine<Turn>({ kind: 'toss' }, {
+    moves: {
+      toss: ['ready', 'thinking'],
+      ready: ['ready', 'thinking', 'playing'],
+      thinking: ['thinking', 'ready', 'playing'],
+      playing: ['ready', 'thinking', 'over'],
+      over: ['toss'],
+    },
+    enter: {
+      ready: () => { render(news); if (m.phase === 'penalty' && m.turn !== cpu) startClock(); },
+      /* the computer's goleiro, or its kick, a moment from now */
+      thinking: () => {
+        render(news);
+        const placing = m.phase === 'placing';
+        asked = life.later(() => { void (placing ? cpuPlace() : cpuKick()); }, placing ? PACE.cpuPlace : PACE.cpuMove);
+      },
+    },
+    exit: { ready: () => endClock(), thinking: () => { asked?.(); asked = null; } },
+    changed: (now) => { node.dataset.state = now.kind; },
+  });
+  /** who acts now: the computer (its kick, or its goleiro to place), or a player */
+  const cpuActs = (): boolean => !!cpu && (m.phase === 'placing' ? other(m.turn) === cpu : m.turn === cpu);
+  /** the kick settled: someone to act, said after the news */
+  const settle = (said = ''): void => {
+    news = said;
+    turn.go({ kind: cpuActs() ? 'thinking' : 'ready' });
+  };
 
   const keepersOf = (x: Match): Keepers => ({ top: x.keepers.b, bottom: x.keepers.a, topOut: x.keepersOut.b, bottomOut: x.keepersOut.a });
   /** what the taker may see: the goleiro set for the kick is hidden from a
@@ -148,8 +184,10 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
   };
 
   /** the kick as it stands: the goleiro to place, or the flick to take */
-  function render(news = ''): void {
-    const lead = news ? `${news} ` : '';
+  function render(said = ''): void {
+    const lead = said ? `${said} ` : '';
+    /* nobody may act: a kick, a pause or the toss is under way */
+    const busy = !turn.is('ready', 'thinking');
     draw();
     showKicks();
     node.dataset.turn = m.turn;
@@ -169,7 +207,6 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     const kick = `Kick ${shootoutTaken(s, m.turn) + 1}`;
     if (cpu && (placing ? defender() === cpu : m.turn === cpu)) {
       tell(`${lead}${kick} for ${name(m.turn)}. ${placing ? `${name(cpu)} places its goleiro…` : `${name(cpu)} steps up…`}`, 'a');
-      if (!busy) life.later(() => { void (placing ? cpuPlace() : cpuKick()); }, placing ? PACE.cpuPlace : PACE.cpuMove);
       return;
     }
     const where = rule === '1' ? 'put your goleiro anywhere in the small area' : 'slide your goleiro along the line';
@@ -179,16 +216,15 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
       chipBtn.setAttribute('aria-pressed', String(chipArmed));
       const how = chipArmed ? 'Cobertura! Pull back, hold still while the ring fills to lift it, and let go.' : arcade ? `take your penalty! One flick.${cpu ? '' : ` ${name(defender())}: once it is struck, drag your goleiro to save it!`}` : 'the goleiro is hidden: guess where he stands, and take your penalty! One flick.';
       tell(`${lead}${name(m.turn)}: ${how}`, m.turn, ...(m.turn !== cpu && !busy ? [chipBtn] : []));
-      if (!busy && m.turn !== cpu) startClock();
     }
   }
 
   prontoBtn.addEventListener('click', () => {
-    if (busy || m.phase !== 'placing') return;
+    if (!turn.is('ready') || m.phase !== 'placing') return;
     sfx.tap();
     m = pronto(m, sliding.x, sliding.out);
     narrate('shot', teams[m.turn], () => undefined, life.later);
-    render();
+    settle();
   });
 
   /* ── the shot clock ─────────────────────────────────────────────────── */
@@ -221,9 +257,15 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
   }
   /** too slow: the kick is lost, as a miss */
   async function timeUp(): Promise<void> {
-    if (busy || m.phase !== 'penalty') return;
-    busy = true;
-    endClock();
+    if (!turn.is('ready') || m.phase !== 'penalty') return;
+    turn.go({ kind: 'playing' });
+    try {
+      await lost();
+    } finally {
+      if (life.alive() && turn.is('playing')) settle();
+    }
+  }
+  async function lost(): Promise<void> {
     board.drop();
     board.glow(null);
     actions.replaceChildren();
@@ -236,18 +278,24 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     tell(said, 'a');
     speak(said);
     await wait(PACE.kick);
-    if (s.winner) { champion(s.winner); return; }
+    if (s.winner) { champion(s.winner); turn.go({ kind: 'over' }); return; }
     m = penaltyFor(s.turn, rule);
     setUpKick();
-    busy = false;
-    render(said);
+    settle(said);
   }
 
   /** the flick: a goal or not, the kick counted, then the next kick or the winner */
-  async function shoot(index: number, vx: number, vy: number, byComputer = false, lift = 0): Promise<void> {
-    if ((busy && !byComputer) || m.phase !== 'penalty' || !mayFlick(m, index)) return;
-    busy = true;
-    endClock();
+  async function shoot(index: number, vx: number, vy: number, lift = 0): Promise<void> {
+    if (!turn.is(m.turn === cpu ? 'thinking' : 'ready') || m.phase !== 'penalty' || !mayFlick(m, index)) return;
+    turn.go({ kind: 'playing' });
+    try {
+      await kickPlayed(index, vx, vy, lift);
+    } finally {
+      /* whatever went wrong on the way, the shootout is never left waiting on nothing */
+      if (life.alive() && turn.is('playing')) settle();
+    }
+  }
+  async function kickPlayed(index: number, vx: number, vy: number, lift: number): Promise<void> {
     board.drop();
     board.glow(null);
     actions.replaceChildren();
@@ -289,11 +337,10 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     tell(said, 'a');
     if (!s.winner) void called.then(() => speak(said));
     await wait(PACE.kick);
-    if (s.winner) { await called; champion(s.winner); return; }
+    if (s.winner) { await called; champion(s.winner); turn.go({ kind: 'over' }); return; }
     m = penaltyFor(s.turn, rule);
     setUpKick();
-    busy = false;
-    render(said);
+    settle(said);
   }
 
   /* ── arcade: the dive ───────────────────────────────────────────────── */
@@ -346,40 +393,38 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
 
   /** it guesses where to stand, out of sight, and says Pronto */
   async function cpuPlace(): Promise<void> {
-    if (busy || m.phase !== 'placing' || defender() !== cpu) return;
-    busy = true;
+    if (!turn.is('thinking') || m.phase !== 'placing' || defender() !== cpu) return;
     const to = guessKeeper(Math.random, goleiro);
     await wait(PACE.slideStep * 8);
+    if (!life.alive()) return;
     sfx.tap();
     m = pronto(m, to);
     narrate('shot', teams[m.turn], () => undefined, life.later);
-    busy = false;
-    render();
+    settle();
   }
 
   /** it takes its kick, its arrow shown for a moment first */
   async function cpuKick(): Promise<void> {
-    if (busy || m.phase !== 'penalty' || m.turn !== cpu) return;
+    if (!turn.is('thinking') || m.phase !== 'penalty' || m.turn !== cpu) return;
     const move = penaltyKick(m, level);
     if (move.kind !== 'flick') return;
-    busy = true;
     const from = m[cpu][move.button];
     if (from) board.arrow(from, { button: move.button, vx: move.vx, vy: move.vy });
     await wait(PACE.cpuAim);
     board.clearAim();
-    await shoot(move.button, move.vx, move.vy, true, move.lift ?? 0);
+    await shoot(move.button, move.vx, move.vy, move.lift ?? 0);
   }
 
   board.listen({
-    side: () => (busy || m.phase !== 'penalty' || m.turn === cpu ? null : m.turn),
+    side: () => (!turn.is('ready') || m.phase !== 'penalty' || m.turn === cpu ? null : m.turn),
     /* a finger on the button stops the clock: the kick is on its way */
     may: (_side, index) => { if (!mayFlick(m, index)) return false; endClock(); return true; },
-    flick: (_side, index, f) => { void shoot(index, f.vx, f.vy, false, f.lift ?? 0); },
+    flick: (_side, index, f) => { void shoot(index, f.vx, f.vy, f.lift ?? 0); },
     chip: () => chipArmed && m.phase === 'penalty',
   });
 
   chipBtn.addEventListener('click', () => {
-    if (busy || m.phase !== 'penalty') return;
+    if (!turn.is('ready') || m.phase !== 'penalty') return;
     sfx.tap();
     chipArmed = !chipArmed;
     render();
@@ -388,7 +433,7 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
   /* ── the toss, and the end ──────────────────────────────────────────── */
 
   async function toss(): Promise<void> {
-    busy = true;
+    if (!turn.is('toss')) turn.go({ kind: 'toss' });
     const first: Side = pick(['a', 'b'] as const);
     overlay.replaceChildren(el('div', { class: 'toss' },
       el('span', { class: 'coin', 'aria-hidden': 'true', text: '🪙' }),
@@ -407,9 +452,8 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     s = from;
     m = penaltyFor(s.turn, rule);
     setUpKick();
-    busy = false;
     callTeam(teams[s.turn], () => { if (narrationChoice() === 'off') speak(`First kick: ${teams[s.turn].name}!`); }, life.later);
-    render();
+    if (life.alive()) settle();
   }
 
   function champion(side: Side): void {
