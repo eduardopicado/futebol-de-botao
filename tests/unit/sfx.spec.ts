@@ -445,3 +445,61 @@ describe("the commentator's recordings, through the same sound", () => {
     void audio;
   });
 });
+
+describe('the sound\'s state', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    FakeSource.made = [];
+    FakeContext.made = [];
+    vi.stubGlobal('window', { AudioContext: FakeContext, localStorage: { getItem: () => null, setItem: () => undefined } });
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('locked until the first tap, then running; away before any tap changes nothing', async () => {
+    const { soundNow, staleSfx, unlockSfx } = await import('../../src/lib/sfx');
+    expect(soundNow().kind).toBe('locked');
+    staleSfx('away');
+    expect(soundNow().kind).toBe('locked');
+    await unlockSfx();
+    expect(soundNow().kind).toBe('running');
+  });
+
+  it('the app away: silenced, said so; the next tap makes a new context and it runs again', async () => {
+    const { onSound, soundNow, staleSfx, unlockSfx, wakeSfx } = await import('../../src/lib/sfx');
+    await unlockSfx();
+    const heard: string[] = [];
+    onSound((now) => heard.push(now.kind === 'silenced' ? `silenced: ${now.why}` : now.kind));
+    staleSfx('away');
+    expect(soundNow()).toEqual({ kind: 'silenced', why: 'away' });
+    const before = FakeContext.made.length;
+    wakeSfx();
+    expect(soundNow().kind).toBe('running');
+    expect(FakeContext.made.length).toBe(before + 1);
+    expect(FakeContext.made[before - 1]!.closed).toBe(true);
+    expect(heard).toEqual(['silenced: away', 'running']);
+  });
+
+  it('iOS says interrupted: the tap goes through silenced to a new context', async () => {
+    const { onSound, soundNow, unlockSfx, wakeSfx } = await import('../../src/lib/sfx');
+    await unlockSfx();
+    const heard: string[] = [];
+    onSound((now) => heard.push(now.kind === 'silenced' ? `silenced: ${now.why}` : now.kind));
+    FakeContext.made.at(-1)!.state = 'interrupted';
+    wakeSfx();
+    expect(heard).toEqual(['silenced: interrupted', 'running']);
+    expect(soundNow().kind).toBe('running');
+    expect(FakeContext.made).toHaveLength(2);
+  });
+
+  it('only suspended: the tap resumes the same context', async () => {
+    const { soundNow, unlockSfx, wakeSfx } = await import('../../src/lib/sfx');
+    await unlockSfx();
+    const ac = FakeContext.made.at(-1)!;
+    ac.state = 'suspended';
+    const resumed = ac.resumed;
+    wakeSfx();
+    expect(soundNow().kind).toBe('running');
+    expect(FakeContext.made).toHaveLength(1);
+    expect(ac.resumed).toBe(resumed + 1);
+  });
+});

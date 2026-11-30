@@ -15,17 +15,42 @@
  * once that is ready; until then, and for every sound without one, the made
  * one plays as before. */
 
+import { machine } from './machine';
+
 let ctx: AudioContext | null = null;
 /* on or off is a setting (src/game/settings.ts), which sets
    this as the app starts */
 let enabled = true;
-/* iOS can silence the context while it still says it is running, and
-   resume() does not always bring it back: after the page's other audio has
-   played (a recording of the commentator, src/lib/audio.ts, which an audio
-   element plays and which carries on through it), or after the app has been
-   in the background. After either, the next tap makes a new context, as it
-   does for one iOS says is interrupted. */
-let stale = false;
+/* The sound's state (src/lib/machine.ts):
+ *
+ *   locked ──first tap──▶ running ──app away, iOS interrupts, other audio──▶ silenced
+ *                            ▲                                                  │
+ *                            └──────────── tap: a new context ──────────────────┘
+ *
+ * iOS can silence the context while it still says it is running, and
+ * resume() does not always bring it back: after the page's other audio has
+ * played (a recording of the commentator, src/lib/audio.ts, when it could not
+ * be joined to this context), or after the app has been in the background.
+ * After either, and for a context iOS says is interrupted, it is silenced:
+ * the next tap makes a new context, on the way back into running. While it
+ * is silenced after the app was away, the game says so (src/game/sound-note.ts). */
+export type Sound =
+  | { kind: 'locked' }
+  | { kind: 'running' }
+  | { kind: 'silenced'; why: 'away' | 'interrupted' | 'other' };
+const heard = new Set<(now: Sound) => void>();
+const state = machine<Sound>({ kind: 'locked' }, {
+  moves: { locked: ['running'], running: ['silenced'], silenced: ['running'] },
+  enter: { running: (_now, from) => { if (from.kind === 'silenced') renew(); } },
+  changed: (now) => { for (const fn of heard) { try { fn(now); } catch { /* one listener does not stop the rest */ } } },
+});
+/** the sound's state now */
+export const soundNow = (): Sound => state.now;
+/** told of every change of the sound's state; returns how to stop */
+export function onSound(fn: (now: Sound) => void): () => void {
+  heard.add(fn);
+  return () => { heard.delete(fn); };
+}
 
 /* The commentator's recordings (src/lib/audio.ts) play through this same
    context, so there is one way out for every sound and iOS has no other
@@ -54,8 +79,6 @@ function audio(): AudioContext | null {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return null;
     ctx = new Ctor();
-    /* a new one has heard nothing yet */
-    stale = false;
     try { follow?.(ctx); } catch { /* the recordings play on their own */ }
     return ctx;
   } catch {
@@ -73,6 +96,7 @@ export function setSfxEnabled(on: boolean): void {
 export function unlockSfx(): Promise<void> {
   const ac = audio();
   start(ac);
+  if (ac && state.is('locked')) state.go({ kind: 'running' });
   return ac ? decodeAll(ac) : Promise.resolve();
 }
 
@@ -145,9 +169,9 @@ async function decodeAll(ac: AudioContext): Promise<void> {
   }));
 }
 
-/** the context may have been silenced (see `stale`): make a new one at the next tap */
-export function staleSfx(): void {
-  stale = true;
+/** the context may have been silenced (see Sound): a new one at the next tap */
+export function staleSfx(why: 'away' | 'other' = 'away'): void {
+  if (state.is('running')) state.go({ kind: 'silenced', why });
 }
 
 /**
@@ -163,7 +187,11 @@ export function staleSfx(): void {
 export function wakeSfx(): void {
   try {
     if (!ctx) return;
-    if (stale || (ctx.state as string) === 'interrupted') renew();
+    /* a tap with a context: the sound is unlocked, if it was not already */
+    if (state.is('locked')) state.go({ kind: 'running' });
+    if (state.is('running') && (ctx.state as string) === 'interrupted') state.go({ kind: 'silenced', why: 'interrupted' });
+    /* on the way back into running, a new context (renew) */
+    if (state.is('silenced')) state.go({ kind: 'running' });
     else if (ctx.state !== 'running') start(ctx);
   } catch {
     /* ignore */
@@ -175,7 +203,6 @@ export function wakeSfx(): void {
     the recordings carry over, as a decoded sound belongs to no context */
 function renew(): void {
   const old = ctx;
-  stale = false;
   ctx = null;
   playing.clear();
   try {

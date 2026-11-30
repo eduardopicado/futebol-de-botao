@@ -165,7 +165,7 @@ export async function playClip(
     await audio.play();
     unlocked = true;
     /* played on its own, iOS can silence the sound effects (src/lib/sfx.ts) */
-    if (!routed) staleSfx();
+    if (!routed) staleSfx('other');
     return true;
   } catch {
     /* cut short: the next word, or leaving the game, has taken over */
