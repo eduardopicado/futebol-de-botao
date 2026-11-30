@@ -17,6 +17,7 @@
 
 import { el } from '../lib/dom';
 import { lifetime } from '../lib/life';
+import { machine } from '../lib/machine';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sfx';
 import { keeperFor, simulate, type Flick, type Point, type Shot, type Table } from '../content/botao';
@@ -104,15 +105,24 @@ export function mount(root: HTMLElement): () => void {
   let d: Drill = drill();
   let table: Table = d.table;
   let touches = 0;
-  /* a shot or Show me is playing: no finger does anything until it is over */
-  let busy = false;
   let first = true;
+
+  /* Where Treino is (src/lib/machine.ts): ready for a flick; playing one;
+     or showing the way to score (Show me). Only ready lets a finger, Show me
+     or Cobertura do anything; leaving it drops any drag and greys Show me. */
+  type Turn = { kind: 'ready' } | { kind: 'playing' } | { kind: 'showing' };
+  const turn = machine<Turn>({ kind: 'ready' }, {
+    moves: { ready: ['playing', 'showing'], playing: ['ready'], showing: ['ready'] },
+    enter: { ready: () => { showMe.disabled = false; } },
+    exit: { ready: () => { board.drop(); showMe.disabled = true; } },
+    changed: (now) => { node.dataset.state = now.kind; },
+  });
 
   function next(): void {
     d = drill();
     table = { ...d.table, us: [...d.table.us], them: [...d.table.them] };
     touches = 0;
-    busy = false;
+    if (!turn.is('ready')) turn.go({ kind: 'ready' });
     board.setUp(us, rival, { a: table.us.length, b: table.them.length });
     draw(table);
     board.clearAim();
@@ -120,16 +130,20 @@ export function mount(root: HTMLElement): () => void {
     setPips(0);
     node.dataset.plan = JSON.stringify(d.plan.flicks);
     delete node.dataset.goal;
-    showMe.disabled = false;
     tell(first ? `${label(us)} against ${label(rival, true)}. Pull back a button and let go. Three touches to score!` : 'Three touches to score!', first);
     first = false;
   }
 
   /** the way to score, played from the start, and cleared again */
   async function demo(): Promise<void> {
-    busy = true;
-    board.drop();
-    showMe.disabled = true;
+    if (!turn.go({ kind: 'showing' })) return;
+    try {
+      await shown();
+    } finally {
+      if (life.alive() && turn.is('showing')) next();
+    }
+  }
+  async function shown(): Promise<void> {
     tell('Watch: here is one way.');
     let t: Table = d.table;
     draw(t);
@@ -155,12 +169,17 @@ export function mount(root: HTMLElement): () => void {
     await wait(PACE.newSetUp);
     next();
   }
-  showMe.addEventListener('click', () => { if (!busy) void demo(); });
+  showMe.addEventListener('click', () => { void demo(); });
 
   async function flick(f: Flick): Promise<void> {
-    busy = true;
-    board.drop();
-    showMe.disabled = true;
+    if (!turn.go({ kind: 'playing' })) return;
+    try {
+      await flicked(f);
+    } finally {
+      if (life.alive() && turn.is('playing')) turn.go({ kind: 'ready' });
+    }
+  }
+  async function flicked(f: Flick): Promise<void> {
     const shot = simulate(table, f);
     arm(false);
     touches += 1;
@@ -214,19 +233,18 @@ export function mount(root: HTMLElement): () => void {
     life.later(() => board.svg.classList.remove('keeper-moving'), 400);
     const left = TOUCHES - touches;
     tell(`${what} ${left} ${left === 1 ? 'touch' : 'touches'} left.`, false);
-    busy = false;
-    showMe.disabled = false;
+    turn.go({ kind: 'ready' });
   }
 
   board.listen({
-    side: () => (busy ? null : 'a'),
+    side: () => (turn.is('ready') ? 'a' : null),
     guide: (_side, _index, f) => wayOf(table, f, false),
-    flick: (_side, _index, f) => { if (!busy) void flick(f); },
+    flick: (_side, _index, f) => { void flick(f); },
     chip: () => chipArmed,
   });
 
   chipBtn.addEventListener('click', () => {
-    if (busy) return;
+    if (!turn.is('ready')) return;
     sfx.tap();
     arm(!chipArmed);
     tell(chipArmed ? 'Cobertura! Pull back, hold still while the ring fills to lift it, and let go.' : 'Three touches to score!', false);

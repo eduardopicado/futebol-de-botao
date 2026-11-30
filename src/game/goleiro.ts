@@ -10,6 +10,7 @@
 
 import { el } from '../lib/dom';
 import { lifetime } from '../lib/life';
+import { machine } from '../lib/machine';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sfx';
 import { read, write } from '../lib/storage';
@@ -62,7 +63,6 @@ export function mount(root: HTMLElement): () => void {
   let saves = 0;
   /* on hard, a pass first: then it calls again */
   let passed = false;
-  let busy = true;
 
   /** the computer's table as drawn: turned round, so it attacks the bottom */
   const scene = (tt: Table): Scene => ({ ball: turned(tt.ball), a: tt.them.map(turned), b: tt.us.map(turned) });
@@ -75,12 +75,23 @@ export function mount(root: HTMLElement): () => void {
     actions.replaceChildren(...buttons);
   };
 
-  function placing(): void {
-    busy = false;
-    node.dataset.phase = 'placing';
-    board.placing('bottom', (x) => { keeper = clampKeeper(x); draw(); });
-    tell(`Shot ${shotNo} of ${SHOTS}: Pro gol! Slide your goleiro along the line, then tap Pronto.`, pronto);
-  }
+  /* Where the run is (src/lib/machine.ts): you placing your goleiro (and
+     Pronto); the computer shooting; or done, ten shots taken. Your goleiro
+     slides only while placing. */
+  type Turn = { kind: 'start' } | { kind: 'placing' } | { kind: 'shooting' } | { kind: 'done' };
+  const turn = machine<Turn>({ kind: 'start' }, {
+    moves: { start: ['placing', 'done'], placing: ['shooting'], shooting: ['placing', 'done'], done: ['placing'] },
+    enter: {
+      placing: () => {
+        node.dataset.phase = 'placing';
+        board.placing('bottom', (x) => { keeper = clampKeeper(x); draw(); });
+        tell(`Shot ${shotNo} of ${SHOTS}: Pro gol! Slide your goleiro along the line, then tap Pronto.`, pronto);
+      },
+    },
+    exit: { placing: () => board.placing(null) },
+    changed: (now) => { node.dataset.state = now.kind; },
+  });
+  const placing = (): void => { turn.go({ kind: 'placing' }); };
 
   function next(): void {
     if (shotNo >= SHOTS) { done(); return; }
@@ -98,9 +109,15 @@ export function mount(root: HTMLElement): () => void {
   }
 
   async function shoot(): Promise<void> {
-    busy = true;
+    if (!turn.go({ kind: 'shooting' })) return;
+    try {
+      await shot();
+    } finally {
+      if (life.alive() && turn.is('shooting')) next();
+    }
+  }
+  async function shot(): Promise<void> {
     node.dataset.phase = 'shot';
-    board.placing(null);
     tell(`${label(them, true)} shoots…`);
     /* its table sees your goleiro at the top, turned round */
     const mine: Table = { ...t, keeper: W - keeper };
@@ -148,10 +165,10 @@ export function mount(root: HTMLElement): () => void {
     next();
   }
 
-  pronto.addEventListener('click', () => { if (!busy) void shoot(); });
+  pronto.addEventListener('click', () => { void shoot(); });
 
   function done(): void {
-    busy = true;
+    turn.go({ kind: 'done' });
     node.dataset.phase = 'done';
     board.glow(null);
     const best = Math.max(read<number>(BEST, 0), saves);

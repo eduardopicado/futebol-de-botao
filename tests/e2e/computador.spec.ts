@@ -68,6 +68,31 @@ test.describe('Against the computer', () => {
     noProblems(watch);
   });
 
+  test('the screen\'s own states: thinking while the computer acts (no finger does anything), playing its flick, then ready for you', async ({ page }) => {
+    const watch = watchPage(page);
+    /* its last touch, in a turn that started in its own half: no "Pro gol!", a flick */
+    await seed(page, { 'match-setup': { ...chance('b'), touches: 2, attack: false }, level: 'easy' });
+    /* every state the match screen passes through, in order */
+    await page.addInitScript(() => {
+      const w = window as unknown as { __states: string[] };
+      w.__states = [];
+      new MutationObserver(() => {
+        const s = document.querySelector('.game')?.getAttribute('data-state');
+        if (s && w.__states.at(-1) !== s) w.__states.push(s);
+      }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-state'] });
+    });
+    await page.goto('/#/computador');
+    await expect(game(page)).toHaveAttribute('data-state', 'thinking');
+    /* its turn: a finger on its buttons, or yours, does nothing */
+    await expect(page.locator('.bt-table')).not.toHaveClass(/turn-a/);
+    /* its last touch, then yours */
+    await expect(game(page)).toHaveAttribute('data-turn', 'a', { timeout: 20000 });
+    await expect(game(page)).toHaveAttribute('data-state', 'ready');
+    const states = await page.evaluate(() => (window as unknown as { __states: string[] }).__states);
+    expect(states.slice(0, 4)).toEqual(['thinking', 'playing', 'after', 'ready']);
+    noProblems(watch);
+  });
+
   test('it calls "Pro gol!": you slide your goleiro and tap Pronto, and it shoots', async ({ page }) => {
     const watch = watchPage(page);
     await seed(page, { 'match-setup': chance('b'), level: 'hard' });
