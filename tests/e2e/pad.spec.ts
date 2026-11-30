@@ -114,6 +114,10 @@ test.describe('A game controller', () => {
     /* and the focus shows */
     const outline = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
     expect(outline).toBe('solid');
+    /* on to a link that opens a screen (the first time, "Not now" beside How
+       to play only closes the offer, wherever the layout puts it) */
+    for (let i = 0; i < 6 && !(await page.evaluate(() => !!document.activeElement?.matches('a[href]'))); i += 1) await press(page, 'down');
+    expect(await page.evaluate(() => document.activeElement?.matches('a[href]'))).toBe(true);
     await press(page, 'south');
     await expect(page).not.toHaveURL(/#\/home$|\/$/);
     /* the screen opened, its ← there to go back with */
