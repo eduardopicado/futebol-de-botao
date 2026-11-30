@@ -81,6 +81,13 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   sound's state is a machine there (locked, running, silenced); silenced
   after the app was away, the game says "🔇 Tap for sound" until that tap.
   Every tap comes in one way (`main.ts`).
+- A game screen's own state is a machine (`src/lib/machine.ts`), apart from
+  the rules' `m.phase`: toss, ready, thinking (the computer, asked once on
+  the way in), playing, after, over (Treino and Goleiro have their own few).
+  Only ready lets a finger or a button act; what a state needs (the
+  computer's move, the shot clock) starts on the way in and stops on the
+  way out, never in `render()`; and a flick always leaves playing, even on
+  an error, so a match never freezes. `data-state` shows it.
 - A screen schedules its timers through `lifetime()` (`src/lib/life.ts`) and
   ends it on unmount, so nothing it planned happens after it has been left. The
   router also cancels speech and stops sound effects on the way out.

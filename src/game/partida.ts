@@ -27,6 +27,7 @@
 
 import { el } from '../lib/dom';
 import { lifetime } from '../lib/life';
+import { machine } from '../lib/machine';
 import { pick } from '../lib/random';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sfx';
@@ -133,14 +134,49 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   document.body.classList.toggle('night', night);
   /* a tie that starts again leaves no shootout waiting from before */
   if (tie) noPenaltiesWaiting();
-  /* a flick, a pause or the toss is under way: no finger does anything */
-  let busy = true;
   /* the goleiro being placed, where the finger has slid it so far */
   let sliding = { x: 0, out: 0 };
   /* what just happened, said before what to do next */
   let news = '';
-  /* the computer is about to move: it has been asked once */
-  let thinking = false;
+
+  /* Where the screen is in a turn; the rules' own phase is m.phase.
+   *   toss ─▶ ready ⇄ thinking ─▶ playing ─▶ after ─▶ ready | thinking | over ─▶ toss
+   * ready: a player may act (flick, Pro gol!, slide the goleiro, Pronto).
+   * thinking: the computer acts, asked once on the way in.
+   * playing: a flick played out; after: what it led to, said and waited on.
+   * Only ready lets a finger or a button do anything. */
+  type Turn = { kind: 'toss' } | { kind: 'ready' } | { kind: 'thinking' } | { kind: 'playing' } | { kind: 'after' } | { kind: 'over' };
+  let asked: (() => void) | null = null;
+  const s = machine<Turn>({ kind: 'toss' }, {
+    moves: {
+      toss: ['ready', 'thinking'],
+      ready: ['ready', 'thinking', 'playing'],
+      thinking: ['thinking', 'ready', 'playing'],
+      playing: ['after', 'ready', 'thinking'],
+      after: ['ready', 'thinking', 'over'],
+      over: ['toss'],
+    },
+    enter: {
+      ready: () => render(),
+      /* the computer's next move, a moment from now: its goleiro, or its turn */
+      thinking: () => {
+        render();
+        const me = cpu!;
+        asked = m.phase === 'placing'
+          ? life.later(() => { void cpuPlace(me); }, PACE.cpuPlace)
+          : life.later(() => { void cpuMove(me); }, PACE.cpuMove);
+      },
+    },
+    exit: { thinking: () => { asked?.(); asked = null; } },
+    changed: (now) => { node.dataset.state = now.kind; },
+  });
+  /** who acts now: the computer (its turn, or its goleiro to place), or a player */
+  const cpuActs = (): boolean => !!cpu && m.phase !== 'over' && (m.phase === 'placing' ? other(m.turn) === cpu : m.turn === cpu);
+  /** the turn settled: someone to act, said after the news if there is some */
+  const settle = (said?: string): void => {
+    if (said !== undefined) news = said;
+    s.go({ kind: cpuActs() ? 'thinking' : 'ready' });
+  };
 
   const keepersOf = (x: Match): Keepers => ({ top: x.keepers.b, bottom: x.keepers.a, topOut: x.keepersOut.b, bottomOut: x.keepersOut.a });
   const benchedOf = (x: Match): Benched[] => x.out.map(({ side, index, net }) => ({ side, index, net }));
@@ -170,6 +206,8 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
       news if there is some (given, or kept from the last time) */
   function render(said?: string): void {
     if (said !== undefined) news = said;
+    /* nobody may act: a flick, a pause or the toss is under way */
+    const busy = !s.is('ready', 'thinking');
     const lead = news ? `${news} ` : '';
     board.draw({ ball: m.ball, a: m.a, b: m.b }, keepersOf(m), benchedOf(m));
     showScore();
@@ -203,7 +241,6 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     /* the computer's own turn, or its goleiro to place: it says so, and does it */
     if (cpu && m.phase !== 'over' && (m.phase === 'placing' ? defender() === cpu : m.turn === cpu)) {
       tell(`${lead}${m.phase === 'placing' ? `Pro gol! ${name(cpu)} places its goleiro…` : `${t} is thinking…`}`, 'a');
-      if (!busy) schedule();
       return;
     }
     switch (m.phase) {
@@ -233,18 +270,18 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   }
 
   callBtn.addEventListener('click', () => {
-    if (busy || !mayCall(m)) return;
+    if (!s.is('ready') || !mayCall(m)) return;
     sfx.whistle();
     shoutCall();
     m = call(m);
-    render('');
+    settle('');
   });
   prontoBtn.addEventListener('click', () => {
-    if (busy || m.phase !== 'placing') return;
+    if (!s.is('ready') || m.phase !== 'placing') return;
     sfx.tap();
     m = pronto(m, sliding.x, sliding.out);
     narrate('shot', teams[m.turn], () => undefined, life.later);
-    render('');
+    settle('');
   });
 
   /* ── what a flick led to ────────────────────────────────────────────── */
@@ -373,9 +410,19 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     }
   }
 
-  async function shoot(side: Side, index: number, vx: number, vy: number, byComputer = false, lift = 0): Promise<void> {
-    if ((busy && !byComputer) || side !== m.turn || !mayFlick(m, index)) return;
-    busy = true;
+  /** a flick by the side to play: a player's from ready, the computer's from thinking */
+  async function shoot(side: Side, index: number, vx: number, vy: number, lift = 0): Promise<void> {
+    if (!s.is(side === cpu ? 'thinking' : 'ready') || side !== m.turn || !mayFlick(m, index)) return;
+    s.go({ kind: 'playing' });
+    try {
+      await played(index, vx, vy, lift);
+    } finally {
+      /* whatever went wrong on the way, the match is never left waiting on nothing */
+      if (life.alive() && s.is('playing', 'after')) settle();
+    }
+  }
+
+  async function played(index: number, vx: number, vy: number, lift: number): Promise<void> {
     board.drop();
     board.glow(null);
     clearDocks();
@@ -400,6 +447,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     await board.play(play.frames, play.bumps, keepersOf(before), benchedOf(before), 1, big ? moment(play) : null);
     if (called) life.later(() => board.tv(false), PACE.tvHold);
     m = play.next;
+    s.go({ kind: 'after' });
     node.dataset.event = play.event.kind;
     const saved = play.bumps.some((b) => b.what === 'keeper');
     if (miss) {
@@ -414,10 +462,8 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
       narrate('danger', teams[before.turn], () => undefined, life.later);
     }
     await after(play.event, called, saved, golaco(play, before.turn), lift > 0);
-    if (m.phase === 'over') return;
-    if (await whistle()) return;
-    busy = false;
-    render();
+    if (m.phase === 'over' || await whistle()) { s.go({ kind: 'over' }); return; }
+    settle();
   }
 
   /** the referee's watch, between turns of a match against the clock: half
@@ -459,14 +505,6 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
 
   /* ── the computer ───────────────────────────────────────────────────── */
 
-  /** the computer's next move, a moment from now: its goleiro, or its turn */
-  function schedule(): void {
-    if (!cpu || busy || thinking || m.phase === 'over') return;
-    thinking = true;
-    if (m.phase === 'placing') life.later(() => { void cpuPlace(cpu); }, PACE.cpuPlace);
-    else life.later(() => { void cpuMove(cpu); }, PACE.cpuMove);
-  }
-
   /** its goleiro seen moving to where it wants it, along its line and off it */
   async function slideKeeper(me: Side, to: { x: number; out: number }): Promise<void> {
     const from = { x: m.keepers[me], out: m.keepersOut[me] };
@@ -479,27 +517,23 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
 
   /** it slides its goleiro to where it wants it, and says Pronto */
   async function cpuPlace(me: Side): Promise<void> {
-    busy = true;
     const to = standKeeper(m, level);
     await slideKeeper(me, to);
+    if (!life.alive()) return;
     sfx.tap();
     m = pronto(m, to.x, to.out);
     narrate('shot', teams[m.turn], () => undefined, life.later);
-    busy = false;
-    thinking = false;
-    render('');
+    settle('');
   }
 
   /** its turn: "Pro gol!", or a flick, its arrow shown for a moment first */
   async function cpuMove(me: Side): Promise<void> {
-    if (m.turn !== me || m.phase === 'placing' || m.phase === 'over') { thinking = false; return; }
+    if (m.turn !== me || m.phase === 'placing' || m.phase === 'over') { settle(); return; }
     /* 1 Toque: its goleiro moved to cover the ball first, as a player may */
     const cover = m.touches === 0 ? coverKeeper(m, level) : null;
     if (cover && (Math.abs(cover.x - m.keepers[me]) > 0.5 || Math.abs(cover.out - m.keepersOut[me]) > 0.5)) {
-      busy = true;
       await slideKeeper(me, cover);
       m = moveGoleiro(m, cover.x, cover.out);
-      busy = false;
       if (!life.alive()) return;
     }
     const move = decide(m, level);
@@ -507,33 +541,30 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
       sfx.whistle();
       shoutCall();
       m = call(m);
-      thinking = false;
-      render('');
+      settle('');
       return;
     }
-    busy = true;
     const from = m[me][move.button];
     if (from) board.arrow(from, { button: move.button, vx: move.vx, vy: move.vy });
     await wait(PACE.cpuAim);
     board.clearAim();
-    thinking = false;
-    await shoot(me, move.button, move.vx, move.vy, true, move.lift ?? 0);
+    await shoot(me, move.button, move.vx, move.vy, move.lift ?? 0);
   }
 
   board.listen({
-    side: () => (busy || m.phase === 'placing' || m.phase === 'over' || m.turn === cpu ? null : m.turn),
+    side: () => (!s.is('ready') || m.phase === 'placing' || m.phase === 'over' || m.turn === cpu ? null : m.turn),
     may: (_side, index) => {
       if (mayFlick(m, index)) return true;
       sfx.wrong();
       words.textContent = 'At the kick-off, the second flick is by another button.';
       return false;
     },
-    flick: (side, index, f) => { void shoot(side, index, f.vx, f.vy, false, f.lift ?? 0); },
+    flick: (side, index, f) => { void shoot(side, index, f.vx, f.vy, f.lift ?? 0); },
     chip: () => chipArmed && (m.phase === 'shot' || m.phase === 'penalty'),
   });
 
   chipBtn.addEventListener('click', () => {
-    if (busy || (m.phase !== 'shot' && m.phase !== 'penalty')) return;
+    if (!s.is('ready') || (m.phase !== 'shot' && m.phase !== 'penalty')) return;
     sfx.tap();
     chipArmed = !chipArmed;
     render();
@@ -545,6 +576,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   stage.append(overlay);
 
   async function toss(): Promise<void> {
+    if (!s.is('toss')) s.go({ kind: 'toss' });
     const first: Side = pick(['a', 'b'] as const);
     overlay.replaceChildren(el('div', { class: 'toss' },
       el('span', { class: 'coin', 'aria-hidden': 'true', text: '🪙' }),
@@ -559,8 +591,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     m = fresh(first, m.size);
     /* "Rola a bola!", then who kicks off; the words read aloud only with no commentator */
     narrate('kickoff', teams[first], () => callTeam(teams[first], () => { if (narrationChoice() === 'off') speak(`Kick-off: ${teams[first].name}!`); }, life.later), life.later);
-    busy = false;
-    render('');
+    if (life.alive()) settle('');
   }
 
   function champion(side: Side): void {
@@ -609,8 +640,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     write('match-setup', null);
     m = { ...fresh(start.turn === 'b' ? 'b' : 'a', start.a?.length ?? buttonsPerSide()), ...start, rule };
     board.setUp(teams.a, teams.b, { a: m.a.length, b: m.b.length }, { a: buttonsOf(teams.a, m.a.length), b: buttonsOf(teams.b, m.b.length) });
-    busy = false;
-    render('');
+    settle('');
   } else {
     board.setUp(teams.a, teams.b, { a: m.a.length, b: m.b.length }, { a: buttonsOf(teams.a, m.a.length), b: buttonsOf(teams.b, m.b.length) });
     render();
