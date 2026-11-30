@@ -183,15 +183,18 @@ src/game/camera.ts        the TV camera for a called shot: the tilt, and the goa
                           goleiros and ball standing where it puts them
 src/game/pace.ts          how long the game waits between things, in one place
 src/lib/                  speech, sfx, audio (the commentator's recorded lines),
-                          storage, crests, life, router, dom, update (the
-                          "new version, tap to update" button), pad (game
+                          storage, crests, life, router, dom, machine (a
+                          state machine: one named state, the moves allowed,
+                          what happens on the way in and out), update and
+                          update-flow (the "new version, tap to update" button
+                          and its states), pad (game
                           controllers: the sticks, the d-pad through a
                           screen's buttons, the aim kept when a stick is let go)
 src/assets/tray.webp      the wooden tray, cut from the design handoff, its rim
                           as deep at the bottom as at the top
 tests/unit/               physics, planner, the match's rules, the computer, set-ups, teams,
                           squads, the Copa, the guide's demos, storage, sfx, speech, crests,
-                          the recordings, the controller's sticks
+                          the recordings, the controller's sticks, the state machines
 tests/e2e/                Playwright, real finger drags through the table's viewBox
                           (and a pretend controller, pad.spec.ts);
                           a screen that will not open (router), and a new version
