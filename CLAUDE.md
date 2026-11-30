@@ -77,7 +77,10 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   sound: played on their own, they made iOS silence the sound effects until
   the next tap. iOS can still silence them after the app has been in the
   background; the next tap then gives them a new audio context
-  (`src/lib/sfx.ts`), and the recordings a new element joined to it.
+  (`src/lib/sfx.ts`), and the recordings a new element joined to it. The
+  sound's state is a machine there (locked, running, silenced); silenced
+  after the app was away, the game says "🔇 Tap for sound" until that tap.
+  Every tap comes in one way (`main.ts`).
 - A game screen's own state is a machine (`src/lib/machine.ts`), apart from
   the rules' `m.phase`: toss, ready, thinking (the computer, asked once on
   the way in), playing, after, over (Treino and Goleiro have their own few).
@@ -189,6 +192,7 @@ src/game/moment.ts        a goal felt: a flash, the table shaking, GOOOL! in the
 src/game/camera.ts        the TV camera for a called shot: the tilt, and the goals,
                           goleiros and ball standing where it puts them
 src/game/pace.ts          how long the game waits between things, in one place
+src/game/sound-note.ts    "🔇 Tap for sound", when iOS may have silenced it while away
 src/lib/                  speech, sfx, audio (the commentator's recorded lines),
                           storage, crests, life, router, dom, machine (a
                           state machine: one named state, the moves allowed,

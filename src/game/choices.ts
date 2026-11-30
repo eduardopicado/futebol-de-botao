@@ -60,3 +60,7 @@ export const shotClockOn = (): boolean => read<boolean>('shot-clock', true);
 
 /** are the sound effects on? */
 export const soundsOn = (): boolean => read<boolean>('sounds', true);
+/** where the commentator's choice is kept (src/game/narration.ts reads and writes it) */
+export const NARRATION_KEY = 'football-narration';
+/** is the commentator on, in either language? */
+export const commentatorOn = (): boolean => read<string>(NARRATION_KEY, 'pt') !== 'off';

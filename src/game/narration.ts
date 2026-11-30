@@ -19,11 +19,12 @@ import {
   PT_POSTS, PT_SAVES, PT_SHOTS, enChampion, enGolaco, enGoal, enTeam, ptGoals, ptGolacos, ptTeam,
 } from '../content/commentary';
 import { real, type Team } from './teams';
+import { NARRATION_KEY } from './choices';
 
 export type Narration = 'pt' | 'en' | 'off';
 export type Moment = 'goal' | 'golaco' | 'save' | 'champion' | 'post' | 'close' | 'over' | 'keeper-ball' | 'own-goal' | 'kickoff' | 'half-time' | 'extra-time' | 'to-penalties' | 'foul' | 'penalty' | 'no-goal' | 'chip' | 'shot' | 'danger';
 
-const KEY = 'football-narration';
+const KEY = NARRATION_KEY;
 const PT = 'pt-BR';
 
 export const narrationChoice = (): Narration => {

@@ -613,6 +613,14 @@ label.btn input[type="file"] { position: absolute; top: 0; left: 0; width: 1px; 
   bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
   box-shadow: 0 4px 0 var(--mustard-dark), 0 8px 24px rgba(0, 0, 0, .4);
 }
+/* "🔇 Tap for sound", back from the background (src/game/sound-note.ts) */
+.sound-note {
+  position: fixed; z-index: 50; left: 50%; translate: -50% 0;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  font: 700 15px/1 Andika, system-ui, sans-serif; color: #2a2000;
+  background: var(--mustard); border: 0; border-radius: 999px; padding: 10px 16px; min-height: 44px;
+  box-shadow: 0 4px 0 var(--mustard-dark), 0 8px 24px rgba(0, 0, 0, .35);
+}
 .route-error { text-align: center; display: grid; gap: 16px; justify-items: center; padding-top: 10vh; }
 
 /* ── a penalty shootout: each side's kicks, scored, missed or still to take ── */
