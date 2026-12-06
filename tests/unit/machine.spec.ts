@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { machine } from '../../src/lib/machine';
-import { STUCK_AFTER, updateFlow } from '../../src/lib/update-flow';
+import { AFTER_RELOAD, STUCK_AFTER, updateFlow } from '../../src/lib/update-flow';
 
 type Light = { kind: 'red' } | { kind: 'green'; by: string } | { kind: 'amber' };
 
@@ -49,62 +49,97 @@ describe('a machine', () => {
 });
 
 describe('the "new version" button', () => {
-  /** timers that run only when told to */
-  const clock = () => {
+  /** timers that run only when told to, a clock, and a note kept as storage would */
+  const world = () => {
     let jobs: { at: number; fn: () => void }[] = [];
-    let now = 0;
+    let now = 1_000_000;
+    let noted = 0;
+    const log: string[] = [];
     return {
-      later: (fn: () => void, ms: number) => { const job = { at: now + ms, fn }; jobs.push(job); return () => { jobs = jobs.filter((j) => j !== job); }; },
+      log,
       pass: (ms: number) => { now += ms; const due = jobs.filter((j) => j.at <= now); jobs = jobs.filter((j) => j.at > now); due.forEach((j) => j.fn()); },
       waiting: () => jobs.length,
+      ways: (apply: () => void = () => { log.push('apply'); }) => ({
+        apply,
+        reload: () => { log.push('reload'); },
+        show: (k: string) => { log.push(`show ${k}`); },
+        later: (fn: () => void, ms: number) => { const job = { at: now + ms, fn }; jobs.push(job); return () => { jobs = jobs.filter((j) => j !== job); }; },
+        reloadedAt: () => noted,
+        noteReload: (at: number) => { noted = at; },
+        now: () => now,
+      }),
     };
   };
 
   it('found, tapped: it asks for the swap once and waits, greyed', () => {
-    const shown: string[] = [];
-    let asked = 0;
-    const t = clock();
-    const flow = updateFlow(() => { asked += 1; }, (k) => shown.push(k), t.later);
+    const w = world();
+    const flow = updateFlow(w.ways());
     flow.found();
     flow.tap();
     flow.tap();
-    expect(asked).toBe(1);
-    expect(shown).toEqual(['found', 'applying']);
+    expect(w.log).toEqual(['show found', 'apply', 'show applying']);
   });
 
-  it('a swap that never reloads: the button comes back to tap again, and the tap asks again', () => {
-    const shown: string[] = [];
-    let asked = 0;
-    const t = clock();
-    const flow = updateFlow(() => { asked += 1; }, (k) => shown.push(k), t.later);
+  it('the swap never comes: the button comes back, and the second tap reloads outright, not the same ask again', () => {
+    const w = world();
+    const flow = updateFlow(w.ways());
     flow.found();
     flow.tap();
-    t.pass(STUCK_AFTER - 1);
+    w.pass(STUCK_AFTER - 1);
     expect(flow.m.now.kind).toBe('applying');
-    t.pass(1);
+    w.pass(1);
     expect(flow.m.now.kind).toBe('stuck');
     flow.tap();
-    expect(asked).toBe(2);
-    expect(shown).toEqual(['found', 'applying', 'stuck', 'applying']);
+    expect(flow.m.now.kind).toBe('reloading');
+    expect(w.log.filter((l) => l === 'apply' || l === 'reload')).toEqual(['apply', 'reload']);
+  });
+
+  it('found again just after that reload: no more taps asked for; close the app and open it again, and a tap puts it away', () => {
+    const w = world();
+    const first = updateFlow(w.ways());
+    first.found();
+    first.tap();
+    w.pass(STUCK_AFTER);
+    first.tap();
+    /* the app reloads: a new page, a new flow, the note kept */
+    w.pass(5000);
+    const second = updateFlow(w.ways());
+    second.found();
+    expect(second.m.now.kind).toBe('reopen');
+    second.tap();
+    expect(second.m.now.kind).toBe('idle');
+    /* said once: the next one found is offered as new again */
+    const third = updateFlow(w.ways());
+    third.found();
+    expect(third.m.now.kind).toBe('found');
+  });
+
+  it('found long after an old reload: offered as new', () => {
+    const w = world();
+    const first = updateFlow(w.ways());
+    first.found(); first.tap(); w.pass(STUCK_AFTER); first.tap();
+    w.pass(AFTER_RELOAD + 1);
+    const later = updateFlow(w.ways());
+    later.found();
+    expect(later.m.now.kind).toBe('found');
   });
 
   it('a swap that fails outright comes back at once', () => {
-    const t = clock();
-    const flow = updateFlow(() => { throw new Error('no worker'); }, () => undefined, t.later);
+    const w = world();
+    const flow = updateFlow(w.ways(() => { throw new Error('no worker'); }));
     flow.found();
     flow.tap();
     expect(flow.m.now.kind).toBe('stuck');
-    expect(t.waiting()).toBe(0);
+    expect(w.waiting()).toBe(0);
   });
 
   it('nothing to tap before a new version is found; found again changes nothing', () => {
-    const shown: string[] = [];
-    const t = clock();
-    const flow = updateFlow(() => undefined, (k) => shown.push(k), t.later);
+    const w = world();
+    const flow = updateFlow(w.ways());
     flow.tap();
     expect(flow.m.now.kind).toBe('idle');
     flow.found();
     flow.found();
-    expect(shown).toEqual(['found']);
+    expect(w.log).toEqual(['show found']);
   });
 });
