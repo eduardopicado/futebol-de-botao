@@ -283,6 +283,8 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
   const applyCam = (): void => {
     node.classList.toggle('tv', cam > 0);
     board.classList.toggle('tv', cam > 0);
+    /* the buttons' sides stand taller as the table tilts (app.css) */
+    board.style.setProperty('--bt-tv', cam.toFixed(3));
     node.classList.toggle('zoomed', zoomAt > 0);
     const u = board.clientWidth / VIEW.w;
     const close = zoomCss(u);

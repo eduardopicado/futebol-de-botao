@@ -22,8 +22,9 @@ export const SHADOW = { x: 0.55, y: 0.85 } as const;
 const LIFT = 1.9;
 /** how much narrower the back of the net looks each side, being further away */
 const GOAL_BACK = 1.2;
-/** how far a button's side shows below its top */
-const DEPTH = 0.7;
+/** how far a button's side shows below its top (more under the TV camera:
+    .bt-side follows --bt-tv, app.css) */
+const DEPTH = 1;
 
 /** the shading laid over the table, the buttons, the ball and the goal: a
     highlight and a shade on top of any colour, so one set serves every team */
@@ -38,6 +39,14 @@ export function shading(): SVGDefsElement {
     radial('bt-shine', [0, '#fff', 0.6], [30, '#fff', 0.14], [65, '#fff', 0], [100, '#000', 0.3]),
     /* its rim: lit on the top left, in its own shade on the bottom right */
     linear('bt-bevel', [1, 1], [0, '#fff', 0.55], [42, '#fff', 0], [58, '#000', 0], [100, '#000', 0.5]),
+    /* its side, a cylinder: lit on the left as the light comes, darker round to the right */
+    linear('bt-sideshade', [1, 0], [0, '#000', 0.18], [45, '#000', 0.42], [100, '#000', 0.7]),
+    /* where it sits on the felt: dark right at its foot, gone a little out */
+    svg('radialGradient', { id: 'bt-contact', cx: '50%', cy: '50%', r: '50%' }, ...stops([78, '#000', 0.55], [90, '#000', 0.25], [100, '#000', 0])),
+    /* the face sits down inside the rim: the lip's shadow on its top left, light caught on its bottom right */
+    linear('bt-lip', [1, 1], [0, '#000', 0.55], [45, '#000', 0.1], [60, '#fff', 0.05], [100, '#fff', 0.45]),
+    /* a glint on the lacquer */
+    svg('radialGradient', { id: 'bt-glint', cx: '50%', cy: '50%', r: '50%' }, ...stops([0, '#fff', 0.95], [55, '#fff', 0.55], [100, '#fff', 0])),
     radial('bt-ballshade', [0, '#fff', 1], [50, '#f2f2f2', 1], [100, '#8c8c8c', 1]),
     /* the felt, lit in the middle and darker towards the rim */
     svg('radialGradient', { id: 'bt-feltlight', cx: '50%', cy: '42%', r: '72%' }, ...stops([0, '#fff', 0.12], [55, '#fff', 0], [100, '#000', 0.12])),
@@ -66,14 +75,21 @@ export function button(team: Team, cls: string, number?: number): SVGGElement {
   const crest = crestOf(team.id);
   const g = svg('g', { class: `bt-btn ${cls}` },
     svg('circle', { r: R, cx: SHADOW.x, cy: SHADOW.y + DEPTH, class: 'bt-shadow' }),
-    svg('circle', { r: R, cy: DEPTH, fill: team.colours[1], class: 'bt-side' }),
-    svg('circle', { r: R, cy: DEPTH, class: 'bt-side-shade' }),
+    /* a button is a short cylinder: where it touches the felt, its side, then its top */
+    svg('circle', { r: R + 0.55, cy: DEPTH, class: 'bt-contact' }),
+    /* the side in layers, the deepest outlined, so it reads as one cylinder however tall it stands */
+    ...[1 / 3, 2 / 3, 1].flatMap((k) => [
+      svg('circle', { r: R, cy: DEPTH * k, fill: team.colours[1], class: k === 1 ? 'bt-side' : 'bt-side bt-side-fill', style: `--k: ${k.toFixed(3)}` }),
+      svg('circle', { r: R, cy: DEPTH * k, class: 'bt-side-shade', style: `--k: ${k.toFixed(3)}` }),
+    ]),
     svg('circle', { r: R, fill: team.colours[1], class: 'bt-rim' }),
     svg('circle', { r: R - 0.2, class: 'bt-bevel' }),
     svg('circle', { r: FACE, fill: team.colours[0], class: 'bt-face' }),
     /* the crest like the sticker on a real botão: cut to a circle, under the shine */
     crest ? svg('image', { href: crest, x: -FACE, y: -FACE, width: 2 * FACE, height: 2 * FACE, preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#bt-crest-clip)', class: 'bt-crest' }) : null,
-    svg('circle', { r: FACE, class: 'bt-shine' }));
+    svg('circle', { r: FACE, class: 'bt-shine' }),
+    svg('circle', { r: FACE, class: 'bt-lip' }),
+    svg('ellipse', { cx: -R * 0.55, cy: -R * 0.62, rx: 1.05, ry: 0.42, transform: `rotate(-42 ${-R * 0.55} ${-R * 0.62})`, class: 'bt-glint' }));
   if (!crest && team.flag) {
     const flag = svg('text', { class: 'bt-flag', 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 4.6 });
     flag.textContent = team.flag;
