@@ -82,7 +82,8 @@ describe('the sound effects\' recordings', () => {
     expect(Object.keys(list).sort()).toEqual(mp3s(`${AUDIO}/sfx`));
     for (const [name, gain] of Object.entries(list)) {
       expect(gain, name).toBeGreaterThan(0);
-      expect(gain, name).toBeLessThanOrEqual(1);
+      /* above 1 only for a take that came out quiet (the post's), and never past the app's cap (src/lib/sfx.ts) */
+      expect(gain, name).toBeLessThanOrEqual(8);
       expect(existsSync(`${AUDIO}/sfx/${name}.mp3`)).toBe(true);
     }
   });

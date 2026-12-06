@@ -143,7 +143,8 @@ export function loadSfx(url = './audio/sfx/sfx.json'): Promise<void> {
         try {
           const file = await fetch(`${dir}/${name}.mp3`, { cache: 'force-cache' });
           if (!file.ok) return;
-          fetched.set(name, { data: await file.arrayBuffer(), gain: Math.min(1, Math.max(0.01, gain)) });
+          /* above 1 makes a quiet take louder (the post's: tools/make-sfx.ts) */
+          fetched.set(name, { data: await file.arrayBuffer(), gain: Math.min(8, Math.max(0.01, gain)) });
         } catch {
           /* this one stays made here */
         }

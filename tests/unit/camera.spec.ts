@@ -39,16 +39,20 @@ describe('the TV camera', () => {
     expect(camAt(2, 'top').tilt).toBe(40);
   });
 
-  it('the goal shot at stands with its net; the one on the camera\'s side, seen through, only its frame', () => {
+  it('both goals stand with their nets: the far one behind its frame, the one on the camera\'s side see-through, in front of it', () => {
     const cam = camAt(1, 'top');
     const top = goalPieces(cam, 'top');
     const bottom = goalPieces(cam, 'bottom');
     expect(top).toHaveLength(2);
     expect(top[0].shapes.some((s) => s.cls.startsWith('tv-net'))).toBe(true);
-    expect(bottom).toHaveLength(1);
-    expect(bottom[0].shapes.filter((s) => s.cls === 'tv-post')).toHaveLength(3);
-    /* the net is behind the frame */
+    expect(top[0].shapes.some((s) => s.cls.includes('see'))).toBe(false);
+    /* the far net is behind the frame */
     expect(top[0].near).toBeLessThan(top[1].near);
+    expect(bottom).toHaveLength(2);
+    expect(bottom[1].shapes.filter((s) => s.cls === 'tv-post')).toHaveLength(3);
+    /* the near net is drawn see-through, and is nearer the camera than its frame */
+    expect(bottom[0].shapes.filter((s) => s.cls.startsWith('tv-net')).every((s) => s.cls.includes('see'))).toBe(true);
+    expect(bottom[0].near).toBeGreaterThan(bottom[1].near);
   });
 
   it('a goleiro is a block as tall as he is, its face towards the camera drawn last', () => {

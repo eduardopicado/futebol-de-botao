@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  ballBumps,
   BALL, BAR, BUTTON_H, GOLEIROS, KEEPER_RX, L, MARKS, MAX_SPEED, MOUTH, NET, POST, PULL, R, THICK, TRAY, TRAY_AT, W,
   angles, flickFor, keeperFor, keeperOut, nearGoal, oneTouch, passPlan, robust, shownBounce, simulate, slant,
   type Point, type Table,
@@ -18,9 +19,11 @@ describe('a flick', () => {
     const shot = simulate(t, { button: 0, vx: 0, vy: -70 });
     expect(shot.touched).toBe(true);
     expect(shot.goal).toBe(true);
-    expect(shot.bumps[0]).toMatchObject({ what: 'touch', who: 0 });
+    /* the palheta first (a sound only), then the ball's first bump */
+    expect(shot.bumps[0]).toMatchObject({ what: 'flick', frame: 0 });
+    expect(ballBumps(shot.bumps)[0]).toMatchObject({ what: 'touch', who: 0 });
     /* a frame after the touch, the ball has gone further than the button */
-    const f = shot.bumps[0].frame;
+    const f = ballBumps(shot.bumps)[0]!.frame;
     const [before, after] = [shot.frames[f], shot.frames[f + 3]];
     expect(dist(before[0], after[0])).toBeGreaterThan(dist(before[1], after[1]));
     expect(Math.abs(shot.end.ball.x - MID)).toBeLessThan(0.01);
@@ -435,5 +438,27 @@ describe('the planner', () => {
     expect(first.goal).toBe(false);
     const then = simulate({ ...first.end, keeper: keeperFor('middle', first.end.ball) }, plan.flicks[1]);
     expect(then.goal).toBe(true);
+  });
+});
+
+describe('what is heard, besides the ball', () => {
+  const heard = (shot: { bumps: { what: string }[] }): string[] => shot.bumps.map((b) => b.what).filter((w) => ['flick', 'knock', 'thud', 'land'].includes(w));
+  it('the flick first; a button knocking into another', () => {
+    const t = { ball: { x: 8, y: 10 }, us: [{ x: 32, y: 70 }, { x: 32, y: 50 }], them: [], keeper: null } as unknown as Table;
+    const shot = simulate(t, flickFor(0, 0, 20));
+    expect(shot.bumps[0]).toMatchObject({ what: 'flick', frame: 0 });
+    expect(heard(shot)).toContain('knock');
+    /* only heard: the ball's own bumps are as they were */
+    expect(ballBumps(shot.bumps).some((b) => ['flick', 'knock'].includes(b.what))).toBe(false);
+  });
+  it('a button sent into the rim thuds; one that comes to rest near it does not', () => {
+    const t = { ball: { x: 32, y: 10 }, us: [{ x: 32, y: 60 }], them: [], keeper: null } as unknown as Table;
+    expect(heard(simulate(t, flickFor(0, -20, 0)))).toContain('thud');
+    expect(heard(simulate(t, flickFor(0, -1.6, 0)))).not.toContain('thud');
+  });
+  it('a chip lands on the felt, and is heard landing', () => {
+    const t = { ball: { x: 32, y: 40 }, us: [{ x: 32, y: 52 }], them: [], keeper: null } as unknown as Table;
+    expect(heard(simulate(t, { ...flickFor(0, 0, 14), lift: 0.6 }))).toContain('land');
+    expect(heard(simulate(t, flickFor(0, 0, 14)))).not.toContain('land');
   });
 });

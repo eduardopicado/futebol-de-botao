@@ -525,6 +525,10 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 .tv-net { fill: rgba(255, 255, 255, .16); stroke: rgba(255, 255, 255, .8); stroke-width: .15; stroke-linejoin: round; }
 .tv-net.roof { fill: rgba(255, 255, 255, .1); }
 .tv-mesh { stroke: rgba(255, 255, 255, .5); }
+/* the near goal's net, between the camera and the play: a faint mesh to see through */
+.tv-net.see { fill: rgba(255, 255, 255, .05); stroke: rgba(255, 255, 255, .55); }
+.tv-net.roof.see { fill: rgba(255, 255, 255, .03); }
+.tv-mesh.see { stroke: rgba(255, 255, 255, .3); }
 .tv-post { stroke: #F7F7F2; stroke-linecap: round; }
 .tv-keeper { stroke: rgba(0, 0, 0, .4); stroke-width: .15; stroke-linejoin: round; }
 .tv-shade { fill: rgba(0, 0, 0, .28); }

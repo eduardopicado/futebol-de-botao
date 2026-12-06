@@ -446,6 +446,27 @@ describe("the commentator's recordings, through the same sound", () => {
   });
 });
 
+describe('a quiet take', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    FakeSource.made = [];
+    FakeContext.made = [];
+    vi.stubGlobal('window', { AudioContext: FakeContext, localStorage: { getItem: () => null, setItem: () => undefined } });
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('plays louder than 1 when its level says so (the post\'s), and no louder than 8', async () => {
+    serve({ 'sfx.json': { post: 6, clack: 50 }, 'post.mp3': { seconds: 1 }, 'clack.mp3': { seconds: 0.5 } });
+    const { sfx, loadSfx, unlockSfx } = await import('../../src/lib/sfx');
+    await loadSfx();
+    await unlockSfx();
+    sfx.post();
+    expect(FakeContext.made[0]!.gains.at(-1)!.gain.value).toBe(6);
+    sfx.clack();
+    expect(FakeContext.made[0]!.gains.at(-1)!.gain.value).toBe(8);
+  });
+});
+
 describe('the sound\'s state', () => {
   beforeEach(() => {
     vi.resetModules();
