@@ -53,7 +53,9 @@ export const EFFECTS: Record<Recordable, Effect> = {
   crowd: { prompt: 'The steady murmur of a big football crowd in a stadium, a low hum of voices, no cheering, no clear words', seconds: 8, gain: 0.25, loop: true },
   kick: { prompt: 'A football kicked hard on grass: one solid thump of a boot on a leather ball', seconds: 0.5, gain: 0.8 },
   clack: { prompt: 'A small plastic table football player striking a hard plastic ball: one sharp clack', seconds: 0.5, gain: 0.7 },
-  post: { prompt: 'A football hitting a metal goal post: one ringing clang', seconds: 1, gain: 0.5 },
+  /* its take came out quiet (peaks at −23 dB, the others near 0), so it plays
+     louder; a new take of it would go back to about 0.5 */
+  post: { prompt: 'A football hitting a metal goal post: one ringing clang', seconds: 1, gain: 6 },
   move: { prompt: 'A wooden chess piece set down on a wooden chessboard: one soft knock', seconds: 0.5, gain: 0.8 },
   take: { prompt: 'A wooden chess piece knocking another off a wooden chessboard: a knock and a little clatter', seconds: 0.8, gain: 0.7 },
   roll: { prompt: 'A wooden die rolled on a wooden table: it tumbles and stops', seconds: 1.2, gain: 0.7 },

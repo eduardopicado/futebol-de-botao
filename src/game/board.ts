@@ -425,9 +425,14 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
         if (!netted && f.ball.y - BALL > L) { netted = true; bulge('bottom'); }
         for (; heard < bumps.length && bumps[heard].frame <= i; heard += 1) {
           const what = bumps[heard].what;
-          if (what === 'touch' || what === 'block') sfx.clack();
+          /* plastic on plastic clacks; a button knocking into another, or a
+             post or a goleiro, knocks; anything on the wooden rim, the
+             palheta's flick and a chip landing on the felt are a soft knock;
+             a post rings */
+          if (what === 'touch' || what === 'block' || what === 'keeper' || what === 'home') sfx.clack();
           else if (what === 'post') sfx.post();
-          else sfx.tap();
+          else if (what === 'knock') sfx.take();
+          else sfx.move();
         }
         if (i >= frames.length - 1) { if (crowd === bed) crowd.to(0); else crowd.done(); board.removeAttribute('data-slow'); done(); return; }
         life.later(tick, 16);

@@ -89,8 +89,18 @@ export interface Table {
 export interface Flick { button: number; vx: number; vy: number; lift?: number }
 
 /** what the ball hit: one of ours, one of theirs (a block), their goleiro,
-    our own (home), a post, the rim */
-export type Bump = 'touch' | 'block' | 'keeper' | 'home' | 'post' | 'wall';
+    our own (home), a post, the rim. And, for the sounds only (nothing in the
+    rules reads them): the flick itself, a button knocking another button, a
+    post or a goleiro (knock), a button off the rim (thud), and a chipped ball
+    landing on the felt (land) */
+export type Bump = 'touch' | 'block' | 'keeper' | 'home' | 'post' | 'wall' | 'flick' | 'knock' | 'thud' | 'land';
+/** how fast two things must come together, in table units a second, for a
+    knock, a thud or a landing to be heard; slower is a nudge, or a rest */
+const HEARD = 6;
+/** the bumps that are only heard, never read by the rules */
+export const SOUND_ONLY: readonly Bump[] = ['flick', 'knock', 'thud', 'land'];
+/** the ball's own bumps, the sounds taken out */
+export const ballBumps = <T extends { what: Bump }>(bumps: readonly T[]): T[] => bumps.filter((b) => !SOUND_ONLY.includes(b.what));
 
 /** the ball coming off the rim: when (a frame number), where its middle was,
     the way into the table from that wall, and the ball's way just before and
@@ -233,7 +243,8 @@ export function simulate(table: Table, flick: Flick): Shot {
   const lift = Math.min(1, Math.max(0, flick.lift ?? 0));
   const snap = (): Point[] => discs.map((d) => (d.z > 0 ? { x: d.x, y: d.y, z: d.z } : { x: d.x, y: d.y }));
   const frames: Point[][] = [snap()];
-  const bumps: Shot['bumps'] = [];
+  /* the palheta on the button: the first thing heard */
+  const bumps: Shot['bumps'] = [{ what: 'flick', frame: 0 }];
   const bounces: Bounce[] = [];
   let goal = false;
   let own = false;
@@ -252,6 +263,9 @@ export function simulate(table: Table, flick: Flick): Shot {
     last = key;
     bumps.push({ what, frame: Math.ceil(step / PER_FRAME), ...(who === undefined ? {} : { who }) });
   };
+  /** a sound only: kept out of the ball's run of bumps above, so a ball
+      resting against something is still one bump */
+  const heard = (what: Bump, step: number): void => { bumps.push({ what, frame: Math.ceil(step / PER_FRAME) }); };
 
   for (let step = 1; step <= MAX_STEPS; step += 1) {
     const wasY = ball.y;
@@ -262,6 +276,7 @@ export function simulate(table: Table, flick: Flick): Shot {
       ball.vz -= GRAVITY * DT;
       if (ball.z <= 0) {
         ball.z = 0;
+        if (ball.vz < -HEARD) heard('land', step);
         if (ball.vz < -LAND) {
           ball.vz = -ball.vz * Z_BOUNCE;
           ball.vx *= 0.85;
@@ -317,8 +332,12 @@ export function simulate(table: Table, flick: Flick): Shot {
             a.vy *= 1 - 0.2 * lift;
           }
           if (b === mover) touched = true;
-        } else if (!reached && !foul && i <= ours && j > ours && rel < -1) {
-          foul = { frame: Math.ceil(step / PER_FRAME), who: j - 1 - ours, at: { x: b.x, y: b.y } };
+        } else {
+          /* two buttons knocking together */
+          if (rel < -HEARD) heard('knock', step);
+          if (!reached && !foul && i <= ours && j > ours && rel < -1) {
+            foul = { frame: Math.ceil(step / PER_FRAME), who: j - 1 - ours, at: { x: b.x, y: b.y } };
+          }
         }
       }
     }
@@ -326,7 +345,10 @@ export function simulate(table: Table, flick: Flick): Shot {
       /* over the bar, it flies on out of the table */
       if (d === ball && over) continue;
       const into = { x: d.vx, y: d.vy };
+      /* a button knocking into something fixed is heard if it was going at it fast enough */
+      const fast = d !== ball && into.x * into.x + into.y * into.y > HEARD * HEARD;
       const wall = offRim(d);
+      if (wall && d !== ball && into.x * wall.x + into.y * wall.y < -HEARD) heard('thud', step);
       if (wall && d === ball) {
         bump('wall', step);
         /* a real bounce, not a ball resting against the rim or crawling into it */
@@ -335,10 +357,21 @@ export function simulate(table: Table, flick: Flick): Shot {
         }
       }
       /* the posts stand as high as the bar; a goleiro as high as he is */
-      if (d.z < BAR) for (const py of [0, L]) for (const px of MOUTH) if (offPoint(d, px, py, POST) && d === ball) bump('post', step);
+      if (d.z < BAR) {
+        for (const py of [0, L]) {
+          for (const px of MOUTH) {
+            if (!offPoint(d, px, py, POST)) continue;
+            if (d === ball) bump('post', step); else if (fast) heard('knock', step);
+          }
+        }
+      }
       const overHim = d.z > g.h;
-      if (!overHim && table.keeper !== null && offKeeper(d, g, table.keeper, false, table.keeperOut) && d === ball) bump('keeper', step);
-      if (!overHim && table.home !== undefined && table.home !== null && offKeeper(d, g, table.home, true, table.homeOut) && d === ball) bump('home', step);
+      if (!overHim && table.keeper !== null && offKeeper(d, g, table.keeper, false, table.keeperOut)) {
+        if (d === ball) bump('keeper', step); else if (fast) heard('knock', step);
+      }
+      if (!overHim && table.home !== undefined && table.home !== null && offKeeper(d, g, table.home, true, table.homeOut)) {
+        if (d === ball) bump('home', step); else if (fast) heard('knock', step);
+      }
       slow(d);
     }
     /* over the line: a goal, or one in our own net, and a moment more for
@@ -389,7 +422,7 @@ export const angles = (b: Bounce): [number, number] => [slant(b.into, b.normal),
 export function shownBounce(shot: Shot, button: number): Bounce | null {
   const first = shot.bounces[0];
   if (!first) return null;
-  const before = shot.bumps.filter((b) => b.frame <= first.frame && b.what !== 'wall');
+  const before = ballBumps(shot.bumps).filter((b) => b.frame <= first.frame && b.what !== 'wall');
   return before.length > 0 && before.every((b) => b.what === 'touch' && b.who === button) ? first : null;
 }
 

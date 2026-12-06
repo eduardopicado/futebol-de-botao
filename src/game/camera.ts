@@ -79,7 +79,8 @@ const flat = (q: { x: number; y: number }): Point => ({ x: q.x, y: q.y });
 /** a goal standing on its line (y = 0 at the top, L at the bottom): its net
     behind, and in front of that its posts and crossbar. The goal at the
     bottom is the camera's side of the table, its net between the camera and
-    the play: seen through, so only its frame is drawn */
+    the play: drawn too, but see-through (a faint mesh, .see), so the ball and
+    the goleiro in front of it are still seen */
 export function goalPieces(cam: Cam, end: Attack): Piece[] {
   const line = end === 'top' ? 0 : L;
   const back = end === 'top' ? -NET : L + NET;
@@ -87,19 +88,21 @@ export function goalPieces(cam: Cam, end: Attack): Piece[] {
   const high = BAR * 0.72;
   const [m0, m1] = MOUTH;
   const at = (x: number, y: number, z: number): Point => flat(project(cam, x, y, z));
+  /* the near goal's net is see-through */
+  const see = end === 'bottom' ? ' see' : '';
   const net: Shape[] = [
-    { kind: 'poly', cls: 'tv-net', pts: [at(m0, back, 0), at(m1, back, 0), at(m1, back, high), at(m0, back, high)] },
-    { kind: 'poly', cls: 'tv-net', pts: [at(m0, line, 0), at(m0, line, BAR), at(m0, back, high), at(m0, back, 0)] },
-    { kind: 'poly', cls: 'tv-net', pts: [at(m1, line, 0), at(m1, line, BAR), at(m1, back, high), at(m1, back, 0)] },
-    { kind: 'poly', cls: 'tv-net roof', pts: [at(m0, line, BAR), at(m1, line, BAR), at(m1, back, high), at(m0, back, high)] },
+    { kind: 'poly', cls: `tv-net${see}`, pts: [at(m0, back, 0), at(m1, back, 0), at(m1, back, high), at(m0, back, high)] },
+    { kind: 'poly', cls: `tv-net${see}`, pts: [at(m0, line, 0), at(m0, line, BAR), at(m0, back, high), at(m0, back, 0)] },
+    { kind: 'poly', cls: `tv-net${see}`, pts: [at(m1, line, 0), at(m1, line, BAR), at(m1, back, high), at(m1, back, 0)] },
+    { kind: 'poly', cls: `tv-net roof${see}`, pts: [at(m0, line, BAR), at(m1, line, BAR), at(m1, back, high), at(m0, back, high)] },
     /* the mesh: down the back and across the roof */
     ...Array.from({ length: 7 }, (_, i): Shape => {
       const x = m0 + ((m1 - m0) * (i + 1)) / 8;
-      return { kind: 'line', cls: 'tv-mesh', width: 0.12, a: at(x, back, 0), b: at(x, back, high) };
+      return { kind: 'line', cls: `tv-mesh${see}`, width: 0.12, a: at(x, back, 0), b: at(x, back, high) };
     }),
     ...Array.from({ length: 7 }, (_, i): Shape => {
       const x = m0 + ((m1 - m0) * (i + 1)) / 8;
-      return { kind: 'line', cls: 'tv-mesh', width: 0.12, a: at(x, line, BAR), b: at(x, back, high) };
+      return { kind: 'line', cls: `tv-mesh${see}`, width: 0.12, a: at(x, line, BAR), b: at(x, back, high) };
     }),
   ];
   const k = project(cam, MOUTH[0], line).k;
@@ -108,7 +111,7 @@ export function goalPieces(cam: Cam, end: Attack): Piece[] {
     { kind: 'line', cls: 'tv-post', width: 2 * POST * k, a: at(m0, line, BAR), b: at(m1, line, BAR) },
   ];
   return [
-    ...(end === 'top' ? [{ near: project(cam, (m0 + m1) / 2, back).near, shapes: net }] : []),
+    { near: project(cam, (m0 + m1) / 2, back).near, shapes: net },
     { near: project(cam, (m0 + m1) / 2, line).near + 0.01, shapes: frame },
   ];
 }
