@@ -24,7 +24,14 @@ const LIFT = 1.9;
 const GOAL_BACK = 1.2;
 /** how far a button's side shows below its top (more under the TV camera:
     .bt-side follows --bt-tv, app.css) */
-const DEPTH = 1;
+export const DEPTH = 0.8;
+/** how much more of it shows at the TV camera's full tilt: a botão is about a
+    tenth as thick as it is wide, and the tilt shows more of its side */
+export const TV_DEPTH = 0.5;
+/** a button's side seen from above at `depth`: one cylinder, its two flat
+    sides and its rounded foot, so it never reads as a second button under it */
+export const sidePath = (depth: number): string =>
+  `M${-R} 0 L${-R} ${depth.toFixed(3)} A${R} ${R} 0 0 0 ${R} ${depth.toFixed(3)} L${R} 0 Z`;
 
 /** the shading laid over the table, the buttons, the ball and the goal: a
     highlight and a shade on top of any colour, so one set serves every team */
@@ -42,7 +49,7 @@ export function shading(): SVGDefsElement {
     /* its side, a cylinder: lit on the left as the light comes, darker round to the right */
     linear('bt-sideshade', [1, 0], [0, '#000', 0.18], [45, '#000', 0.42], [100, '#000', 0.7]),
     /* where it sits on the felt: dark right at its foot, gone a little out */
-    svg('radialGradient', { id: 'bt-contact', cx: '50%', cy: '50%', r: '50%' }, ...stops([78, '#000', 0.55], [90, '#000', 0.25], [100, '#000', 0])),
+    svg('radialGradient', { id: 'bt-contact', cx: '50%', cy: '50%', r: '50%' }, ...stops([90, '#000', 0.22], [100, '#000', 0])),
     /* the face sits down inside the rim: the lip's shadow on its top left, light caught on its bottom right */
     linear('bt-lip', [1, 1], [0, '#000', 0.55], [45, '#000', 0.1], [60, '#fff', 0.05], [100, '#fff', 0.45]),
     /* a glint on the lacquer */
@@ -76,12 +83,10 @@ export function button(team: Team, cls: string, number?: number): SVGGElement {
   const g = svg('g', { class: `bt-btn ${cls}` },
     svg('circle', { r: R, cx: SHADOW.x, cy: SHADOW.y + DEPTH, class: 'bt-shadow' }),
     /* a button is a short cylinder: where it touches the felt, its side, then its top */
-    svg('circle', { r: R + 0.55, cy: DEPTH, class: 'bt-contact' }),
-    /* the side in layers, the deepest outlined, so it reads as one cylinder however tall it stands */
-    ...[1 / 3, 2 / 3, 1].flatMap((k) => [
-      svg('circle', { r: R, cy: DEPTH * k, fill: team.colours[1], class: k === 1 ? 'bt-side' : 'bt-side bt-side-fill', style: `--k: ${k.toFixed(3)}` }),
-      svg('circle', { r: R, cy: DEPTH * k, class: 'bt-side-shade', style: `--k: ${k.toFixed(3)}` }),
-    ]),
+    svg('circle', { r: R + 0.12, cy: DEPTH, class: 'bt-contact' }),
+    /* its side: one piece, deeper as the TV camera tilts (board.ts) */
+    svg('path', { d: sidePath(DEPTH), fill: team.colours[1], class: 'bt-side' }),
+    svg('path', { d: sidePath(DEPTH), class: 'bt-side-shade' }),
     svg('circle', { r: R, fill: team.colours[1], class: 'bt-rim' }),
     svg('circle', { r: R - 0.2, class: 'bt-bevel' }),
     svg('circle', { r: FACE, fill: team.colours[0], class: 'bt-face' }),

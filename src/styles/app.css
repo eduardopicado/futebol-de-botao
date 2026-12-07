@@ -457,13 +457,12 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 .bt-keeper.placing.area { cursor: move; }
 .bt-btn .bt-rim { stroke: rgba(0, 0, 0, .55); stroke-width: .5; }
 /* a button's side, in its rim's colour in shade */
-.bt-side { stroke: rgba(0, 0, 0, .6); stroke-width: .4; }
+.bt-side { stroke: rgba(0, 0, 0, .4); stroke-width: .25; }
 .bt-side-shade { fill: url(#bt-sideshade); }
 /* a button's foot on the felt, its side, and its shadow sit lower as the TV
    camera tilts, so it stands up as a disc rather than lying flat (board.ts sets --bt-tv) */
 .bt-contact { fill: url(#bt-contact); }
-.bt-contact, .bt-side, .bt-side-shade, .bt-btn .bt-shadow { transform: translateY(calc(var(--bt-tv, 0) * 1.4px * var(--k, 1))); }
-.bt-side.bt-side-fill { stroke: none; }
+.bt-contact, .bt-btn .bt-shadow { transform: translateY(calc(var(--bt-tv, 0) * .5px)); }
 .bt-lip { fill: none; stroke: url(#bt-lip); stroke-width: .55; }
 .bt-glint { fill: url(#bt-glint); pointer-events: none; }
 .bt-bevel { fill: url(#bt-bevel); }

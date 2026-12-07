@@ -22,7 +22,7 @@ import { sfx, watching, type Watching } from '../lib/sfx';
 import { supportersOn } from './choices';
 import { BALL, GOLEIROS, KEEPER_RX, L, MAX_SPEED, MOUTH, PULL, R, TRAY_AT, VIEW, W, flickFor, nearGoal, type Bump, type Flick, type Goleiro, type Point } from '../content/botao';
 import type { Scene, Side } from '../content/match';
-import { FAR, SHADOW, at, button, goalFrame, pitch, shading } from './table';
+import { DEPTH, FAR, SHADOW, TV_DEPTH, at, button, goalFrame, pitch, shading, sidePath } from './table';
 import { playerLabel, type Player } from './squads';
 import type { Team } from './teams';
 import { BAND, ballPiece, camAt, cssOf, goalPieces, goleiroPiece, type Attack, type Mark, type Piece, type Shape } from './camera';
@@ -280,11 +280,19 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
     const [px, py] = [(W / 2 - VIEW.x) * u, zoomEnd === 'top' ? 0 : VIEW.h * u];
     return `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) scale(${z.toFixed(4)}) translate(${(-px).toFixed(1)}px, ${(-py).toFixed(1)}px)`;
   };
+  /* the buttons' sides as last drawn */
+  let sideShown = sidePath(DEPTH);
   const applyCam = (): void => {
     node.classList.toggle('tv', cam > 0);
     board.classList.toggle('tv', cam > 0);
-    /* the buttons' sides stand taller as the table tilts (app.css) */
+    /* the buttons' sides stand taller as the table tilts, and their shadows
+       and feet move down with them (app.css) */
     board.style.setProperty('--bt-tv', cam.toFixed(3));
+    const side = sidePath(DEPTH + TV_DEPTH * cam);
+    if (side !== sideShown) {
+      sideShown = side;
+      for (const g of [...buttons.a, ...buttons.b]) for (const p of g.querySelectorAll('.bt-side, .bt-side-shade')) p.setAttribute('d', side);
+    }
     node.classList.toggle('zoomed', zoomAt > 0);
     const u = board.clientWidth / VIEW.w;
     const close = zoomCss(u);
