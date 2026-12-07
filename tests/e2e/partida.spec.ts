@@ -302,9 +302,17 @@ test.describe('Partida', () => {
     await page.getByRole('button', { name: '✋ Pronto' }).click();
     const keeper = Number(await page.locator('.bt-keeper.away').getAttribute('data-x'));
     const plan = oneTouch({ ball: { x: 32, y: 30 }, us: [{ x: 32, y: 42 }], them: parked('b'), keeper }, [0], false)!;
+    /* ↺ Replay is there for under two seconds after a goal: tapped the moment it
+       appears, in the page, as a player's tap would be (a click from here could
+       spend that time waiting for WebKit to call it still, and miss it) */
+    await page.evaluate(() => {
+      new MutationObserver((_, seen) => {
+        const replay = [...document.querySelectorAll<HTMLButtonElement>('.say-actions button')].find((b) => b.textContent?.includes('↺ Replay'));
+        if (replay) { seen.disconnect(); replay.click(); }
+      }).observe(document.body, { childList: true, subtree: true });
+    });
     await flick(page, 'a', 0, plan.flicks[0].vx, plan.flicks[0].vy);
     await expect(game(page)).toHaveAttribute('data-event', 'goal', { timeout: 10000 });
-    await page.getByRole('button', { name: '↺ Replay' }).click();
     await expect(page.locator('.say-words')).toContainText('↺ Replay. GOL!');
     await expect(game(page)).toHaveAttribute('data-phase', 'kickoff');
     await expect(game(page)).not.toHaveAttribute('data-replay', /.*/, { timeout: 10000 });
