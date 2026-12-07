@@ -45,13 +45,15 @@ export const MARKS = { box: [32, 7], penalty: [50, 18], spot: 12, arc: 8.5 } as 
 export interface Goleiro { w: number; y: readonly [number, number]; h: number }
 /** the rulebooks' goleiros: 3 Toques's 70 mm across, 15 thick and 35
     tall (CBFM 2024, Art. 16), 1 Toque's 60 by 20 and 38 tall (CBFM 2010,
-    Art. 4 § 1), each in a goal about 150 mm wide. Both are drawn to the
-    goal as the rulebooks have them, and then at seven tenths of that: the
-    ball here is twice the size it is beside a real goal, and a goleiro to
-    scale would leave too little room to score in */
+    Art. 4 § 1), each in a goal about 150 mm wide (22 units: 0.1467 a mm).
+    Across and thick they are drawn to the goal as the rulebooks have them,
+    and then at seven tenths of that: the ball here is twice the size it is
+    beside a real goal, and a goleiro that wide would leave too little room
+    to score in. Tall they are as the rulebooks have them, about six tenths
+    of the crossbar (BAR, 60 mm): height decides only what a chip must clear */
 export const GOLEIROS = {
-  '3': { w: 7.4, y: [0.6, 2.2], h: 3.7 },
-  '1': { w: 6.2, y: [0.6, 2.65], h: 3.9 },
+  '3': { w: 7.4, y: [0.6, 2.2], h: 5.13 },
+  '1': { w: 6.2, y: [0.6, 2.65], h: 5.57 },
 } as const satisfies Record<'3' | '1', Goleiro>;
 export const KEEPER_RX = 0.5;
 /** the goleiros of a table: 3 Toques's unless it says */
