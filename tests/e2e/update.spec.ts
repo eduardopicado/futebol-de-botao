@@ -105,3 +105,39 @@ test('a new version is found when the app comes back to the front, waits for a t
   })).toEqual({ waiting: false, controlled: true });
   noProblems(watch);
 });
+
+/* As an iPad added to the home screen can: the swap asked for never comes.
+   Here the worker never hears the ask (postMessage blocked in the page), so
+   the first tap waits, the button comes back, the second tap reloads the app
+   outright, and the new version, still waiting, is not asked for again: the
+   button says to close the app and open it again, and a tap puts it away. */
+test('a swap that never comes: the second tap reloads outright, and then it says to close and reopen, not to tap for ever', async ({ page }) => {
+  test.setTimeout(90_000);
+  const watch = watchPage(page, origin);
+  /* in every page from now on: the worker never hears from the app */
+  await page.addInitScript(() => { ServiceWorker.prototype.postMessage = () => undefined; });
+  await page.goto(`${origin}/`);
+  await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  const reopened = Date.now();
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await settled(reopened);
+  deployed = true;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.getByRole('button', { name: '✨ New version! Tap to update' }).click();
+  await expect(page.getByRole('button', { name: '✨ Updating…' })).toBeDisabled();
+  /* nothing comes: after a while, tap again */
+  const again = page.getByRole('button', { name: '✨ Tap again to update' });
+  await expect(again).toBeVisible({ timeout: 15_000 });
+  const reloaded = page.waitForEvent('load', { timeout: 10_000 });
+  await again.click();
+  await reloaded;
+  /* still waiting after the reload: no more taps asked for */
+  const reopen = page.getByRole('button', { name: '✨ New version ready: close the app and open it again' });
+  await expect(reopen).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: /Tap again/ })).toHaveCount(0);
+  await reopen.click();
+  await expect(page.locator('.update')).toHaveCount(0);
+  noProblems(watch);
+});
