@@ -460,6 +460,7 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 .bt-side { stroke: rgba(0, 0, 0, .6); stroke-width: .4; }
 .bt-side-shade { fill: rgba(0, 0, 0, .45); }
 .bt-bevel { fill: url(#bt-bevel); }
+.bt-glint { fill: url(#bt-glint); pointer-events: none; }
 .bt-face { stroke: rgba(0, 0, 0, .35); stroke-width: .3; }
 .bt-shine { fill: url(#bt-shine); }
 .bt-btn.us { cursor: grab; }
