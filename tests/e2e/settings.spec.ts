@@ -153,7 +153,7 @@ test.describe('Settings', () => {
     await expect(pele).toHaveAttribute('aria-pressed', 'false');
     await pele.click();
     await expect(page.locator('.settings .players-said')).toHaveText('Five outfield players already play: take one off first.');
-    await page.getByRole('button', { name: 'Midfielder 2, Douglas Luiz: plays' }).click();
+    await page.getByRole('button', { name: 'Midfielder 2, João Gomes: plays' }).click();
     await pele.click();
     await expect(pele).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.settings .players-said')).toHaveText('Pelé plays.');
@@ -164,7 +164,7 @@ test.describe('Settings', () => {
     await expect(page.getByRole('button', { name: 'Midfielder 3, Pelé: plays' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: '↺ The first six play' }).click();
     await expect(page.getByRole('button', { name: 'Midfielder 3, Pelé: plays' })).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByRole('button', { name: 'Midfielder 2, Douglas Luiz: plays' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Midfielder 2, João Gomes: plays' })).toHaveAttribute('aria-pressed', 'true');
     noProblems(watch);
   });
 
