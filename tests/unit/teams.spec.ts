@@ -1,7 +1,7 @@
 /* The teams: an opponent picked at random never looks like your side on the table. */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TEAMS, YOU, clash, real, rivalFor, teamById } from '../../src/game/teams';
+import { TEAMS, YOU, clash, contrast, numberColour, real, rivalFor, teamById } from '../../src/game/teams';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
@@ -31,5 +31,19 @@ describe('the opponent', () => {
       if (!choices.length) continue;
       for (let i = 0; i < 30; i += 1) expect(clash(rivalFor(us), us)).toBe(false);
     }
+  });
+});
+
+describe('the numbers painted on a rim', () => {
+  it('are in the team\'s colours where they stand out: Brazil yellow on green, Argentina in their navy shorts', () => {
+    expect(numberColour(teamById('brazil')!)).toBe('#FFD500');
+    expect(numberColour(teamById('spain')!)).toBe('#C8102E');
+    expect(numberColour(teamById('argentina')!)).toBe('#1B1B3A');
+  });
+
+  it('stand out on every team\'s rim, white or black where the kit has nothing that does', () => {
+    for (const t of TEAMS) expect(contrast(numberColour(t), t.colours[1]), t.id).toBeGreaterThanOrEqual(2.5);
+    expect(numberColour(teamById('portugal')!)).toBe('#FFFFFF');
+    expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
   });
 });
