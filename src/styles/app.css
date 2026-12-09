@@ -12,6 +12,10 @@
   --ink: #14312F;
   --mustard: #F3B229;
   --mustard-dark: #C98F14;
+  /* each side's colour on the table, as a football game marks its players:
+     the ring round its buttons when it is to play, and its touches */
+  --side-a: var(--mustard);
+  --side-b: #E8413C;
   --tomato: #E4572E;
   --mint: #79D3B0;
   --mint-dark: #4FAF8A;
@@ -396,7 +400,9 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 .bt-touches { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--paper); font: 700 15px / 1.2 var(--display); }
 .bt-pips { display: inline-flex; gap: 5px; }
 .bt-pip { width: 14px; height: 14px; border: 2.5px solid var(--paper); border-radius: 50%; }
-.bt-pip.used { border-color: var(--mustard); background: var(--mustard); }
+.bt-pip.used { border-color: var(--side-a); background: var(--side-a); }
+/* the touches of the side to play, in its colour, as the rings round its buttons */
+[data-turn="b"] .bt-pip.used { border-color: var(--side-b); background: var(--side-b); }
 /* the table's shape (--bt-shape, width over height) is VIEW in
    src/content/botao.ts, set on .bt-wrap where it is made; as wide as the
    stage allows, or as tall */
@@ -465,13 +471,16 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 .bt-shine { fill: url(#bt-shine); }
 .bt-btn.us { cursor: grab; }
 .bt-btn.out { opacity: .45; }
-/* a button's number, small at the foot of its rim; and while one is held, its number and name above it */
-.bt-number { fill: #fff; stroke: rgba(0, 0, 0, .7); stroke-width: .35; paint-order: stroke; font-family: var(--display); font-weight: 800; pointer-events: none; }
+/* a button's number, painted round the foot of its rim in the team's colours
+   (table.ts), under its bevel and glint; and while one is held, its number and name above it */
+.bt-number { font-family: var(--display); font-weight: 800; pointer-events: none; }
 .bt-tag { pointer-events: none; }
 .bt-tag-back { fill: rgba(8, 32, 28, .88); stroke: var(--mustard); stroke-width: .25; }
 .bt-tag-text { fill: var(--paper); font-family: var(--reading); font-weight: 700; }
-/* the side to play: a gold ring round each of its buttons */
-.bt-table.turn-a .bt-btn.us:not(.out):not(.spent) .bt-rim, .bt-table.turn-b .bt-btn.them:not(.out):not(.spent) .bt-rim { stroke: var(--mustard); stroke-width: 1; }
+/* the side to play: a ring round the foot of each of its buttons, in its side's colour */
+.bt-ring { fill: none; stroke-width: .6; pointer-events: none; }
+.bt-table.turn-a .bt-btn.us:not(.out):not(.spent) .bt-ring { stroke: var(--side-a); }
+.bt-table.turn-b .bt-btn.them:not(.out):not(.spent) .bt-ring { stroke: var(--side-b); }
 .bt-table.turn-b .bt-btn.them:not(.out):not(.spent) { cursor: grab; }
 .bt-table .bt-btn.us.spent { cursor: default; }
 .bt-flag { pointer-events: none; }

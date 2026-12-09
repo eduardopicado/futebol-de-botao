@@ -105,11 +105,34 @@ export function rivalFor(us: Team, last?: Team): Team {
   return pick(apart.length ? apart : others);
 }
 
+const rgb = (hex: string): number[] => { const n = parseInt(hex.replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+
 /** how far apart two colours look, roughly: 0 the same, about 765 black and white */
 function gap(p: string, q: string): number {
-  const rgb = (hex: string): number[] => { const n = parseInt(hex.replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const [a, b] = [rgb(p), rgb(q)];
   return a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0);
+}
+
+/** how much one colour stands out on another, as WCAG counts it: 1 not at
+    all, 21 black on white */
+export function contrast(p: string, q: string): number {
+  const light = (hex: string): number => {
+    const [r, g, b] = rgb(hex).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [x, y] = [light(p), light(q)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+/** the colour a team's numbers are painted in on its rim (the second
+    colour): the face's, as a shirt's number is in its kit, or its shorts';
+    white or black where neither stands out on the rim. Brazil's yellow on
+    green stands out just enough (2.57) */
+export function numberColour(team: Team): string {
+  const rim = team.colours[1];
+  const kit = [team.colours[0], team.shorts].find((c) => contrast(c, rim) >= 2.5);
+  if (kit) return kit;
+  return contrast('#FFFFFF', rim) >= contrast('#111111', rim) ? '#FFFFFF' : '#111111';
 }
 
 /** is there something on a team's buttons besides the colour of the face:
