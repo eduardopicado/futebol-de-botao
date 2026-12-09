@@ -56,8 +56,8 @@ describe('the squads', () => {
     expect(togglePlayer(brazil, 4)).toBe('out');
     expect(togglePlayer(brazil, 8)).toBe('in');
     /* Pelé in midfield, after the defenders, before the forward */
-    expect(lineupOf(brazil).map((p) => p.name)).toEqual(['Taffarel', 'Marquinhos', 'Gabriel Magalhães', 'Bruno Guimarães', 'Pelé', 'Vinícius Júnior']);
-    expect(buttonsOf(brazil, 5).map((p) => p.name)).toEqual(['Marquinhos', 'Gabriel Magalhães', 'Bruno Guimarães', 'Pelé', 'Vinícius Júnior']);
+    expect(lineupOf(brazil).map((p) => p.name)).toEqual(['Taffarel', 'Wesley', 'Gabriel Magalhães', 'Bruno Guimarães', 'Pelé', 'Vinícius Júnior']);
+    expect(buttonsOf(brazil, 5).map((p) => p.name)).toEqual(['Wesley', 'Gabriel Magalhães', 'Bruno Guimarães', 'Pelé', 'Vinícius Júnior']);
     /* with only four picked, the fifth comes from the top of the list */
     expect(togglePlayer(brazil, 2)).toBe('out');
     expect(lineupOf(brazil)).toHaveLength(6);

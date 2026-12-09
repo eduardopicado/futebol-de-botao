@@ -146,7 +146,9 @@ src/content/treino.ts     Treino's set-ups, each with a way to score from it
 src/content/guide.ts      How to play: the steps, for the rule chosen, each with a
                           little match played through the rules to show it
 src/content/commentary.ts what the commentator shouts, both languages
-src/game/table.ts         the table drawn: tray, felt, lines, goals, buttons
+src/game/table.ts         the table drawn: tray, felt, lines, goals, buttons (a
+                          number painted on the rim, the ring round the side
+                          to play: gold for side a, red for side b)
 src/game/board.ts         the table on the screen, shared: both sides, both
                           goleiros, a flick played out (a chip's ball rising off
                           its shadow), the finger (and a chip's lift, held for)
@@ -184,9 +186,10 @@ src/game/shirts.ts        a team as a shirt to tap, and the button that gives a
 src/game/settings.ts      the settings: goals to win or halves on the clock, the rule, buttons a side,
                           computer level, commentator, sound effects, reading
                           aloud, crests and players
-src/game/teams.ts         the teams, their flags and kits; rivalFor picks the opponent
+src/game/teams.ts         the teams, their flags and kits; rivalFor picks the opponent;
+                          numberColour, a kit colour that stands out on the rim
 src/game/squads.ts        the players: each real team's twelve (six of its men's squad,
-                          October 2026, then famous and classic ones), the six
+                          November 2026, then famous and classic ones), the six
                           picked to play, numbers and names, changed by anyone
                           on the device
 src/game/narration.ts     the commentator ("Goooool do Brasil!", "Na trave!")

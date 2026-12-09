@@ -13,7 +13,7 @@ import model from '../assets/botao.webp';
 import { crestOf } from '../lib/crests';
 import { svg } from '../lib/dom';
 import { L, LINE, MARKS, MOUTH, NET, POST, R, TRAY_AT, W, type Point } from '../content/botao';
-import type { Team } from './teams';
+import { numberColour, type Team } from './teams';
 
 export const at = (g: SVGGraphicsElement, p: Point): void => g.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`);
 
@@ -49,28 +49,45 @@ export function shading(): SVGDefsElement {
     linear('bt-blockshade', [0, 1], [0, '#fff', 0.45], [45, '#fff', 0], [100, '#000', 0.4]),
     /* a crest, cut to the button's face */
     svg('clipPath', { id: 'bt-crest-clip' }, svg('circle', { r: R * 0.72 })),
+    /* the line a button's number is painted along, round the foot of its rim */
+    svg('path', { id: 'bt-number-arc', d: `M ${-NUMBER_LINE} 0 A ${NUMBER_LINE} ${NUMBER_LINE} 0 0 0 ${NUMBER_LINE} 0` }),
   );
 }
 
 /** a button's face, inside its rim */
 const FACE = R * 0.72;
+/** a number painted on the rim stands on this circle, its top towards the
+    face, so it sits in the middle of the rim */
+const NUMBER_LINE = R - 0.14;
+/** and is as tall as the rim allows */
+const NUMBER_SIZE = 1.65;
 /** where the model's light and shade sits over a button: its side showing
     DEPTH below the top, and a little room round it */
 const MODEL = { x: -R - 0.15, y: -R - 0.15, w: 2 * R + 0.3, h: 2 * R + DEPTH + 0.3 } as const;
 
-/** a button, raised off the felt: its shadow, its side showing below it,
-    the rim in a team's second colour, the face in its first, the crest added
-    for the team (src/lib/crests.ts) or its flag, and over all of them the
-    light and shade of a modelled botão: the lacquer's shine, the rim's
-    rounding, the face sunk inside it, the side in its own shade. Its number,
-    if it has one, small at the foot of the rim like the sticker on a real
-    botão. Its top is where the physics has it */
+/** a button, raised off the felt: its shadow, the ring round its foot when
+    its side is to play (gold or red, by side), its side showing below it,
+    the rim in a team's second colour with its number painted round the foot
+    of it, in the team's colours, the face in its first, the crest added for
+    the team (src/lib/crests.ts) or its flag, and over all of them the light
+    and shade of a modelled botão: the lacquer's shine, the rim's rounding,
+    the face sunk inside it, the side in its own shade. Its top is where the
+    physics has it */
 export function button(team: Team, cls: string, number?: number): SVGGElement {
   const crest = crestOf(team.id);
+  let painted: SVGElement | null = null;
+  if (number !== undefined) {
+    painted = svg('text', { class: 'bt-number', fill: numberColour(team), 'font-size': NUMBER_SIZE });
+    const along = svg('textPath', { href: '#bt-number-arc', startOffset: '50%', 'text-anchor': 'middle' });
+    along.textContent = String(number);
+    painted.append(along);
+  }
   const g = svg('g', { class: `bt-btn ${cls}` },
     svg('circle', { r: R, cx: SHADOW.x, cy: SHADOW.y + DEPTH, class: 'bt-shadow' }),
+    svg('circle', { r: R + 1, cy: DEPTH, class: 'bt-ring' }),
     svg('circle', { r: R, cy: DEPTH, fill: team.colours[1], class: 'bt-side' }),
     svg('circle', { r: R, fill: team.colours[1], class: 'bt-rim' }),
+    painted,
     svg('circle', { r: FACE, fill: team.colours[0], class: 'bt-face' }),
     /* the crest like the sticker on a real botão: cut to a circle, under the shine */
     crest ? svg('image', { href: crest, x: -FACE, y: -FACE, width: 2 * FACE, height: 2 * FACE, preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#bt-crest-clip)', class: 'bt-crest' }) : null);
@@ -79,14 +96,7 @@ export function button(team: Team, cls: string, number?: number): SVGGElement {
     flag.textContent = team.flag;
     g.append(flag);
   }
-  g.append(svg('image', { href: model, x: MODEL.x, y: MODEL.y, width: MODEL.w, height: MODEL.h, class: 'bt-model' }),
-    /* the gold ring of the side to play, over the light and shade, not lit by it */
-    svg('circle', { r: R, class: 'bt-ring' }));
-  if (number !== undefined) {
-    const n = svg('text', { class: 'bt-number', y: R - 0.75, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 1.7 });
-    n.textContent = String(number);
-    g.append(n);
-  }
+  g.append(svg('image', { href: model, x: MODEL.x, y: MODEL.y, width: MODEL.w, height: MODEL.h, class: 'bt-model' }));
   return g;
 }
 

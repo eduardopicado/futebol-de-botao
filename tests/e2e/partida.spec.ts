@@ -372,15 +372,15 @@ test.describe('Partida', () => {
     await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', 'match-setup': chance({ keepers: { a: 32, b: 23 } }) });
     await page.goto('/#/partida');
     await expect(page.locator('.bt-btn.us')).toHaveCount(5);
-    /* Brazil's first button, at the back on the left: Marquinhos, 4; Argentina's forward: Messi, 10 */
-    await expect(page.locator('.bt-btn.us.b0 .bt-number')).toHaveText('4');
-    await expect(page.locator('.bt-btn.them.t4 .bt-number')).toHaveText('10');
+    /* Brazil's first button, at the back on the left: Wesley, 2; Argentina's forward: Julián Álvarez, 9 */
+    await expect(page.locator('.bt-btn.us.b0 .bt-number')).toHaveText('2');
+    await expect(page.locator('.bt-btn.them.t4 .bt-number')).toHaveText('9');
     /* held, its number and name above it; let go without a pull, gone */
     const at = await screen(page, await where(page, 'a', 0));
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await expect(page.locator('.bt-tag')).toBeVisible();
-    await expect(page.locator('.bt-tag-text')).toHaveText('4 · Marquinhos');
+    await expect(page.locator('.bt-tag-text')).toHaveText('2 · Wesley');
     await page.mouse.up();
     await expect(page.locator('.bt-tag')).toBeHidden();
     /* and when he scores, the note says so */
@@ -390,7 +390,7 @@ test.describe('Partida', () => {
     const plan = oneTouch({ ball: { x: 32, y: 30 }, us: [{ x: 32, y: 42 }], them: parked('b'), keeper }, [0], false)!;
     await flick(page, 'a', 0, plan.flicks[0].vx, plan.flicks[0].vy);
     await expect(game(page)).toHaveAttribute('data-event', 'goal', { timeout: 10000 });
-    await expect(page.locator('.say-words')).toContainText('GOL! Marquinhos (4),');
+    await expect(page.locator('.say-words')).toContainText('GOL! Wesley (2),');
     noProblems(watch);
   });
 
