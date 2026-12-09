@@ -1,9 +1,10 @@
 /* The players: a number and a name for each button, and the goleiro's.
  *
- * Every real team comes with twelve: six of its men's squad as of October 2026 (the
- * national teams from their September/October call-ups, the clubs from their
- * 2026–27 squads, checked against the clubs' own pages and announcements
- * where they could be read): the goleiro, two at the back, two in midfield
+ * Every real team comes with twelve: six of its men's squad as of November 2026 (the
+ * national teams from their November call-ups, each of the six named in that
+ * squad; the clubs from their 2026–27 squads, checked against the clubs' own
+ * pages and announcements where they could be read, no transfer window having
+ * opened since): the goleiro, two at the back, two in midfield
  * and one up front, each with his squad number. Squads change; anyone can put their own
  * names and numbers on any team in the settings, kept on this device, and
  * those win. You and the Rivals come with numbers only.
@@ -33,34 +34,34 @@ export const PLAY = 6;
 const squad = (...players: [number, string][]): Player[] => players.map(([n, name]) => ({ n, name }));
 
 export const SQUADS: Record<string, Player[]> = {
-  brazil: squad([1, 'Hugo Souza'], [4, 'Marquinhos'], [3, 'Gabriel Magalhães'], [8, 'Bruno Guimarães'], [18, 'Douglas Luiz'], [7, 'Vinícius Júnior'],
+  brazil: squad([1, 'Bento'], [2, 'Wesley'], [3, 'Gabriel Magalhães'], [8, 'Bruno Guimarães'], [18, 'João Gomes'], [7, 'Vinícius Júnior'],
     /* and the bench: famous ones, the classics among them */
     [1, 'Taffarel'], [2, 'Cafu'], [10, 'Pelé'], [10, 'Ronaldinho'], [9, 'Ronaldo'], [11, 'Romário']),
-  argentina: squad([23, 'Emiliano Martínez'], [19, 'Nicolás Otamendi'], [3, 'Nicolás Tagliafico'], [7, 'Rodrigo De Paul'], [11, 'Giovani Lo Celso'], [10, 'Lionel Messi'],
+  argentina: squad([23, 'Emiliano Martínez'], [6, 'Lisandro Martínez'], [3, 'Nicolás Tagliafico'], [20, 'Alexis Mac Allister'], [8, 'Enzo Fernández'], [9, 'Julián Álvarez'],
     /* and the bench: famous ones, the classics among them */
-    [12, 'Sergio Goycochea'], [4, 'Javier Zanetti'], [10, 'Diego Maradona'], [10, 'Juan Román Riquelme'], [9, 'Gabriel Batistuta'], [9, 'Julián Álvarez']),
-  france: squad([16, 'Mike Maignan'], [5, 'Jules Koundé'], [17, 'Maxence Lacroix'], [14, 'Adrien Rabiot'], [6, 'Eduardo Camavinga'], [7, 'Ousmane Dembélé'],
+    [12, 'Sergio Goycochea'], [4, 'Javier Zanetti'], [10, 'Diego Maradona'], [10, 'Juan Román Riquelme'], [9, 'Gabriel Batistuta'], [10, 'Lionel Messi']),
+  france: squad([16, 'Mike Maignan'], [4, 'Dayot Upamecano'], [15, 'Ibrahima Konaté'], [14, 'Adrien Rabiot'], [6, 'Eduardo Camavinga'], [10, 'Kylian Mbappé'],
     /* and the bench: famous ones, the classics among them */
-    [16, 'Fabien Barthez'], [15, 'Lilian Thuram'], [10, 'Zinedine Zidane'], [10, 'Michel Platini'], [12, 'Thierry Henry'], [10, 'Kylian Mbappé']),
-  germany: squad([1, 'Marc-André ter Stegen'], [4, 'Jonathan Tah'], [22, 'David Raum'], [6, 'Joshua Kimmich'], [17, 'Florian Wirtz'], [11, 'Nick Woltemade'],
+    [16, 'Fabien Barthez'], [15, 'Lilian Thuram'], [10, 'Zinedine Zidane'], [10, 'Michel Platini'], [12, 'Thierry Henry'], [7, 'Antoine Griezmann']),
+  germany: squad([1, 'Marc-André ter Stegen'], [4, 'Jonathan Tah'], [15, 'Nico Schlotterbeck'], [6, 'Joshua Kimmich'], [17, 'Florian Wirtz'], [7, 'Kai Havertz'],
     /* and the bench: famous ones, the classics among them */
     [1, 'Oliver Kahn'], [5, 'Franz Beckenbauer'], [10, 'Lothar Matthäus'], [8, 'Toni Kroos'], [13, 'Gerd Müller'], [11, 'Miroslav Klose']),
-  spain: squad([23, 'Unai Simón'], [14, 'Aymeric Laporte'], [22, 'Marc Cucurella'], [16, 'Rodri'], [10, 'Dani Olmo'], [21, 'Mikel Oyarzabal'],
+  spain: squad([23, 'Unai Simón'], [14, 'Aymeric Laporte'], [22, 'Marc Cucurella'], [18, 'Martín Zubimendi'], [20, 'Pedri'], [21, 'Mikel Oyarzabal'],
     /* and the bench: famous ones, the classics among them */
     [1, 'Iker Casillas'], [15, 'Sergio Ramos'], [8, 'Xavi'], [6, 'Andrés Iniesta'], [7, 'David Villa'], [9, 'Fernando Torres']),
-  italy: squad([1, 'Gianluigi Donnarumma'], [22, 'Giovanni Di Lorenzo'], [6, 'Alessandro Bastoni'], [18, 'Nicolò Barella'], [16, 'Davide Frattesi'], [11, 'Gianluca Scamacca'],
+  italy: squad([1, 'Gianluigi Donnarumma'], [5, 'Riccardo Calafiori'], [6, 'Alessandro Bastoni'], [18, 'Nicolò Barella'], [16, 'Davide Frattesi'], [20, 'Gianluca Scamacca'],
     /* and the bench: famous ones, the classics among them */
     [1, 'Gianluigi Buffon'], [3, 'Paolo Maldini'], [21, 'Andrea Pirlo'], [10, 'Roberto Baggio'], [20, 'Paolo Rossi'], [10, 'Francesco Totti']),
   england: squad([1, 'Jordan Pickford'], [6, 'Marc Guéhi'], [2, 'Trent Alexander-Arnold'], [10, 'Jude Bellingham'], [8, 'Elliot Anderson'], [9, 'Harry Kane'],
     /* and the bench: famous ones, the classics among them */
     [1, 'Gordon Banks'], [6, 'Bobby Moore'], [9, 'Bobby Charlton'], [7, 'David Beckham'], [10, 'Gary Lineker'], [10, 'Wayne Rooney']),
-  uruguay: squad([12, 'Santiago Mele'], [2, 'José María Giménez'], [4, 'Ronald Araújo'], [6, 'Rodrigo Bentancur'], [8, 'Federico Valverde'], [9, 'Darwin Núñez'],
+  uruguay: squad([1, 'Santiago Mele'], [2, 'José María Giménez'], [4, 'Ronald Araújo'], [6, 'Rodrigo Bentancur'], [8, 'Federico Valverde'], [9, 'Darwin Núñez'],
     /* and the bench: famous ones, the classics among them */
     [1, 'Fernando Muslera'], [3, 'Diego Godín'], [10, 'Enzo Francescoli'], [5, 'Obdulio Varela'], [9, 'Luis Suárez'], [10, 'Diego Forlán']),
   portugal: squad([1, 'Diogo Costa'], [3, 'Rúben Dias'], [20, 'João Cancelo'], [10, 'Bernardo Silva'], [8, 'Bruno Fernandes'], [11, 'João Félix'],
     /* and the bench: famous ones, the classics among them */
     [1, 'Vítor Baía'], [3, 'Pepe'], [7, 'Luís Figo'], [10, 'Rui Costa'], [13, 'Eusébio'], [7, 'Cristiano Ronaldo']),
-  australia: squad([18, 'Patrick Beach'], [16, 'Aziz Behich'], [2, 'Miloš Degenek'], [22, 'Jackson Irvine'], [8, 'Connor Metcalfe'], [17, 'Nestory Irankunda'],
+  australia: squad([18, 'Patrick Beach'], [16, 'Aziz Behich'], [19, 'Harry Souttar'], [14, 'Riley McGree'], [8, 'Connor Metcalfe'], [10, 'Nestory Irankunda'],
     /* and the bench: famous ones, the classics among them */
     [1, 'Mark Schwarzer'], [2, 'Lucas Neill'], [4, 'Tim Cahill'], [10, 'Harry Kewell'], [9, 'Mark Viduka'], [7, 'Mathew Leckie']),
   palmeiras: squad([1, 'Carlos Miguel'], [15, 'Gustavo Gómez'], [22, 'Joaquín Piquerez'], [7, 'Felipe Anderson'], [8, 'Andreas Pereira'], [10, 'Paulinho'],
