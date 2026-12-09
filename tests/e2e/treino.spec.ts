@@ -21,13 +21,31 @@ async function onScreen(page: Page, button: number): Promise<{ x: number; y: num
   return { x: box.x + (x - VIEW.x) * scale, y: box.y + (y - VIEW.y) * scale, scale };
 }
 
-/** a finger on the button, pulled back the way that gives this flick, let go */
+/** a finger on the button, pulled back the way that gives this flick, let go:
+    on whole pixels, as WebKit drops a finger's fractions of a pixel, so every
+    browser gets the same flick */
 async function flick(page: Page, f: Flick): Promise<void> {
   const { x, y, scale } = await onScreen(page, f.button);
-  await page.mouse.move(x, y);
+  const [x0, y0] = [Math.round(x), Math.round(y)];
+  await page.mouse.move(x0, y0);
   await page.mouse.down();
-  await page.mouse.move(x - (f.vx / PULL) * scale, y - (f.vy / PULL) * scale, { steps: 6 });
+  await page.mouse.move(Math.round(x0 - (f.vx / PULL) * scale), Math.round(y0 - (f.vy / PULL) * scale), { steps: 6 });
   await page.mouse.up();
+}
+
+/** the same set-up every time: Math.random made repeatable from this seed. A
+    set-up's way to score may go in off the goleiro or a post, where the
+    pixel a drag is rounded to can turn a goal into a miss */
+async function sameSetUp(page: Page, seed: number): Promise<void> {
+  await page.addInitScript((first) => {
+    let s = first;
+    Math.random = () => {
+      s = (s + 0x6d2b79f5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }, seed);
 }
 
 const plan = async (page: Page): Promise<Flick[]> => JSON.parse((await page.locator('.game').getAttribute('data-plan'))!);
@@ -70,6 +88,7 @@ test.describe('Treino', () => {
 
   test('pull back, let go, and the ball goes in: GOL!', async ({ page }) => {
     const watch = watchPage(page);
+    await sameSetUp(page, 1);
     await start(page);
     const flicks = await plan(page);
     for (const [i, f] of flicks.entries()) {

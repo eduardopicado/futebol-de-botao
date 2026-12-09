@@ -291,23 +291,39 @@ test.describe('A game controller', () => {
     await expect(page.locator('.game')).toHaveAttribute('data-phase', 'penalty');
     const keeper = page.locator('.bt-keeper.away');
     const from = Number(await keeper.getAttribute('data-x'));
-    /* aimed and flicked, then the stick swung hard left and never let go */
     await push(page, 8 / MAX_SPEED, -70 / MAX_SPEED);
-    await press(page, 'south');
-    await push(page, -1, -0.05);
-    await expect(page.locator('.game')).toHaveAttribute('data-dive', '', { timeout: 3000 });
-    await page.waitForTimeout(60);
-    expect(Number(await keeper.getAttribute('data-x'))).toBe(from);
-    /* let go, then pushed, a frame later: now it is the goleiro's */
-    await page.evaluate(async () => {
-      const pad = (window as unknown as { __pad: { axes: number[] } }).__pad;
-      pad.axes[0] = 0; pad.axes[1] = 0;
-      for (let i = 0; i < 2; i++) await new Promise((r) => setTimeout(r, 20));
-      pad.axes[0] = 1;
-    });
-    await expect(page.locator('.game')).toHaveAttribute('data-kick', /goal|saved|missed/, { timeout: 10000 });
+    /* the slow part of the kick lasts 900 ms of the clock, so all of it is
+       done in the page, counting the game's reads of the controller rather
+       than waiting on the test's own round trips, which a busy WebKit makes
+       slow: flicked, then the stick swung hard left and never let go; then
+       let go, seen let go, and pushed: now it is the goleiro's */
+    const seen = await page.evaluate(async (south) => {
+      const w = window as unknown as { __pad: { axes: number[]; buttons: boolean[] }; __reads: number };
+      const reads = async (k: number): Promise<void> => {
+        const until = w.__reads + k;
+        while (w.__reads < until) await new Promise((r) => setTimeout(r, 4));
+      };
+      const game = document.querySelector('.game')!;
+      const keeper = document.querySelector('.bt-keeper.away')!;
+      const x = (): number => Number(keeper.getAttribute('data-x'));
+      w.__pad.buttons[south] = true; await reads(3);
+      w.__pad.buttons[south] = false; await reads(2);
+      w.__pad.axes[0] = -1; w.__pad.axes[1] = -0.05;
+      const by = performance.now() + 3000;
+      while (!game.hasAttribute('data-dive') && performance.now() < by) await new Promise((r) => setTimeout(r, 4));
+      const diving = game.hasAttribute('data-dive');
+      await reads(4);
+      const held = x();
+      w.__pad.axes[0] = 0; w.__pad.axes[1] = 0; await reads(2);
+      w.__pad.axes[0] = 1; await reads(6);
+      return { diving, held, pushed: x(), stillDiving: game.hasAttribute('data-dive') };
+    }, BUTTONS.south);
+    expect(seen.diving).toBe(true);
+    expect(seen.held).toBe(from);
+    expect(seen.stillDiving).toBe(true);
+    expect(seen.pushed).toBeGreaterThan(from);
     await push(page, 0, 0);
-    expect(Number(await keeper.getAttribute('data-x'))).toBeGreaterThan(from);
+    await expect(page.locator('.game')).toHaveAttribute('data-kick', /goal|saved|missed/, { timeout: 10000 });
     noProblems(watch);
   });
 });

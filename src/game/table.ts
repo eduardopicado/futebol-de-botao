@@ -38,6 +38,8 @@ export function shading(): SVGDefsElement {
     radial('bt-shine', [0, '#fff', 0.6], [30, '#fff', 0.14], [65, '#fff', 0], [100, '#000', 0.3]),
     /* its rim: lit on the top left, in its own shade on the bottom right */
     linear('bt-bevel', [1, 1], [0, '#fff', 0.55], [42, '#fff', 0], [58, '#000', 0], [100, '#000', 0.5]),
+    /* and a glint where the light catches its lacquer */
+    svg('radialGradient', { id: 'bt-glint', cx: '50%', cy: '50%', r: '50%' }, ...stops([0, '#fff', 0.85], [55, '#fff', 0.45], [100, '#fff', 0])),
     radial('bt-ballshade', [0, '#fff', 1], [50, '#f2f2f2', 1], [100, '#8c8c8c', 1]),
     /* the felt, lit in the middle and darker towards the rim */
     svg('radialGradient', { id: 'bt-feltlight', cx: '50%', cy: '42%', r: '72%' }, ...stops([0, '#fff', 0.12], [55, '#fff', 0], [100, '#000', 0.12])),
@@ -55,10 +57,12 @@ export function shading(): SVGDefsElement {
 
 /** a button's face, inside its rim */
 const FACE = R * 0.72;
+/** the glint on the rim, on its top left where the light comes from */
+const GLINT = { x: -R * 0.55, y: -R * 0.62 } as const;
 
 /** a button, raised off the felt: its shadow, its side showing below it,
-    the rim in a team's second colour with a bevel, the face in its first
-    with a shine, and on top the crest added for the team
+    the rim in a team's second colour with a bevel and a glint, the face in
+    its first with a shine, and on top the crest added for the team
     (src/lib/crests.ts), or its flag; its number, if it has one, small at the
     foot of the rim like the sticker on a real botão. Its top is where the
     physics has it */
@@ -73,7 +77,8 @@ export function button(team: Team, cls: string, number?: number): SVGGElement {
     svg('circle', { r: FACE, fill: team.colours[0], class: 'bt-face' }),
     /* the crest like the sticker on a real botão: cut to a circle, under the shine */
     crest ? svg('image', { href: crest, x: -FACE, y: -FACE, width: 2 * FACE, height: 2 * FACE, preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#bt-crest-clip)', class: 'bt-crest' }) : null,
-    svg('circle', { r: FACE, class: 'bt-shine' }));
+    svg('circle', { r: FACE, class: 'bt-shine' }),
+    svg('ellipse', { cx: GLINT.x, cy: GLINT.y, rx: 1.05, ry: 0.42, transform: `rotate(-42 ${GLINT.x} ${GLINT.y})`, class: 'bt-glint' }));
   if (!crest && team.flag) {
     const flag = svg('text', { class: 'bt-flag', 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 4.6 });
     flag.textContent = team.flag;
