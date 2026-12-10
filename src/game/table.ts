@@ -61,12 +61,15 @@ const FACE = R * 0.72;
 const NUMBER_LINE = R - 0.14;
 /** and is as tall as the rim allows */
 const NUMBER_SIZE = 1.65;
+/** how wide the ring round a button of the side to play is */
+const RING = 0.65;
 /** where the model's light and shade sits over a button: its side showing
     DEPTH below the top, and a little room round it */
 const MODEL = { x: -R - 0.15, y: -R - 0.15, w: 2 * R + 0.3, h: 2 * R + DEPTH + 0.3 } as const;
 
-/** a button, raised off the felt: its shadow, the ring round its foot when
-    its side is to play (gold or red, by side), its side showing below it,
+/** a button, raised off the felt: its shadow, the ring round it when its
+    side is to play (gold or red, by side; only the held one's while one is
+    held), its side showing below it,
     the rim in a team's second colour with its number painted round the foot
     of it, in the team's colours, the face in its first, the crest added for
     the team (src/lib/crests.ts) or its flag, and over all of them the light
@@ -84,7 +87,8 @@ export function button(team: Team, cls: string, number?: number): SVGGElement {
   }
   const g = svg('g', { class: `bt-btn ${cls}` },
     svg('circle', { r: R, cx: SHADOW.x, cy: SHADOW.y + DEPTH, class: 'bt-shadow' }),
-    svg('circle', { r: R + 1, cy: DEPTH, class: 'bt-ring' }),
+    /* round the whole of it, top and side, close against it */
+    svg('g', { class: 'bt-ring' }, svg('circle', { r: R + RING }), svg('circle', { r: R + RING, cy: DEPTH })),
     svg('circle', { r: R, cy: DEPTH, fill: team.colours[1], class: 'bt-side' }),
     svg('circle', { r: R, fill: team.colours[1], class: 'bt-rim' }),
     painted,

@@ -474,10 +474,11 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 .bt-tag { pointer-events: none; }
 .bt-tag-back { fill: rgba(8, 32, 28, .88); stroke: var(--mustard); stroke-width: .25; }
 .bt-tag-text { fill: var(--paper); font-family: var(--reading); font-weight: 700; }
-/* the side to play: a ring round the foot of each of its buttons, in its side's colour */
-.bt-ring { fill: none; stroke-width: .6; pointer-events: none; }
-.bt-table.turn-a .bt-btn.us:not(.out):not(.spent) .bt-ring { stroke: var(--side-a); }
-.bt-table.turn-b .bt-btn.them:not(.out):not(.spent) .bt-ring { stroke: var(--side-b); }
+/* the side to play: a ring close round each of its buttons, in its side's colour */
+.bt-ring { fill: none; pointer-events: none; }
+/* and once one is held, only round that one (board.ts) */
+.bt-table.turn-a:not(.holding) .bt-btn.us:not(.out):not(.spent) .bt-ring, .bt-table.turn-a .bt-btn.us.held .bt-ring { fill: var(--side-a); }
+.bt-table.turn-b:not(.holding) .bt-btn.them:not(.out):not(.spent) .bt-ring, .bt-table.turn-b .bt-btn.them.held .bt-ring { fill: var(--side-b); }
 .bt-table.turn-b .bt-btn.them:not(.out):not(.spent) { cursor: grab; }
 .bt-table .bt-btn.us.spent { cursor: default; }
 .bt-flag { pointer-events: none; }

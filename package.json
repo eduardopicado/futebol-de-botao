@@ -12,6 +12,7 @@
     "test:e2e": "playwright test",
     "make:audio": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./tools/ts-imports.ts tools/make-audio.ts",
     "make:sfx": "node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./tools/ts-imports.ts tools/make-sfx.ts",
+    "make:botao": "python3 tools/make-botao.py",
     "make:launch": "node --experimental-strip-types --no-warnings=ExperimentalWarning tools/make-launch.ts"
   },
   "devDependencies": {

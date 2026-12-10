@@ -394,6 +394,27 @@ test.describe('Partida', () => {
     noProblems(watch);
   });
 
+  test('the side to play: a gold ring close round each of its buttons; once one is held, only round that one', async ({ page }) => {
+    const watch = watchPage(page);
+    await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', 'match-setup': chance() });
+    await page.goto('/#/partida');
+    await expect(page.locator('.bt-btn.us')).toHaveCount(5);
+    const ring = (side: Side, i: number) => page.locator(`${sel(side, i)} .bt-ring circle`).first();
+    const gold = 'rgb(243, 178, 41)';
+    await expect(ring('a', 0)).toHaveCSS('fill', gold);
+    await expect(ring('a', 1)).toHaveCSS('fill', gold);
+    await expect(ring('b', 0)).toHaveCSS('fill', 'none');
+    const at = await screen(page, await where(page, 'a', 0));
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await expect(ring('a', 0)).toHaveCSS('fill', gold);
+    await expect(ring('a', 1)).toHaveCSS('fill', 'none');
+    /* let go without a pull: no flick, and the rings are back round them all */
+    await page.mouse.up();
+    await expect(ring('a', 1)).toHaveCSS('fill', gold);
+    noProblems(watch);
+  });
+
   test('1 toque: when a shot is called, the goleiro may come off its line, anywhere in its small area', async ({ page }) => {
     const watch = watchPage(page);
     await open(page, chance({ rule: '1' }));
