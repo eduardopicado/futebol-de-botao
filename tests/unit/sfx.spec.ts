@@ -48,6 +48,8 @@ class FakeContext {
   createBiquadFilter() { return { type: '', frequency: { value: 0 }, Q: { value: 0 }, connect: <T>(n: T) => n }; }
   createBuffer(_c: number, length: number) { return { getChannelData: () => new Float32Array(length) }; }
   resume() { this.resumed += 1; return Promise.resolve(); }
+  suspended = 0;
+  suspend() { this.suspended += 1; this.state = 'suspended'; return Promise.resolve(); }
   close() { this.closed = true; this.state = 'closed'; return Promise.resolve(); }
   /** a file is a note of how long it lasts, or 'broken' for one that will not decode */
   decodeAudioData(data: unknown, done: (b: unknown) => void, fail: (e: Error) => void): void {
@@ -491,7 +493,7 @@ describe('the sound\'s state', () => {
     const heard: string[] = [];
     onSound((now) => heard.push(now.kind === 'silenced' ? `silenced: ${now.why}` : now.kind));
     staleSfx('away');
-    expect(soundNow()).toEqual({ kind: 'silenced', why: 'away' });
+    expect(soundNow()).toEqual({ kind: 'silenced', why: 'away', asked: false });
     const before = FakeContext.made.length;
     wakeSfx();
     expect(soundNow().kind).toBe('running');
@@ -522,5 +524,128 @@ describe('the sound\'s state', () => {
     expect(soundNow().kind).toBe('running');
     expect(FakeContext.made).toHaveLength(1);
     expect(ac.resumed).toBe(resumed + 1);
+  });
+});
+
+describe('the sound back with no tap', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    FakeSource.made = [];
+    FakeContext.made = [];
+    vi.stubGlobal('window', { AudioContext: FakeContext, localStorage: { getItem: () => null, setItem: () => undefined } });
+  });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  /** unlocked by a tap, and heard going: its clock seen moving */
+  async function going() {
+    const sfx = await import('../../src/lib/sfx');
+    await sfx.unlockSfx();
+    const ac = FakeContext.made.at(-1)!;
+    ac.currentTime = 1;
+    vi.advanceTimersByTime(500);
+    ac.currentTime = 2;
+    vi.advanceTimersByTime(500);
+    return { ...sfx, ac };
+  }
+
+  it('away and back: resumed with no tap, and when its clock goes it runs again; the next tap makes a new context all the same', async () => {
+    const { ac, backSfx, soundNow, staleSfx, wakeSfx } = await going();
+    staleSfx('away');
+    expect(soundNow()).toEqual({ kind: 'silenced', why: 'away', asked: false });
+    ac.state = 'suspended';
+    const resumed = ac.resumed;
+    backSfx();
+    expect(ac.resumed).toBe(resumed + 1);
+    /* iOS lets it go again */
+    ac.state = 'running';
+    vi.advanceTimersByTime(100);
+    ac.currentTime = 3;
+    vi.advanceTimersByTime(500);
+    expect(soundNow().kind).toBe('running');
+    expect(FakeContext.made).toHaveLength(1);
+    /* its clock goes, but iOS has been known to keep one silent all the same */
+    wakeSfx();
+    expect(FakeContext.made).toHaveLength(2);
+    expect(ac.closed).toBe(true);
+    wakeSfx();
+    expect(FakeContext.made).toHaveLength(2);
+  });
+
+  it('away and back, and its clock stays still: tried a moment, then a tap is asked for, which makes a new context', async () => {
+    const { ac, GRACE_MS, backSfx, soundNow, staleSfx, wakeSfx } = await going();
+    staleSfx('away');
+    ac.state = 'suspended';
+    backSfx();
+    vi.advanceTimersByTime(600);
+    expect(soundNow()).toEqual({ kind: 'silenced', why: 'away', asked: false });
+    const resumed = ac.resumed;
+    vi.advanceTimersByTime(GRACE_MS);
+    expect(soundNow()).toEqual({ kind: 'silenced', why: 'away', asked: true });
+    /* still tried, in case iOS lets it go later */
+    expect(ac.resumed).toBeGreaterThan(resumed);
+    wakeSfx();
+    expect(soundNow().kind).toBe('running');
+    expect(FakeContext.made).toHaveLength(2);
+  });
+
+  it('in view, iOS stops it (a call, another app): silenced, resumed with no tap, and back when its clock goes again', async () => {
+    const { ac, soundNow, wakeSfx } = await going();
+    ac.state = 'interrupted';
+    const resumed = ac.resumed;
+    vi.advanceTimersByTime(500);
+    expect(soundNow()).toEqual({ kind: 'silenced', why: 'interrupted', asked: false });
+    expect(ac.resumed).toBeGreaterThan(resumed);
+    ac.state = 'running';
+    ac.currentTime = 3;
+    vi.advanceTimersByTime(500);
+    expect(soundNow().kind).toBe('running');
+    /* never away: the tap keeps it */
+    wakeSfx();
+    expect(FakeContext.made).toHaveLength(1);
+  });
+
+  it('its clock stuck while it says it is running: silenced, nudged (suspended and resumed), and after a moment a tap is asked for', async () => {
+    const { ac, GRACE_MS, soundNow } = await going();
+    vi.advanceTimersByTime(500);
+    expect(soundNow()).toEqual({ kind: 'silenced', why: 'interrupted', asked: false });
+    vi.advanceTimersByTime(500);
+    expect(ac.suspended).toBe(1);
+    await Promise.resolve();
+    expect(ac.resumed).toBeGreaterThan(1);
+    vi.advanceTimersByTime(GRACE_MS + 500);
+    expect(soundNow()).toEqual({ kind: 'silenced', why: 'interrupted', asked: true });
+  });
+
+  it('nudged back: its clock goes again, and it runs with no tap', async () => {
+    const { ac, soundNow } = await going();
+    vi.advanceTimersByTime(1000);
+    expect(ac.suspended).toBe(1);
+    ac.state = 'running';
+    ac.currentTime = 3;
+    vi.advanceTimersByTime(500);
+    expect(soundNow().kind).toBe('running');
+    expect(FakeContext.made).toHaveLength(1);
+  });
+
+  it('a context that never ran (no sound device) is never said to have stopped, only tried', async () => {
+    const { soundNow, unlockSfx } = await import('../../src/lib/sfx');
+    await unlockSfx();
+    const ac = FakeContext.made.at(-1)!;
+    ac.state = 'suspended';
+    const resumed = ac.resumed;
+    vi.advanceTimersByTime(5000);
+    expect(soundNow().kind).toBe('running');
+    expect(ac.resumed).toBeGreaterThan(resumed);
+  });
+
+  it('after other audio, its clock tells nothing: no tap, no sound back', async () => {
+    const { ac, soundNow, staleSfx } = await going();
+    staleSfx('other');
+    ac.currentTime = 3;
+    vi.advanceTimersByTime(500);
+    ac.currentTime = 4;
+    vi.advanceTimersByTime(5000);
+    expect(soundNow()).toEqual({ kind: 'silenced', why: 'other', asked: false });
   });
 });

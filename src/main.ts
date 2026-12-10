@@ -3,7 +3,7 @@ import './styles/app.css';
 import { startRouter, type Route } from './lib/router';
 import { unlockSpeech, watchVoices } from './lib/speech';
 import { loadClips, unlockClips } from './lib/audio';
-import { loadSfx, setSfxEnabled, staleSfx, unlockSfx, wakeSfx } from './lib/sfx';
+import { backSfx, loadSfx, setSfxEnabled, staleSfx, unlockSfx, wakeSfx } from './lib/sfx';
 import { watchForUpdates } from './lib/update';
 import { startPads } from './lib/pad';
 import { soundsOn } from './game/choices';
@@ -52,9 +52,10 @@ function listenForTaps(): void {
     if (e.type !== 'keydown') wakeSfx();
   };
   for (const type of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(type, tapped);
-  /* back from the background, iOS may have silenced them for good: the next
-     tap starts them afresh, and until then the game says so (sound-note.ts) */
-  document.addEventListener('visibilitychange', () => { if (document.hidden) staleSfx('away'); });
+  /* away, iOS may silence them: back in view, they are tried again with no
+     tap, and if they do not come back the game asks for one (sound-note.ts) */
+  document.addEventListener('visibilitychange', () => { if (document.hidden) staleSfx('away'); else backSfx(); });
+  window.addEventListener('pageshow', () => { if (!document.hidden) backSfx(); });
 }
 
 setSfxEnabled(soundsOn());
