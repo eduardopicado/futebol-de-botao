@@ -7,6 +7,9 @@
  * the 64 × 98 pitch (TRAY, TRAY_AT and VIEW in botao.ts). */
 
 import tray from '../assets/tray.webp';
+/* a botão modelled in 3D and lit, its light and shade baked into one picture
+   laid over the flat colours (tools/make-botao.py) */
+import model from '../assets/botao.webp';
 import { crestOf } from '../lib/crests';
 import { svg } from '../lib/dom';
 import { L, LINE, MARKS, MOUTH, NET, POST, R, TRAY_AT, W, type Point } from '../content/botao';
@@ -34,12 +37,6 @@ export function shading(): SVGDefsElement {
   const linear = (id: string, to: [number, number], ...s: Stop[]): SVGElement =>
     svg('linearGradient', { id, x1: 0, y1: 0, x2: to[0], y2: to[1] }, ...stops(...s));
   return svg('defs', {},
-    /* a button's face: a shine on the top left, darker towards the edge */
-    radial('bt-shine', [0, '#fff', 0.6], [30, '#fff', 0.14], [65, '#fff', 0], [100, '#000', 0.3]),
-    /* its rim: lit on the top left, in its own shade on the bottom right */
-    linear('bt-bevel', [1, 1], [0, '#fff', 0.55], [42, '#fff', 0], [58, '#000', 0], [100, '#000', 0.5]),
-    /* and a glint where the light catches its lacquer */
-    svg('radialGradient', { id: 'bt-glint', cx: '50%', cy: '50%', r: '50%' }, ...stops([0, '#fff', 0.85], [55, '#fff', 0.45], [100, '#fff', 0])),
     radial('bt-ballshade', [0, '#fff', 1], [50, '#f2f2f2', 1], [100, '#8c8c8c', 1]),
     /* the felt, lit in the middle and darker towards the rim */
     svg('radialGradient', { id: 'bt-feltlight', cx: '50%', cy: '42%', r: '72%' }, ...stops([0, '#fff', 0.12], [55, '#fff', 0], [100, '#000', 0.12])),
@@ -64,15 +61,21 @@ const FACE = R * 0.72;
 const NUMBER_LINE = R - 0.14;
 /** and is as tall as the rim allows */
 const NUMBER_SIZE = 1.65;
-/** the glint on the rim, on its top left where the light comes from */
-const GLINT = { x: -R * 0.55, y: -R * 0.62 } as const;
+/** how wide the ring round a button of the side to play is */
+const RING = 0.65;
+/** where the model's light and shade sits over a button: its side showing
+    DEPTH below the top, and a little room round it */
+const MODEL = { x: -R - 0.15, y: -R - 0.15, w: 2 * R + 0.3, h: 2 * R + DEPTH + 0.3 } as const;
 
-/** a button, raised off the felt: its shadow, the ring round its foot when
-    its side is to play (gold or red, by side), its side showing below it,
+/** a button, raised off the felt: its shadow, the ring round it when its
+    side is to play (gold or red, by side; only the held one's while one is
+    held), its side showing below it,
     the rim in a team's second colour with its number painted round the foot
-    of it, in the team's colours, the bevel and a glint over both, the face
-    in its first colour with a shine, and on top the crest added for the team
-    (src/lib/crests.ts), or its flag. Its top is where the physics has it */
+    of it, in the team's colours, the face in its first, the crest added for
+    the team (src/lib/crests.ts) or its flag, and over all of them the light
+    and shade of a modelled botão: the lacquer's shine, the rim's rounding,
+    the face sunk inside it, the side in its own shade. Its top is where the
+    physics has it */
 export function button(team: Team, cls: string, number?: number): SVGGElement {
   const crest = crestOf(team.id);
   let painted: SVGElement | null = null;
@@ -84,22 +87,20 @@ export function button(team: Team, cls: string, number?: number): SVGGElement {
   }
   const g = svg('g', { class: `bt-btn ${cls}` },
     svg('circle', { r: R, cx: SHADOW.x, cy: SHADOW.y + DEPTH, class: 'bt-shadow' }),
-    svg('circle', { r: R + 1, cy: DEPTH, class: 'bt-ring' }),
+    /* round the whole of it, top and side, close against it */
+    svg('g', { class: 'bt-ring' }, svg('circle', { r: R + RING }), svg('circle', { r: R + RING, cy: DEPTH })),
     svg('circle', { r: R, cy: DEPTH, fill: team.colours[1], class: 'bt-side' }),
-    svg('circle', { r: R, cy: DEPTH, class: 'bt-side-shade' }),
     svg('circle', { r: R, fill: team.colours[1], class: 'bt-rim' }),
     painted,
-    svg('circle', { r: R - 0.2, class: 'bt-bevel' }),
     svg('circle', { r: FACE, fill: team.colours[0], class: 'bt-face' }),
     /* the crest like the sticker on a real botão: cut to a circle, under the shine */
-    crest ? svg('image', { href: crest, x: -FACE, y: -FACE, width: 2 * FACE, height: 2 * FACE, preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#bt-crest-clip)', class: 'bt-crest' }) : null,
-    svg('circle', { r: FACE, class: 'bt-shine' }),
-    svg('ellipse', { cx: GLINT.x, cy: GLINT.y, rx: 1.05, ry: 0.42, transform: `rotate(-42 ${GLINT.x} ${GLINT.y})`, class: 'bt-glint' }));
+    crest ? svg('image', { href: crest, x: -FACE, y: -FACE, width: 2 * FACE, height: 2 * FACE, preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#bt-crest-clip)', class: 'bt-crest' }) : null);
   if (!crest && team.flag) {
     const flag = svg('text', { class: 'bt-flag', 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 4.6 });
     flag.textContent = team.flag;
     g.append(flag);
   }
+  g.append(svg('image', { href: model, x: MODEL.x, y: MODEL.y, width: MODEL.w, height: MODEL.h, class: 'bt-model' }));
   return g;
 }
 

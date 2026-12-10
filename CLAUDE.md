@@ -58,7 +58,9 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   `touch-action: none`, so on a phone a swipe that starts on a button is a
   flick, not a scroll.
 - No filters in the SVG: shading is gradients only, so it stays at 60 fps on
-  an iPad. Motion stops under Reduce Motion.
+  an iPad; a botão's light and shade is one picture, a botão modelled in 3D
+  and lit (`src/assets/botao.webp`, made by `npm run make:botao`), laid over
+  its team's colours. Motion stops under Reduce Motion.
 - The app never ships a club's crest (a trademark). Clubs come as kit colours,
   countries with their flag; a player can add a crest from the device's own
   photos (`src/lib/crests.ts`).
@@ -114,10 +116,12 @@ npm test           # unit tests, then the Playwright suite
 npm run make:launch  # by hand: the launch images, from the built app, into public/launch/
 npm run make:audio   # by hand, with ELEVENLABS_API_KEY: the commentator's lines, into public/audio/
 npm run make:sfx     # by hand, with ELEVENLABS_API_KEY: the sound effects, into public/audio/sfx/
+npm run make:botao   # by hand, python3 with numpy and Pillow: the botão's light and shade, into src/assets/
 ```
 
-CI runs all of these but make:launch, make:audio and make:sfx on every pull
-request and push, the browser tests as one job per device (WebKit too).
+CI runs all of these but make:launch, make:audio, make:sfx and make:botao on
+every pull request and push, the browser tests as one job per device (WebKit
+too).
 GitHub Pages deploys only after CI has passed on a push to `main`
 (`.github/workflows/deploy.yml`).
 
@@ -151,9 +155,11 @@ src/content/treino.ts     Treino's set-ups, each with a way to score from it
 src/content/guide.ts      How to play: the steps, for the rule chosen, each with a
                           little match played through the rules to show it
 src/content/commentary.ts what the commentator shouts, both languages
-src/game/table.ts         the table drawn: tray, felt, lines, goals, buttons (a
-                          number painted on the rim, the ring round the side
-                          to play: gold for side a, red for side b)
+src/game/table.ts         the table drawn: tray, felt, lines, goals, buttons (their
+                          colours, a number painted on the rim, the modelled
+                          light and shade over them, and the ring close round
+                          the side to play: gold for side a, red for side b,
+                          only round the held one while one is held)
 src/game/board.ts         the table on the screen, shared: both sides, both
                           goleiros, a flick played out (a chip's ball rising off
                           its shadow), the finger (and a chip's lift, held for)
@@ -216,6 +222,8 @@ src/lib/                  speech, sfx, audio (the commentator's recorded lines),
                           screen's buttons, the aim kept when a stick is let go)
 src/assets/tray.webp      the wooden tray, cut from the design handoff, its rim
                           as deep at the bottom as at the top
+src/assets/botao.webp     a botão's light and shade, modelled in 3D and lit
+                          (tools/make-botao.py), over any team's colours
 tests/unit/               physics, planner, the match's rules, the computer, set-ups, teams,
                           squads, the Copa, the guide's demos, storage, sfx, speech, crests,
                           the recordings, the controller's sticks, the state machines, who holds what
@@ -230,6 +238,8 @@ tools/make-audio.ts       records the commentator's lines with ElevenLabs into
                           public/audio/ (its README says what is there)
 tools/make-sfx.ts         records the sound effects (the crowd's roar and groan
                           among them) with ElevenLabs into public/audio/sfx/
+tools/make-botao.py       models a botão in 3D, lights it, and bakes its light and
+                          shade into src/assets/botao.webp
 tools/ts-imports.ts       lets node run a tool that imports from src/
 .claude/skills/           grill-me and grilling (mattpocock/skills, MIT)
 ```

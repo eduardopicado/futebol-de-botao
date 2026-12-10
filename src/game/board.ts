@@ -527,10 +527,19 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
     tag.style.display = 'none';
   };
 
+  /** the button held, picked or aimed, marked: the rings round the side to
+      play go from all its others while it is (app.css) */
+  const markHeld = (h: Hold): void => {
+    const which = h.kind === 'picked' || h.kind === 'aiming' ? `${h.side}${h.index}` : null;
+    board.classList.toggle('holding', which !== null);
+    for (const s of ['a', 'b'] as const) buttons[s].forEach((g, i) => g.classList.toggle('held', `${s}${i}` === which));
+  };
+
   /* each state draws what it holds on the way in, and clears it on the way
      out: nothing guide-like is left on the table once nothing is held */
   const hold = machine<Hold>({ kind: 'idle' }, {
     moves: HOLD_MOVES,
+    changed: (now) => markHeld(now),
     enter: {
       picked: (now) => showPick(now.side, now.index),
       aiming: (now) => {
