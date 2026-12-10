@@ -23,25 +23,34 @@ let ctx: AudioContext | null = null;
 let enabled = true;
 /* The sound's state (src/lib/machine.ts):
  *
- *   locked ──first tap──▶ running ──app away, iOS interrupts, other audio──▶ silenced
- *                            ▲                                                  │
- *                            └──────────── tap: a new context ──────────────────┘
+ *   locked ──first tap──▶ running ──app away, iOS stops it, other audio──▶ silenced
+ *                          ▲   ▲                                            │  │
+ *                          │   └──── its clock goes again, no tap ──────────┘  │
+ *                          └──────── tap: a new context ───────────────────────┘
  *
- * iOS can silence the context while it still says it is running, and
- * resume() does not always bring it back: after the page's other audio has
- * played (a recording of the commentator, src/lib/audio.ts, when it could not
- * be joined to this context), or after the app has been in the background.
- * After either, and for a context iOS says is interrupted, it is silenced:
- * the next tap makes a new context, on the way back into running. While it
- * is silenced after the app was away, the game says so (src/game/sound-note.ts). */
+ * iOS stops the sound when the app is away, the screen locks, a call or
+ * another app's audio comes, and sometimes when the device voice speaks.
+ * While the app is in view the game looks at the context twice a second
+ * (look): stopped, or its clock stuck, it is silenced; and while it is, it
+ * is resumed, which iOS allows without a tap for a context a tap started
+ * once. When its clock goes again, the sound is back with no tap. If it is
+ * not back within GRACE_MS, the game asks for a tap (src/game/sound-note.ts),
+ * and the tap makes a new context, which iOS always lets start.
+ *
+ * A context back with no tap after the app was away may still be silent
+ * while its clock goes (iOS has done that), so the next tap makes a new one
+ * all the same. And after the page's other audio has played (a recording of
+ * the commentator, src/lib/audio.ts, when it could not be joined to this
+ * context), the clock tells nothing: only the next tap brings it back. */
 export type Sound =
   | { kind: 'locked' }
   | { kind: 'running' }
-  | { kind: 'silenced'; why: 'away' | 'interrupted' | 'other' };
+  /** asked: the game asks for a tap now, having tried without one */
+  | { kind: 'silenced'; why: 'away' | 'interrupted' | 'other'; asked: boolean };
 const heard = new Set<(now: Sound) => void>();
 const state = machine<Sound>({ kind: 'locked' }, {
-  moves: { locked: ['running'], running: ['silenced'], silenced: ['running'] },
-  enter: { running: (_now, from) => { if (from.kind === 'silenced') renew(); } },
+  moves: { locked: ['running'], running: ['silenced'], silenced: ['running', 'silenced'] },
+  enter: { silenced: () => { since = Date.now(); } },
   changed: (now) => { for (const fn of heard) { try { fn(now); } catch { /* one listener does not stop the rest */ } } },
 });
 /** the sound's state now */
@@ -79,6 +88,8 @@ function audio(): AudioContext | null {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return null;
     ctx = new Ctor();
+    ran = false;
+    clock = -1;
     try { follow?.(ctx); } catch { /* the recordings play on their own */ }
     return ctx;
   } catch {
@@ -97,6 +108,7 @@ export function unlockSfx(): Promise<void> {
   const ac = audio();
   start(ac);
   if (ac && state.is('locked')) state.go({ kind: 'running' });
+  watch();
   return ac ? decodeAll(ac) : Promise.resolve();
 }
 
@@ -170,9 +182,86 @@ async function decodeAll(ac: AudioContext): Promise<void> {
   }));
 }
 
-/** the context may have been silenced (see Sound): a new one at the next tap */
+/** the context may have been silenced (see Sound): tried again once the app
+    is back in view, and a new one at the next tap */
 export function staleSfx(why: 'away' | 'other' = 'away'): void {
-  if (state.is('running')) state.go({ kind: 'silenced', why });
+  if (state.is('running')) state.go({ kind: 'silenced', why, asked: false });
+  if (why === 'away' && ctx && !state.is('locked')) {
+    unwatch();
+    doubt = true;
+  }
+}
+
+/** the app back in view: the sound tried again straight away, with no tap */
+export function backSfx(): void {
+  if (!ctx || state.is('locked')) return;
+  if (state.is('silenced')) state.go({ ...state.now as Extract<Sound, { kind: 'silenced' }>, asked: false });
+  start(ctx);
+  clock = -1;
+  watch(BACK_MS);
+}
+
+/** how often the context is looked at, while the app is in view */
+const LOOK_MS = 500;
+/** back in view, the first look comes sooner */
+const BACK_MS = 100;
+/** how long it is tried with no tap before the game asks for one */
+export const GRACE_MS = 1500;
+/* the context's clock at the last look (-1: none since it last could have
+   stopped); whether it has ever been seen going (one that never ran, with no
+   sound device, is never said to have stopped); and since when the sound has
+   been silenced */
+let clock = -1;
+let ran = false;
+let since = 0;
+/* the app has been away since the last new context: back with no tap, the next tap makes a new one all the same */
+let doubt = false;
+/* when a stuck clock was last nudged */
+let nudged = 0;
+let looking: ReturnType<typeof setTimeout> | null = null;
+
+const inView = (): boolean => typeof document === 'undefined' || !document.hidden;
+
+function watch(after = LOOK_MS): void {
+  unwatch();
+  if (inView()) looking = setTimeout(look, after);
+}
+
+function unwatch(): void {
+  if (looking !== null) clearTimeout(looking);
+  looking = null;
+}
+
+/** one look at the context (see Sound) */
+function look(): void {
+  looking = null;
+  try {
+    if (!ctx || state.is('locked') || !inView()) return;
+    const now = ctx.currentTime;
+    const on = (ctx.state as string) === 'running';
+    const going = on && clock >= 0 && now > clock;
+    const stuck = on && clock >= 0 && now <= clock;
+    if (going) ran = true;
+    clock = now;
+    if (state.is('running') && ran && (!on || stuck)) state.go({ kind: 'silenced', why: 'interrupted', asked: false });
+    if (state.now.kind === 'silenced' && state.now.why !== 'other') {
+      if (going) state.go({ kind: 'running' });
+      else if (!state.now.asked && Date.now() - since >= GRACE_MS) {
+        state.go({ ...state.now, asked: true });
+      }
+    }
+    if (!on) start(ctx);
+    /* a clock stuck while it says it is running: suspended and resumed,
+       which has set one going again on iOS; once a grace at most */
+    else if (stuck && state.is('silenced') && Date.now() - nudged >= GRACE_MS) {
+      nudged = Date.now();
+      const ac = ctx;
+      void ac.suspend().then(() => start(ac), () => undefined);
+    }
+  } catch {
+    /* ignore */
+  }
+  watch();
 }
 
 /**
@@ -190,10 +279,15 @@ export function wakeSfx(): void {
     if (!ctx) return;
     /* a tap with a context: the sound is unlocked, if it was not already */
     if (state.is('locked')) state.go({ kind: 'running' });
-    if (state.is('running') && (ctx.state as string) === 'interrupted') state.go({ kind: 'silenced', why: 'interrupted' });
-    /* on the way back into running, a new context (renew) */
-    if (state.is('silenced')) state.go({ kind: 'running' });
-    else if (ctx.state !== 'running') start(ctx);
+    if (state.is('running') && (ctx.state as string) === 'interrupted') state.go({ kind: 'silenced', why: 'interrupted', asked: false });
+    /* silenced, or back with no tap after the app was away: a new context,
+       made in this tap so iOS lets it start */
+    if (state.is('silenced') || doubt) {
+      doubt = false;
+      renew();
+      if (state.is('silenced')) state.go({ kind: 'running' });
+    } else if (ctx.state !== 'running') start(ctx);
+    watch();
   } catch {
     /* ignore */
   }

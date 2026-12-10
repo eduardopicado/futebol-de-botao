@@ -80,9 +80,14 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   the next tap. iOS can still silence them after the app has been in the
   background; the next tap then gives them a new audio context
   (`src/lib/sfx.ts`), and the recordings a new element joined to it. The
-  sound's state is a machine there (locked, running, silenced); silenced
-  after the app was away, the game says "🔇 Tap for sound" until that tap.
-  Every tap comes in one way (`main.ts`).
+  sound's state is a machine there (locked, running, silenced). While the
+  app is in view the context is looked at twice a second: stopped, or its
+  clock stuck, it is silenced and resumed with no tap (iOS allows that for a
+  context a tap started once), and it runs again when its clock goes. Not
+  back within a moment, the game says "🔇 Tap for sound" until a tap; and
+  back with no tap after the app was away, the next tap still makes a new
+  context, as iOS can keep one silent while its clock goes. Every tap comes
+  in one way (`main.ts`).
 - A game screen's own state is a machine (`src/lib/machine.ts`), apart from
   the rules' `m.phase`: toss, ready, thinking (the computer, asked once on
   the way in), playing, after, over (Treino and Goleiro have their own few).
@@ -199,7 +204,8 @@ src/game/moment.ts        a goal felt: a flash, the table shaking, GOOOL! in the
 src/game/camera.ts        the TV camera for a called shot: the tilt, and the goals,
                           goleiros and ball standing where it puts them
 src/game/pace.ts          how long the game waits between things, in one place
-src/game/sound-note.ts    "🔇 Tap for sound", when iOS may have silenced it while away
+src/game/sound-note.ts    "🔇 Tap for sound", when iOS has stopped it and it has not
+                          come back by itself
 src/lib/                  speech, sfx, audio (the commentator's recorded lines),
                           storage, crests, life, router, dom, machine (a
                           state machine: one named state, the moves allowed,
