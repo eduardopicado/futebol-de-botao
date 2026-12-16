@@ -7,7 +7,8 @@
  * above the table turns to face whoever has to do something, the defender
  * too when they have to place their goleiro.
  *
- * A coin toss picks who kicks off. Then each turn is up to three flicks with
+ * The line-ups first, as television shows them (lineups.ts), then a coin
+ * toss picks who kicks off. Then each turn is up to three flicks with
  * any buttons (at 1 Toque, one flick, and the note warns when the ball is
  * parked between the buttons of the side to play); a shot has to be called with "Pro gol!", in a turn that started
  * in the attacking half, and the defender slides their goleiro along the
@@ -41,6 +42,7 @@ import { GOLEIROS } from '../content/botao';
 import { type Benched, type Keepers, makeBoard, SHAPE } from './board';
 import { RULE_NAMES, buttonsPerSide, computerLevel, goalsToWin, matchHalf, matchRule, speak } from './choices';
 import { confetti } from './confetti';
+import { lineupCard } from './lineups';
 import { CUP_CLOCK, cupShout, levelAfterExtraTime, noPenaltiesWaiting, recordResult, tieNow } from './cup';
 import { callTeam, narrate, narrationChoice, shoutCall } from './narration';
 import { celebrate } from './moment';
@@ -140,15 +142,21 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   let news = '';
 
   /* Where the screen is in a turn; the rules' own phase is m.phase.
-   *   toss ─▶ ready ⇄ thinking ─▶ playing ─▶ after ─▶ ready | thinking | over ─▶ toss
+   *   new ─▶ line-ups ─▶ toss ─▶ ready ⇄ thinking ─▶ playing ─▶ after ─▶ ready | thinking | over ─▶ toss
+   * new: nothing shown yet; a match set up on the device (a test's) goes straight to ready or thinking.
+   * lineups: the teams shown, a few seconds or until a tap, and on to the toss.
    * ready: a player may act (flick, Pro gol!, slide the goleiro, Pronto).
    * thinking: the computer acts, asked once on the way in.
    * playing: a flick played out; after: what it led to, said and waited on.
    * Only ready lets a finger or a button do anything. */
-  type Turn = { kind: 'toss' } | { kind: 'ready' } | { kind: 'thinking' } | { kind: 'playing' } | { kind: 'after' } | { kind: 'over' };
+  type Turn = { kind: 'new' } | { kind: 'lineups' } | { kind: 'toss' } | { kind: 'ready' } | { kind: 'thinking' } | { kind: 'playing' } | { kind: 'after' } | { kind: 'over' };
   let asked: (() => void) | null = null;
-  const s = machine<Turn>({ kind: 'toss' }, {
+  /* the line-ups going on to the toss by themselves, unless a tap is first */
+  let onToToss: (() => void) | null = null;
+  const s = machine<Turn>({ kind: 'new' }, {
     moves: {
+      new: ['lineups', 'ready', 'thinking'],
+      lineups: ['toss'],
       toss: ['ready', 'thinking'],
       ready: ['ready', 'thinking', 'playing'],
       thinking: ['thinking', 'ready', 'playing'],
@@ -157,6 +165,14 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
       over: ['toss'],
     },
     enter: {
+      lineups: () => {
+        overlay.replaceChildren(lineupCard(teams, m.a.length, occasion.title, PACE.lineups));
+        overlay.classList.add('tap');
+        overlay.removeAttribute('hidden');
+        node.dataset.phase = 'lineups';
+        tell('Line-ups…', 'a');
+        onToToss = life.later(() => { void toss(); }, PACE.lineups);
+      },
       ready: () => render(),
       /* the computer's next move, a moment from now: its goleiro, or its turn */
       thinking: () => {
@@ -167,7 +183,15 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
           : life.later(() => { void cpuMove(me); }, PACE.cpuMove);
       },
     },
-    exit: { thinking: () => { asked?.(); asked = null; } },
+    exit: {
+      lineups: () => {
+        onToToss?.();
+        onToToss = null;
+        overlay.classList.remove('tap');
+        overlay.setAttribute('hidden', '');
+      },
+      thinking: () => { asked?.(); asked = null; },
+    },
     changed: (now) => { node.dataset.state = now.kind; },
   });
   /** who acts now: the computer (its turn, or its goleiro to place), or a player */
@@ -574,6 +598,12 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
 
   const overlay = el('div', { class: 'bt-overlay', hidden: '' });
   stage.append(overlay);
+  /* the line-ups: a tap anywhere on them (their button too) goes on to the toss */
+  overlay.addEventListener('click', () => {
+    if (!s.is('lineups')) return;
+    sfx.tap();
+    void toss();
+  });
 
   async function toss(): Promise<void> {
     if (!s.is('toss')) s.go({ kind: 'toss' });
@@ -644,7 +674,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   } else {
     board.setUp(teams.a, teams.b, { a: m.a.length, b: m.b.length }, { a: buttonsOf(teams.a, m.a.length), b: buttonsOf(teams.b, m.b.length) });
     render();
-    void toss();
+    s.go({ kind: 'lineups' });
   }
   return () => { document.body.classList.remove('night'); life.end(); };
 }

@@ -216,6 +216,23 @@ export function buttonsOf(team: Team, size: number): Player[] {
   return size === 4 ? [d1, d2, m1, f] : [d1, d2, m1, m2, f].slice(0, size);
 }
 
+/** where each button plays, in the order buttonsOf gives them */
+const PLAYS: Record<number, Position[]> = {
+  4: ['Defender', 'Defender', 'Midfielder', 'Forward'],
+  5: ['Defender', 'Defender', 'Midfielder', 'Midfielder', 'Forward'],
+};
+
+/** who is on the table, as the line-ups show them before a match: the
+    goleiro, then the buttons in their order, each with where he plays (said
+    in place of a name a player has not been given) */
+export function onTheTable(team: Team, size: number): { player: Player; plays: Position }[] {
+  const plays = PLAYS[size] ?? PLAYS[5];
+  return [
+    { player: goleiroOf(team), plays: 'Goleiro' as Position },
+    ...buttonsOf(team, size).map((player, i) => ({ player, plays: plays[i] ?? 'Forward' })),
+  ];
+}
+
 /** who takes a side's kick in a shootout: the forward first, then back through the team */
 export const takerOf = (team: Team, kick: number): Player => {
   const [, d1, d2, m1, m2, f] = lineupOf(team);

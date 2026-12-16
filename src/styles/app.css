@@ -387,6 +387,49 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 .win-team { font: 800 26px var(--display); }
 .win-score { font: 700 20px var(--reading); }
 .win .row { justify-content: center; margin-top: 6px; }
+/* the line-ups, before the coin toss, as television shows them: a tap
+   anywhere goes on (partida.ts), so the whole overlay takes it meanwhile */
+.bt-overlay.tap { pointer-events: auto; }
+.lineups {
+  pointer-events: auto; position: relative; overflow: hidden;
+  display: grid; justify-items: center; gap: 12px; width: min(94%, 520px);
+  padding: 16px 12px 20px; border-radius: var(--radius); color: var(--on-deep);
+  background: rgba(8, 32, 28, .94); border: 2px solid rgba(243, 178, 41, .7); box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+.lu-title { margin: 0; text-align: center; font: 800 28px / 1 var(--display); color: var(--mustard); }
+.lu-title small { display: block; margin-bottom: 4px; font: 700 13px / 1.2 var(--reading); letter-spacing: .12em; text-transform: uppercase; color: var(--on-deep-soft); }
+.lu-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+/* each side under a bar in its colour on the table: its ring, its touches */
+.lu-team { min-width: 0; display: grid; align-content: start; gap: 10px; padding-top: 10px; border-top: 4px solid var(--side-a); }
+.lu-team.b { border-top-color: var(--side-b); }
+.lu-team header { display: grid; justify-items: center; gap: 2px; }
+.lu-team h2 { margin: 0; text-align: center; font: 800 18px / 1.1 var(--display); overflow-wrap: anywhere; }
+.lu-team ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lu-row {
+  display: flex; align-items: center; gap: 8px; min-height: 28px; font: 700 15px / 1.15 var(--reading);
+  animation: lu-in .35s ease-out both; animation-delay: calc(var(--i) * 70ms + 120ms);
+}
+/* side b mirrored, its numbers on the outside, as a television graphic has them */
+.lu-team.b .lu-row { flex-direction: row-reverse; text-align: right; animation-name: lu-in-b; }
+/* the number as the botão carries it, on its rim's colour round its face; the goleiro's block square */
+.lu-n {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--rim); color: var(--num); font: 800 13px / 1 var(--display);
+  box-shadow: inset 0 0 0 2.5px var(--face), 0 1px 3px rgba(0, 0, 0, .55);
+}
+.lu-row.keeper .lu-n { border-radius: 7px; }
+.lu-name { min-width: 0; overflow-wrap: anywhere; }
+.lu-name.none { color: var(--on-deep-soft); }
+.lu-go { margin-top: 2px; }
+/* the time it stays, running down */
+.lu-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--mustard); transform-origin: left; animation: lu-bar var(--ms) linear forwards; }
+@keyframes lu-in { from { opacity: 0; transform: translateX(-14px); } }
+@keyframes lu-in-b { from { opacity: 0; transform: translateX(14px); } }
+@keyframes lu-bar { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .lu-row { animation: none; }
+  .lu-bar { display: none; }
+}
 /* confetti in the winners' colours, falling once */
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
 .confetti i {

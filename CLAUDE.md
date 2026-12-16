@@ -91,8 +91,9 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   context, as iOS can keep one silent while its clock goes. Every tap comes
   in one way (`main.ts`).
 - A game screen's own state is a machine (`src/lib/machine.ts`), apart from
-  the rules' `m.phase`: toss, ready, thinking (the computer, asked once on
-  the way in), playing, after, over (Treino and Goleiro have their own few).
+  the rules' `m.phase`: line-ups (a few seconds, or until a tap), toss,
+  ready, thinking (the computer, asked once on the way in), playing, after,
+  over (Treino and Goleiro have their own few).
   Only ready lets a finger or a button act; what a state needs (the
   computer's move, the shot clock) starts on the way in and stops on the
   way out, never in `render()`; and a flick always leaves playing, even on
@@ -166,9 +167,12 @@ src/game/board.ts         the table on the screen, shared: both sides, both
 src/game/hold.ts          who holds what on the table, finger or controller, as
                           states, and the pure parts of it (the unit tests')
 src/game/partida.ts       a match on the screen, two players or one against the
-                          computer (a round of the Copa too): the toss, the note
-                          that turns to face whoever has to act, "Pro gol!" and
-                          Pronto, the goal replayed, full time
+                          computer (a round of the Copa too): the line-ups, the
+                          toss, the note that turns to face whoever has to act,
+                          "Pro gol!" and Pronto, the goal replayed, full time
+src/game/lineups.ts       the line-ups before a match, as television shows them:
+                          each team's shirt and name, and its goleiro and buttons
+                          with the numbers on their rims (onTheTable in squads.ts)
 src/game/cup.ts           the Copa: three opponents drawn, a level for each round,
                           ties against the clock (penalties if still level), the
                           results kept, the cups won
@@ -202,7 +206,7 @@ src/game/teams.ts         the teams, their flags and kits; rivalFor picks the op
 src/game/squads.ts        the players: each real team's twelve (six of its men's squad,
                           November 2026, then famous and classic ones), the six
                           picked to play, numbers and names, changed by anyone
-                          on the device
+                          on the device, and who of them is on the table
 src/game/narration.ts     the commentator ("Goooool do Brasil!", "Na trave!")
 src/game/confetti.ts      confetti in the winners' colours, over a win
 src/game/moment.ts        a goal felt: a flash, the table shaking, GOOOL! in the
