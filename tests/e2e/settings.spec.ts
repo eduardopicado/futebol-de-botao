@@ -2,7 +2,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { noProblems, recordSpeech, said, seed, watchPage } from './helpers';
+import { noProblems, pastLineups, recordSpeech, said, seed, watchPage } from './helpers';
 
 /** a picture from the device: one red pixel, as a PNG */
 const PICTURE = {
@@ -29,6 +29,7 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: 'Back to the start' }).click();
     await page.getByRole('link', { name: '👥 2 players' }).click();
     await page.getByRole('button', { name: '▶ Kick off' }).click();
+    await pastLineups(page);
     await expect(page.locator('.toss')).toContainText('First to 5 goals');
     noProblems(watch);
   });
@@ -44,6 +45,7 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: 'Back to the start' }).click();
     await page.getByRole('link', { name: '👥 2 players' }).click();
     await page.getByRole('button', { name: '▶ Kick off' }).click();
+    await pastLineups(page);
     await expect(page.locator('.toss')).toContainText('Two halves of 6 turns each');
     await expect(page.locator('.bt-clock')).toHaveText('⏱ 1st half · 12 turns left', { timeout: 8000 });
     /* and back to goals */
@@ -64,6 +66,7 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: 'Back to the start' }).click();
     await page.getByRole('link', { name: '👥 2 players' }).click();
     await page.getByRole('button', { name: '▶ Kick off' }).click();
+    await pastLineups(page);
     await expect(page.locator('.game')).toHaveAttribute('data-phase', 'kickoff', { timeout: 6000 });
     await expect(page.locator('.bt-btn.us')).toHaveCount(5);
     await expect(page.locator('.bt-btn.them')).toHaveCount(5);
@@ -80,6 +83,7 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: 'Back to the start' }).click();
     await page.getByRole('link', { name: '👥 2 players' }).click();
     await page.getByRole('button', { name: '▶ Kick off' }).click();
+    await pastLineups(page);
     await expect(page.locator('.toss')).toContainText('1 toque');
     noProblems(watch);
   });

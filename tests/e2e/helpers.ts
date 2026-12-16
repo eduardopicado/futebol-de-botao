@@ -124,6 +124,11 @@ export const inOrder = (page: Page): Promise<string[]> =>
 /** save these on the device before the app starts, once per tab: the offline
  *  worker reloads the page when it first takes over, and a seed that ran
  *  again then would put back whatever the test had just changed */
+/** the line-ups before a match, gone past with their button, on to the coin toss */
+export async function pastLineups(page: Page): Promise<void> {
+  await page.getByRole('button', { name: '🪙 Coin toss' }).click();
+}
+
 export async function seed(page: Page, items: Record<string, unknown>): Promise<void> {
   await page.addInitScript((pairs) => {
     if (sessionStorage.getItem('seeded')) return;

@@ -72,6 +72,10 @@ test.describe('Copa', () => {
     await page.getByRole('link', { name: '▶ Play the quarter-final' }).click();
     await expect(page.getByRole('heading', { name: 'Quarter-final' })).toBeVisible();
     await expect(page.locator('.bt-table')).toHaveAttribute('aria-label', /, the computer,/);
+    /* the line-ups under the round's name: Brazil, and the opponent the cup drew */
+    await expect(page.locator('.lineups .lu-title small')).toHaveText('Quarter-final');
+    await expect(page.locator('.lineups .lu-team.a')).toHaveAttribute('data-team', 'brazil');
+    await expect(page.locator('.lineups .lu-team.b')).toHaveAttribute('data-team', first);
     /* leaving before full time does not count: the quarter-final is still to play */
     await page.getByRole('button', { name: 'Back to the Copa' }).click();
     await expect(page.locator('.copa-round').first()).toHaveClass(/next/);

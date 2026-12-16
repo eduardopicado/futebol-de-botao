@@ -4,7 +4,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { expectTapTargets, noProblems, plays, recordPlays, recordSpeech, said, seed, watchPage } from './helpers';
+import { expectTapTargets, noProblems, pastLineups, plays, recordPlays, recordSpeech, said, seed, watchPage } from './helpers';
 import { BALL, GOLEIROS, L, LINE, MARKS, MOUTH, NET, PULL, R, VIEW, W, oneTouch, simulate, type Flick, type Point } from '../../src/content/botao';
 import { onTheLine, type Match, type Side } from '../../src/content/match';
 import { PT_CALL, PT_DANGER, PT_POSTS, PT_SHOTS } from '../../src/content/commentary';
@@ -125,8 +125,10 @@ test.describe('Partida', () => {
     expect(box.y + box.height).toBeLessThanOrEqual(size.height);
     expect(box.x + box.width).toBeLessThanOrEqual(size.width);
     await expectTapTargets(page, '.lineups button');
+    /* read once the names have come in (they fade in, one after another) */
+    await card.locator('.lu-row').evaluateAll((rows) => Promise.all(rows.flatMap((r) => r.getAnimations().map((a) => a.finished))));
     const results = await new AxeBuilder({ page }).include('.lineups').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-    expect(results.violations.map((v) => v.id)).toEqual([]);
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
     /* a tap on the table round the card goes on too */
     const table = (await page.locator('.bt-table').boundingBox())!;
     await page.mouse.click(table.x + table.width / 2, table.y + 8);
@@ -149,6 +151,7 @@ test.describe('Partida', () => {
   test('kick-off: the second flick is by another button, and a ball that did not go forward is kicked off again', async ({ page }) => {
     const watch = watchPage(page);
     await open(page);
+    await pastLineups(page);
     await expect(game(page)).toHaveAttribute('data-phase', 'kickoff', { timeout: 6000 });
     const s = (await game(page).getAttribute('data-turn')) as Side;
     /* back towards its own goal: away from the ball */

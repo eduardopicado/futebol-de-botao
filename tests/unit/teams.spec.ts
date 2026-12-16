@@ -44,6 +44,10 @@ describe('the numbers painted on a rim', () => {
   it('stand out on every team\'s rim, white or black where the kit has nothing that does', () => {
     for (const t of TEAMS) expect(contrast(numberColour(t), t.colours[1]), t.id).toBeGreaterThanOrEqual(2.5);
     expect(numberColour(teamById('portugal')!)).toBe('#FFFFFF');
+    /* small, in the line-ups: every number as easy to read as any text */
+    for (const t of TEAMS) expect(contrast(numberColour(t, 4.5), t.colours[1]), t.id).toBeGreaterThanOrEqual(4.5);
+    expect(numberColour(teamById('brazil')!, 4.5)).toBe('#111111');
+    expect(numberColour(teamById('spain')!, 4.5)).toBe('#1B2A5C');
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
   });
 });

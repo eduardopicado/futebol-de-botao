@@ -23,8 +23,9 @@ function column(side: Side, team: Team, size: number): HTMLElement {
     class: `lu-team ${side}`,
     'aria-label': team.name,
     'data-team': team.id,
-    /* the number as the buttons carry it: on the rim's colour, round the face's */
-    vars: { '--face': team.colours[0], '--rim': team.colours[1], '--num': numberColour(team) },
+    /* the number as the buttons carry it, on the rim's colour round the
+       face's; small here, so in a colour that stands out as text must */
+    vars: { '--face': team.colours[0], '--rim': team.colours[1], '--num': numberColour(team, 4.5) },
   },
   el('header', {}, kit(team, 44), el('h2', { text: label(team, true) })),
   el('ol', {}, ...rows));
