@@ -66,6 +66,28 @@ describe('the squads', () => {
     expect(lineupOf(brazil)).toEqual(all.slice(0, 6));
   });
 
+  it('the line-ups before a match show who is on the table: the goleiro, then the buttons in order, each with where he plays', async () => {
+    const { onTheTable, buttonsOf, goleiroOf, teamById, YOU } = await load();
+    const brazil = teamById('brazil')!;
+    const five = onTheTable(brazil, 5);
+    expect(five.map((x) => x.player)).toEqual([goleiroOf(brazil), ...buttonsOf(brazil, 5)]);
+    expect(five.map((x) => x.player.name)).toEqual(['Bento', 'Wesley', 'Gabriel Magalhães', 'Bruno Guimarães', 'João Gomes', 'Vinícius Júnior']);
+    expect(five.map((x) => x.plays)).toEqual(['Goleiro', 'Defender', 'Defender', 'Midfielder', 'Midfielder', 'Forward']);
+    /* four a side, the second midfielder sits out, as on the table */
+    const four = onTheTable(brazil, 4);
+    expect(four.map((x) => x.player.name)).toEqual(['Bento', 'Wesley', 'Gabriel Magalhães', 'Bruno Guimarães', 'Vinícius Júnior']);
+    expect(four.map((x) => x.plays)).toEqual(['Goleiro', 'Defender', 'Defender', 'Midfielder', 'Forward']);
+    /* a made-up side: numbers only, so where each plays is what the card says */
+    expect(onTheTable(YOU, 4).map((x) => [x.player.n, x.player.name, x.plays])).toEqual([
+      [1, '', 'Goleiro'], [2, '', 'Defender'], [3, '', 'Defender'], [5, '', 'Midfielder'], [9, '', 'Forward'],
+    ]);
+  });
+
+  it('the line-ups follow the six picked to play', async () => {
+    const { onTheTable, teamById } = await load({ lineup: { brazil: [6, 1, 2, 3, 8, 5] } });
+    expect(onTheTable(teamById('brazil')!, 5).map((x) => x.player.name)).toEqual(['Taffarel', 'Wesley', 'Gabriel Magalhães', 'Bruno Guimarães', 'Pelé', 'Vinícius Júnior']);
+  });
+
   it('a lineup saved wrongly is ignored where it is wrong', async () => {
     const { lineupOf, squadOf, teamById } = await load({ lineup: { brazil: [99, -1, 'x', 6, 6, 1, 2, 3, 4, 5] } });
     const brazil = teamById('brazil')!;

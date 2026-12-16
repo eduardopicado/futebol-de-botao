@@ -4,7 +4,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { noProblems, seed, watchPage } from './helpers';
+import { noProblems, pastLineups, seed, watchPage } from './helpers';
 import { GOLEIROS, L, PULL, VIEW, W, oneTouch, type Point } from '../../src/content/botao';
 import type { Match, Side } from '../../src/content/match';
 
@@ -41,6 +41,7 @@ test.describe('Against the computer', () => {
     await page.goto('/');
     await page.getByRole('link', { name: '🤖 1 player' }).click();
     await page.getByRole('button', { name: '▶ Kick off' }).click();
+    await pastLineups(page);
     await expect(game(page)).toHaveAttribute('data-phase', 'kickoff', { timeout: 6000 });
     if ((await game(page).getAttribute('data-turn')) === 'a') {
       /* your kick-off: the midfielder behind the ball sends it forward, softly, then a defender steps back */

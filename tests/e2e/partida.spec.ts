@@ -4,7 +4,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { expectTapTargets, noProblems, plays, recordPlays, recordSpeech, said, seed, watchPage } from './helpers';
+import { expectTapTargets, noProblems, pastLineups, plays, recordPlays, recordSpeech, said, seed, watchPage } from './helpers';
 import { BALL, GOLEIROS, L, LINE, MARKS, MOUTH, NET, PULL, R, VIEW, W, oneTouch, simulate, type Flick, type Point } from '../../src/content/botao';
 import { onTheLine, type Match, type Side } from '../../src/content/match';
 import { PT_CALL, PT_DANGER, PT_POSTS, PT_SHOTS } from '../../src/content/commentary';
@@ -75,6 +75,8 @@ test.describe('Partida', () => {
     await page.goto('/');
     await page.getByRole('link', { name: '👥 2 players' }).click();
     await page.getByRole('button', { name: '▶ Kick off' }).click();
+    /* the line-ups first (their own test below), and on to the toss */
+    await pastLineups(page);
     await expect(game(page)).toHaveAttribute('data-phase', 'toss');
     await expect(page.locator('.toss')).toContainText('Kick-off:');
     await expect(game(page)).toHaveAttribute('data-phase', 'kickoff', { timeout: 6000 });
@@ -97,9 +99,81 @@ test.describe('Partida', () => {
     noProblems(watch);
   });
 
+  test('the line-ups first, as television shows them: each team, and the goleiro and buttons on the table with their numbers; a tap anywhere goes on to the toss', async ({ page }) => {
+    const watch = watchPage(page);
+    /* the clock held from the start, so the card stays while it is read (on a
+       slow machine it would go on by itself meanwhile), and moved on by hand */
+    await page.clock.install({ time: new Date('2026-12-16T12:00:00') });
+    await page.clock.pauseAt(new Date('2026-12-16T12:01:00'));
+    await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', buttons: 5 });
+    await page.goto('/#/partida');
+    const card = page.getByRole('dialog', { name: 'Line-ups: Brazil v Argentina' });
+    await expect(card).toBeVisible();
+    await expect(game(page)).toHaveAttribute('data-state', 'lineups');
+    await expect(card.locator('.lu-title')).toHaveText('PartidaLine-ups');
+    await expect(card.locator('.lu-team.a h2')).toHaveText('🇧🇷 Brazil');
+    await expect(card.locator('.lu-team.b h2')).toHaveText('🇦🇷 Argentina');
+    await expect(card.locator('.lu-team.a .lu-name')).toHaveText(['Bento', 'Wesley', 'Gabriel Magalhães', 'Bruno Guimarães', 'João Gomes', 'Vinícius Júnior']);
+    await expect(card.locator('.lu-team.b .lu-name')).toHaveText(['Emiliano Martínez', 'Lisandro Martínez', 'Nicolás Tagliafico', 'Alexis Mac Allister', 'Enzo Fernández', 'Julián Álvarez']);
+    /* the goleiro's number, then each button's, as painted on its rim on the table */
+    await expect(card.locator('.lu-team.a .lu-n')).toHaveText(['1', '2', '3', '8', '18', '7']);
+    for (const [side, team] of [['a', '.lu-team.a'], ['b', '.lu-team.b']] as const) {
+      const rims = await Promise.all([0, 1, 2, 3, 4].map((i) => page.locator(`${sel(side, i)} .bt-number`).textContent()));
+      expect(await card.locator(`${team} .lu-n`).allTextContents()).toEqual([expect.any(String), ...rims]);
+    }
+    /* all of it on the screen, the button big enough, and nobody can flick meanwhile */
+    const size = page.viewportSize()!;
+    const box = (await card.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    await expectTapTargets(page, '.lineups button');
+    /* read once the names have come in (they fade in, one after another) */
+    await card.locator('.lu-row').evaluateAll((rows) => Promise.all(rows.flatMap((r) => r.getAnimations().map((a) => a.finished))));
+    /* axe works through its rules a timer apart: the held clock moved on for
+       it a little at a time, well short of the few seconds the card stays (in
+       legacy mode, which opens no page of its own for the clock to tick in) */
+    const scan = new AxeBuilder({ page }).setLegacyMode().include('.lineups').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    let scanned = false;
+    scan.then(() => { scanned = true; }, () => { scanned = true; });
+    let held = 0;
+    for (; !scanned && held < 4000; held += 5) await page.clock.runFor(5);
+    expect(held, 'axe done before the card would go on by itself').toBeLessThan(4000);
+    const results = await scan;
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    await expect(game(page)).toHaveAttribute('data-state', 'lineups');
+    /* a tap on the table round the card goes on too */
+    const table = (await page.locator('.bt-table').boundingBox())!;
+    await page.mouse.click(table.x + table.width / 2, table.y + 8);
+    await expect(game(page)).toHaveAttribute('data-phase', 'toss');
+    await expect(card).toHaveCount(0);
+    await page.clock.resume();
+    await expect(game(page)).toHaveAttribute('data-phase', 'kickoff', { timeout: 6000 });
+    noProblems(watch);
+  });
+
+  test('a side with numbers only: where each plays, in place of a name; and the line-ups go on by themselves', async ({ page }) => {
+    /* the clock held, then moved on by hand: the card's few seconds, and no more */
+    await page.clock.install({ time: new Date('2026-12-16T12:00:00') });
+    await page.clock.pauseAt(new Date('2026-12-16T12:01:00'));
+    await seed(page, { 'team-a': 'you', 'team-b': 'germany' });
+    await page.goto('/#/partida');
+    const card = page.locator('.lineups');
+    await expect(card.locator('.lu-team.a .lu-name')).toHaveText(['Goleiro', 'Defender', 'Defender', 'Midfielder', 'Forward']);
+    await expect(card.locator('.lu-team.b .lu-name')).toHaveText(['Marc-André ter Stegen', 'Jonathan Tah', 'Nico Schlotterbeck', 'Joshua Kimmich', 'Kai Havertz']);
+    await page.clock.runFor(4000);
+    await expect(game(page)).toHaveAttribute('data-state', 'lineups');
+    await page.clock.runFor(600);
+    await expect(game(page)).toHaveAttribute('data-phase', 'toss');
+    await expect(card).toHaveCount(0);
+    await page.clock.resume();
+    await expect(game(page)).toHaveAttribute('data-phase', 'kickoff', { timeout: 6000 });
+  });
+
   test('kick-off: the second flick is by another button, and a ball that did not go forward is kicked off again', async ({ page }) => {
     const watch = watchPage(page);
     await open(page);
+    await pastLineups(page);
     await expect(game(page)).toHaveAttribute('data-phase', 'kickoff', { timeout: 6000 });
     const s = (await game(page).getAttribute('data-turn')) as Side;
     /* back towards its own goal: away from the ball */

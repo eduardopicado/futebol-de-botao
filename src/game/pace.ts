@@ -21,6 +21,8 @@ export const PACE = {
   parked: 1500,
   /** the kick-off taken again */
   retake: 1100,
+  /** the line-ups, before the coin toss (a tap goes on sooner) */
+  lineups: 4500,
   /** the coin toss, on the table */
   toss: 1300,
   /** the computer: before it places its goleiro, before it moves, and its arrow shown before it flicks */

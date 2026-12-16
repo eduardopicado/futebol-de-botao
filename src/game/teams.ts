@@ -127,12 +127,16 @@ export function contrast(p: string, q: string): number {
 /** the colour a team's numbers are painted in on its rim (the second
     colour): the face's, as a shirt's number is in its kit, or its shorts';
     white or black where neither stands out on the rim. Brazil's yellow on
-    green stands out just enough (2.57) */
-export function numberColour(team: Team): string {
+    green stands out just enough (2.57) on the table, where the number is
+    big on the button; small, as in the line-ups, a number has to stand out
+    as much as any text (`least` 4.5), and Brazil's is black */
+export function numberColour(team: Team, least = 2.5): string {
   const rim = team.colours[1];
-  const kit = [team.colours[0], team.shorts].find((c) => contrast(c, rim) >= 2.5);
+  const kit = [team.colours[0], team.shorts].find((c) => contrast(c, rim) >= least);
   if (kit) return kit;
-  return contrast('#FFFFFF', rim) >= contrast('#111111', rim) ? '#FFFFFF' : '#111111';
+  const best = contrast('#FFFFFF', rim) >= contrast('#111111', rim) ? '#FFFFFF' : '#111111';
+  /* on a rim between light and dark, only pure black reaches 4.5 */
+  return contrast(best, rim) >= least ? best : '#000000';
 }
 
 /** is there something on a team's buttons besides the colour of the face:
