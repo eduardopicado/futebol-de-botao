@@ -170,15 +170,18 @@ src/game/partida.ts       a match on the screen, two players or one against the
                           computer (a round of the Copa too): the line-ups, the
                           toss, the note that turns to face whoever has to act,
                           "Pro gol!" and Pronto, the goal replayed, full time
-src/game/lineups.ts       the line-ups before a match, as television shows them:
-                          each team's shirt and name, and its goleiro and buttons
-                          with the numbers on their rims (onTheTable in squads.ts)
+src/game/lineups.ts       the line-ups before a match or a shootout, as television
+                          shows them: each team's shirt and name, and its goleiro
+                          and buttons (onTheTable in squads.ts), or its goleiro
+                          and takers in order (theTakers), with the numbers on
+                          their rims; a match's penalties go without
 src/game/cup.ts           the Copa: three opponents drawn, a level for each round,
                           ties against the clock (penalties if still level), the
                           results kept, the cups won
 src/game/copa.ts          the Copa's page: the rounds, the next match, the trophy
 src/game/penaltis.ts      Pênaltis: a penalty shootout, two players or one
                           against the computer, or a Copa tie's penalties; the
+                          line-ups (not for a match's penalties), the
                           goleiro placed as the rule says and hidden from the
                           taker until the kick, and the shot clock; or arcade
                           (Pênaltis on its own only): the goleiro dragged as the

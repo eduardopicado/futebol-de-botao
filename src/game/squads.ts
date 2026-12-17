@@ -239,5 +239,17 @@ export const takerOf = (team: Team, kick: number): Player => {
   return [f, m2, m1, d2, d1][kick % 5];
 };
 
+const KICKS = ['1st kick', '2nd kick', '3rd kick', '4th kick', '5th kick'] as const;
+
+/** who is in a shootout, as its line-ups show them: the goleiro, then the
+    five takers in the order they kick, each with which kick is his (said in
+    place of a name a player has not been given) */
+export function theTakers(team: Team): { player: Player; plays: string }[] {
+  return [
+    { player: goleiroOf(team), plays: 'Goleiro' },
+    ...KICKS.map((plays, kick) => ({ player: takerOf(team, kick), plays })),
+  ];
+}
+
 /** a player as said and shown: "10 · Lionel Messi", or "Number 9" with no name */
 export const playerLabel = (p: Player): string => (p.name ? `${p.n} · ${p.name}` : `Number ${p.n}`);

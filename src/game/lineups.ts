@@ -1,19 +1,38 @@
-/* The line-ups, before a match: each team's shirt and name, and who is on
- * the table (the goleiro, then the buttons as they line up, each with the
- * number painted on his rim), the way television shows them before the
- * kick-off. Side a on the left, side b on the right, each under a bar in its
- * colour on the table (gold, red). It stays a few seconds, a bar running
- * down the time, or until a tap; the coin toss comes after (partida.ts says
- * when). */
+/* The line-ups, before a match or a shootout: each team's shirt and name,
+ * and who plays, the way television shows them before the kick-off. Before
+ * a match, who is on the table (the goleiro, then the buttons as they line
+ * up); before a shootout, the goleiro and the five takers in the order they
+ * kick. Each with the number painted on his rim. Side a on the left, side b
+ * on the right, each under a bar in its colour on the table (gold, red). It
+ * stays a few seconds, a bar running down the time, or until a tap; the coin
+ * toss comes after (partida.ts and penaltis.ts say when). */
 
 import { el } from '../lib/dom';
+import { sfx } from '../lib/sfx';
 import type { Side } from '../content/match';
-import { onTheTable } from './squads';
+import type { Player } from './squads';
 import { kit, label, numberColour, type Team } from './teams';
 
+/* a match level after extra time goes on to Pênaltis between the same two
+   (partida.ts): their line-ups were shown at its kick-off, so the shootout
+   goes straight to its toss. Said once, and taken once */
+let handedOn = false;
+/** a match hands on to its penalties */
+export const handOn = (): void => { handedOn = true; };
+/** is this shootout a match's penalties? (and no longer, once asked) */
+export function fromAMatch(): boolean {
+  const was = handedOn;
+  handedOn = false;
+  return was;
+}
+
+/** a player on the card, and what is said in place of a name he has not
+    been given (where he plays, or which kick is his) */
+export interface Listed { player: Player; plays: string }
+
 /** one side's column: its shirt and name, and its players */
-function column(side: Side, team: Team, size: number): HTMLElement {
-  const rows = onTheTable(team, size).map(({ player, plays }, i) =>
+function column(side: Side, team: Team, listed: Listed[]): HTMLElement {
+  const rows = listed.map(({ player, plays }, i) =>
     el('li', { class: `lu-row${i === 0 ? ' keeper' : ''}`, vars: { '--i': String(i) } },
       el('span', { class: 'lu-n', 'aria-hidden': 'true', text: String(player.n) }),
       /* a made-up side's players have numbers only: where he plays, then */
@@ -32,14 +51,37 @@ function column(side: Side, team: Team, size: number): HTMLElement {
 }
 
 /**
- * The card: the match's name over "Line-ups", the two sides, and a button to
- * go on to the coin toss. `ms` is how long it stays, for the bar that runs
- * it down.
+ * The card: the match's name over "Line-ups", the two sides with the players
+ * `who` lists for each (and a word on them, `note`, if it needs one), and a
+ * button to go on to the coin toss. `ms` is how long it stays, for the bar
+ * that runs it down.
  */
-export function lineupCard(teams: Record<Side, Team>, size: number, title: string, ms: number): HTMLElement {
+export function lineupCard(teams: Record<Side, Team>, who: (t: Team) => Listed[], title: string, ms: number, note = ''): HTMLElement {
   return el('div', { class: 'lineups', role: 'dialog', 'aria-label': `Line-ups: ${teams.a.name} v ${teams.b.name}`, vars: { '--ms': `${ms}ms` } },
     el('p', { class: 'lu-title' }, el('small', { text: title }), 'Line-ups'),
-    el('div', { class: 'lu-teams' }, column('a', teams.a, size), column('b', teams.b, size)),
+    el('div', { class: 'lu-teams' }, column('a', teams.a, who(teams.a)), column('b', teams.b, who(teams.b))),
+    note ? el('p', { class: 'lu-note', text: note }) : null,
     el('button', { class: 'btn small lu-go', type: 'button', text: '🪙 Coin toss' }),
     el('i', { class: 'lu-bar', 'aria-hidden': 'true' }));
+}
+
+/**
+ * The card on a screen's overlay, for its line-ups state: shown on the way
+ * in, going on (`next`) after `ms` or at a tap anywhere on it (its button
+ * too). Gives back what to do on the way out: the time and the tap stopped,
+ * the overlay cleared.
+ */
+export function showLineups(overlay: HTMLElement, card: HTMLElement, ms: number, later: (fn: () => void, ms: number) => () => void, next: () => void): () => void {
+  overlay.replaceChildren(card);
+  overlay.classList.add('tap');
+  overlay.removeAttribute('hidden');
+  const tap = (): void => { sfx.tap(); next(); };
+  overlay.addEventListener('click', tap);
+  const stop = later(next, ms);
+  return () => {
+    stop();
+    overlay.removeEventListener('click', tap);
+    overlay.classList.remove('tap');
+    overlay.setAttribute('hidden', '');
+  };
 }

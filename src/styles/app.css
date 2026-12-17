@@ -420,12 +420,25 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 .lu-row.keeper .lu-n { border-radius: 7px; }
 .lu-name { min-width: 0; overflow-wrap: anywhere; }
 .lu-name.none { color: var(--on-deep-soft); }
+.lu-note { margin: 0; text-align: center; font: 700 14px / 1.3 var(--reading); color: var(--on-deep-soft); }
 .lu-go { margin-top: 2px; }
 /* the time it stays, running down */
 .lu-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--mustard); transform-origin: left; animation: lu-bar var(--ms) linear forwards; }
 @keyframes lu-in { from { opacity: 0; transform: translateX(-14px); } }
 @keyframes lu-in-b { from { opacity: 0; transform: translateX(14px); } }
 @keyframes lu-bar { to { transform: scaleX(0); } }
+/* a phone: the card closer packed, so a shootout's (its header taller, and a word on the order) fits too */
+@media (max-width: 480px) {
+  .lineups { gap: 8px; padding: 12px 10px 16px; }
+  .lu-title { font-size: 24px; }
+  .lu-team { gap: 6px; padding-top: 8px; }
+  .lu-team .pk-kit { width: 34px; height: 34px; }
+  .lu-team h2 { font-size: 17px; }
+  .lu-team ol { gap: 4px; }
+  .lu-row { gap: 6px; min-height: 26px; font-size: 14px; }
+  .lu-n { width: 26px; height: 26px; font-size: 12px; }
+  .lu-note { font-size: 13px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .lu-row { animation: none; }
   .lu-bar { display: none; }
