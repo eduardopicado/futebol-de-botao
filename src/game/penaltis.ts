@@ -1,7 +1,11 @@
 /* Pênaltis — a penalty shootout: two players on one iPad, or one against
  * the computer.
  *
- * A coin toss picks who kicks first. Then five kicks each, in turn: the
+ * The line-ups first, as television shows them (lineups.ts): each side's
+ * goleiro and its five takers in the order they kick; not for a match's
+ * penalties (a Copa tie's, or any match level after extra time), whose
+ * line-ups came before its kick-off. Then a coin toss picks who kicks
+ * first. Then five kicks each, in turn: the
  * ball on the spot in front of the other side's goal, the defender slides
  * their goleiro along the line and taps Pronto, and the taker has one flick.
  * Decided as soon as one side cannot be caught; level after five each, a
@@ -44,7 +48,8 @@ import { callTeam, narrate, narrationChoice } from './narration';
 import { celebrate } from './moment';
 import { PACE } from './pace';
 import { cupShout, noPenaltiesWaiting, recordResult, tieNow, waitingForPenalties } from './cup';
-import { takerOf } from './squads';
+import { fromAMatch, lineupCard, showLineups } from './lineups';
+import { takerOf, theTakers } from './squads';
 import { kit, label, ourTeam, rivalFor, type Team } from './teams';
 
 /** two players on one iPad */
@@ -57,6 +62,8 @@ export const mountCup = (root: HTMLElement): (() => void) => shootout(root, true
 
 function shootout(root: HTMLElement, computer: boolean, forCup = false): () => void {
   const life = lifetime();
+  /* a match's penalties (it handed on to them), asked at once so it is never left over for the next */
+  const afterAMatch = fromAMatch();
   /* in the Copa, the tie waiting for its penalties; with none, back to the Copa's page */
   const tie = forCup ? tieNow() : null;
   const level0 = forCup ? waitingForPenalties() : null;
@@ -105,16 +112,23 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
   let sliding = { x: 0, out: 0 };
 
   /* Where the screen is in a kick (src/lib/machine.ts):
-   *   toss ─▶ ready ⇄ thinking ─▶ playing ─▶ ready | thinking | over ─▶ toss
+   *   new ─▶ line-ups ─▶ toss ─▶ ready ⇄ thinking ─▶ playing ─▶ ready | thinking | over ─▶ toss
+   * new: nothing shown yet; a match's penalties go straight to the toss,
+   * a shootout set up on the device (a test's) straight to a kick.
+   * lineups: the goleiros and takers shown, a few seconds or until a tap.
    * ready: a player places their goleiro, or takes the kick (the shot clock
    * runs while it does); thinking: the computer does, asked once on the way
    * in; playing: the kick and what it led to. Only ready lets a finger or a
    * button do anything. */
-  type Turn = { kind: 'toss' } | { kind: 'ready' } | { kind: 'thinking' } | { kind: 'playing' } | { kind: 'over' };
+  type Turn = { kind: 'new' } | { kind: 'lineups' } | { kind: 'toss' } | { kind: 'ready' } | { kind: 'thinking' } | { kind: 'playing' } | { kind: 'over' };
   let news = '';
   let asked: (() => void) | null = null;
-  const turn = machine<Turn>({ kind: 'toss' }, {
+  /* the line-ups put away: their time and their tap stopped, the overlay cleared */
+  let lineupsAway: (() => void) | null = null;
+  const turn = machine<Turn>({ kind: 'new' }, {
     moves: {
+      new: ['lineups', 'toss', 'ready', 'thinking'],
+      lineups: ['toss'],
       toss: ['ready', 'thinking'],
       ready: ['ready', 'thinking', 'playing'],
       thinking: ['thinking', 'ready', 'playing'],
@@ -122,6 +136,12 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
       over: ['toss'],
     },
     enter: {
+      lineups: () => {
+        const card = lineupCard(teams, theTakers, 'Pênaltis', PACE.lineups, 'The goleiro, then the takers in order');
+        lineupsAway = showLineups(overlay, card, PACE.lineups, life.later, () => { void toss(); });
+        node.dataset.phase = 'lineups';
+        tell('Line-ups…', 'a');
+      },
       ready: () => { render(news); if (m.phase === 'penalty' && m.turn !== cpu) startClock(); },
       /* the computer's goleiro, or its kick, a moment from now */
       thinking: () => {
@@ -130,7 +150,11 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
         asked = life.later(() => { void (placing ? cpuPlace() : cpuKick()); }, placing ? PACE.cpuPlace : PACE.cpuMove);
       },
     },
-    exit: { ready: () => endClock(), thinking: () => { asked?.(); asked = null; } },
+    exit: {
+      lineups: () => { lineupsAway?.(); lineupsAway = null; },
+      ready: () => endClock(),
+      thinking: () => { asked?.(); asked = null; },
+    },
     changed: (now) => { node.dataset.state = now.kind; },
   });
   /** who acts now: the computer (its kick, or its goleiro to place), or a player */
@@ -497,7 +521,9 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     begin({ ...newShootout(setup.first === 'b' ? 'b' : 'a'), ...setup });
   } else {
     render();
-    void toss();
+    /* a match's penalties, the Copa's or any other's, straight to the toss: its line-ups came at its kick-off */
+    if (afterAMatch || tie) void toss();
+    else turn.go({ kind: 'lineups' });
   }
   return () => { document.body.classList.remove('night'); life.end(); };
 }

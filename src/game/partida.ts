@@ -42,12 +42,12 @@ import { GOLEIROS } from '../content/botao';
 import { type Benched, type Keepers, makeBoard, SHAPE } from './board';
 import { RULE_NAMES, buttonsPerSide, computerLevel, goalsToWin, matchHalf, matchRule, speak } from './choices';
 import { confetti } from './confetti';
-import { lineupCard } from './lineups';
+import { handOn, lineupCard, showLineups } from './lineups';
 import { CUP_CLOCK, cupShout, levelAfterExtraTime, noPenaltiesWaiting, recordResult, tieNow } from './cup';
 import { callTeam, narrate, narrationChoice, shoutCall } from './narration';
 import { celebrate } from './moment';
 import { PACE } from './pace';
-import { buttonsOf, type Player } from './squads';
+import { buttonsOf, onTheTable, type Player } from './squads';
 import { label, ourTeam, rivalFor, type Team } from './teams';
 
 
@@ -151,8 +151,8 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
    * Only ready lets a finger or a button do anything. */
   type Turn = { kind: 'new' } | { kind: 'lineups' } | { kind: 'toss' } | { kind: 'ready' } | { kind: 'thinking' } | { kind: 'playing' } | { kind: 'after' } | { kind: 'over' };
   let asked: (() => void) | null = null;
-  /* the line-ups going on to the toss by themselves, unless a tap is first */
-  let onToToss: (() => void) | null = null;
+  /* the line-ups put away: their time and their tap stopped, the overlay cleared */
+  let lineupsAway: (() => void) | null = null;
   const s = machine<Turn>({ kind: 'new' }, {
     moves: {
       new: ['lineups', 'ready', 'thinking'],
@@ -166,12 +166,10 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     },
     enter: {
       lineups: () => {
-        overlay.replaceChildren(lineupCard(teams, m.a.length, occasion.title, PACE.lineups));
-        overlay.classList.add('tap');
-        overlay.removeAttribute('hidden');
+        const card = lineupCard(teams, (t) => onTheTable(t, m.a.length), occasion.title, PACE.lineups);
+        lineupsAway = showLineups(overlay, card, PACE.lineups, life.later, () => { void toss(); });
         node.dataset.phase = 'lineups';
         tell('Line-ups…', 'a');
-        onToToss = life.later(() => { void toss(); }, PACE.lineups);
       },
       ready: () => render(),
       /* the computer's next move, a moment from now: its goleiro, or its turn */
@@ -184,12 +182,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
       },
     },
     exit: {
-      lineups: () => {
-        onToToss?.();
-        onToToss = null;
-        overlay.classList.remove('tap');
-        overlay.setAttribute('hidden', '');
-      },
+      lineups: () => { lineupsAway?.(); lineupsAway = null; },
       thinking: () => { asked?.(); asked = null; },
     },
     changed: (now) => { node.dataset.state = now.kind; },
@@ -523,7 +516,9 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     if (tie) levelAfterExtraTime(tie.cup, { us: m.score.a, them: m.score.b });
     await wait(PACE.halfTime);
     /* a tie's own shootout; any other match's is Pênaltis, with the same two teams */
-    if (life.alive()) go(tie ? 'copa-penaltis' : cpu ? 'penaltis-1' : 'penaltis-2');
+    if (!life.alive()) return true;
+    handOn();
+    go(tie ? 'copa-penaltis' : cpu ? 'penaltis-1' : 'penaltis-2');
     return true;
   }
 
@@ -598,12 +593,6 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
 
   const overlay = el('div', { class: 'bt-overlay', hidden: '' });
   stage.append(overlay);
-  /* the line-ups: a tap anywhere on them (their button too) goes on to the toss */
-  overlay.addEventListener('click', () => {
-    if (!s.is('lineups')) return;
-    sfx.tap();
-    void toss();
-  });
 
   async function toss(): Promise<void> {
     if (!s.is('toss')) s.go({ kind: 'toss' });

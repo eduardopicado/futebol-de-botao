@@ -175,6 +175,12 @@ test.describe('Copa', () => {
     await expect(page.locator('.bt-say')).toContainText('Still level after extra time: penalties!', { timeout: 10000 });
     await expect(page.getByRole('heading', { name: 'Pênaltis' })).toBeVisible({ timeout: 8000 });
     await expect(page).toHaveURL(/#\/penaltis-2$/);
+    /* the match's line-ups came at its kick-off: straight to the toss, and the next Pênaltis has its own again */
+    await expect(page.locator('.game')).toHaveAttribute('data-state', /^(toss|ready|thinking)$/);
+    await expect(page.locator('.lineups')).toHaveCount(0);
+    await page.goto('/#/home');
+    await page.goto('/#/penaltis-2');
+    await expect(page.locator('.lineups')).toBeVisible();
     noProblems(watch);
   });
 
@@ -187,6 +193,9 @@ test.describe('Copa', () => {
     await expect(page.locator('.bt-say')).toContainText('Still level after extra time: penalties!', { timeout: 10000 });
     await expect(page.getByRole('heading', { name: 'Quarter-final: pênaltis' })).toBeVisible({ timeout: 8000 });
     await expect(page).toHaveURL(/#\/copa-penaltis$/);
+    /* the tie's line-ups came at its kick-off: straight to the toss */
+    await expect(page.locator('.game')).toHaveAttribute('data-state', /^(toss|ready|thinking)$/);
+    await expect(page.locator('.lineups')).toHaveCount(0);
     noProblems(watch);
   });
 
