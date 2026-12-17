@@ -126,6 +126,44 @@ test.describe('Settings', () => {
     noProblems(watch);
   });
 
+  test("a club with no crest wears its initials on a plain shield, on its shirt, its buttons and its goleiro; a crest added goes on instead", async ({ page }) => {
+    const watch = watchPage(page);
+    await seed(page, { 'team-a': 'real-madrid', 'team-b': 'barcelona' });
+    await page.goto('/#/settings');
+    const crests = page.getByRole('group', { name: 'Team for a crest' });
+    /* a club's shirt: its initials; a country's: nothing on the chest, its flag is by its name */
+    await expect(crests.locator('.team[data-team="real-madrid"] .pk-plain')).toHaveAttribute('data-initials', 'RM');
+    await expect(crests.locator('.team[data-team="psg"] .pk-plain')).toHaveAttribute('data-initials', 'PSG');
+    await expect(crests.locator('.team[data-team="brazil"] .pk-plain')).toHaveCount(0);
+    /* on the table: every button of each club, and its goleiro */
+    await page.goto('/#/partida');
+    await pastLineups(page);
+    await expect(page.locator('.bt-btn.us')).toHaveCount(4);
+    const initials = (sel: string) => page.locator(sel).evaluateAll((gs) => gs.map((g) => g.getAttribute('data-initials')));
+    expect(await initials('.bt-table .bt-btn.us .bt-plain')).toEqual(['RM', 'RM', 'RM', 'RM']);
+    expect(await initials('.bt-table .bt-btn.them .bt-plain')).toEqual(['B', 'B', 'B', 'B']);
+    await expect(page.locator('.bt-keeper.home .bt-keeper-plain')).toHaveAttribute('data-initials', 'RM');
+    await expect(page.locator('.bt-keeper.away .bt-keeper-plain')).toHaveAttribute('data-initials', 'B');
+    /* the letters drawn once each, out of sight, and shown on every shield */
+    await expect(page.locator('#crest-letters')).toHaveCount(1);
+    await expect(page.locator('#crest-letters-RM')).toHaveText('RM');
+    await expect(page.locator('.bt-table .bt-btn.us use[href="#crest-letters-RM"]')).toHaveCount(4);
+    /* a crest added for Real Madrid: worn instead, and Barcelona keep theirs */
+    await page.goto('/#/settings');
+    await crests.getByRole('button', { name: 'Real Madrid' }).click();
+    await page.locator('.settings .crest-btn input[type="file"]').setInputFiles(PICTURE);
+    await expect(page.locator('.settings .crest-said')).toHaveText('Crest saved for Real Madrid, on this device.');
+    await expect(crests.locator('.team[data-team="real-madrid"] .pk-crest')).toHaveCount(1);
+    await expect(crests.locator('.team[data-team="real-madrid"] .pk-plain')).toHaveCount(0);
+    await page.goto('/#/partida');
+    await pastLineups(page);
+    await expect(page.locator('.bt-table .bt-btn.us .bt-crest')).toHaveCount(4);
+    await expect(page.locator('.bt-table .bt-btn.us .bt-plain')).toHaveCount(0);
+    await expect(page.locator('.bt-keeper.home .bt-keeper-crest')).toHaveCount(1);
+    await expect(page.locator('.bt-table .bt-btn.them .bt-plain')).toHaveCount(4);
+    noProblems(watch);
+  });
+
   test("a team's players: a number and a name changed, kept, and back to the real squad", async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/#/settings');
