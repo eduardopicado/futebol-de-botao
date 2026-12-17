@@ -5,7 +5,7 @@
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { expectTapTargets, heard, inOrder, noProblems, plays, recordPlays, recordSpeech, said, seed, watchPage } from './helpers';
+import { expectTapTargets, heard, inOrder, noProblems, pastLineups, plays, recordPlays, recordSpeech, said, seed, watchPage } from './helpers';
 import { GOLEIROS, L, MARKS, PULL, VIEW, W, oneTouch, type Point } from '../../src/content/botao';
 import type { Shootout, Side } from '../../src/content/match';
 import { PT_CHAMPIONS, PT_GOAL_CRIES, enGoal, ptGoals } from '../../src/content/commentary';
@@ -62,6 +62,47 @@ const partWay = (first: Side, scored: boolean[]): Partial<Shootout> => ({
 });
 
 test.describe('Pênaltis', () => {
+  test('the line-ups first: each goleiro, then the five takers in the order they kick; a tap on its button goes on to the toss', async ({ page }) => {
+    const watch = watchPage(page);
+    /* the clock held from the start, so the card stays while it is read, and moved on by hand */
+    await page.clock.install({ time: new Date('2026-12-17T12:00:00') });
+    await page.clock.pauseAt(new Date('2026-12-17T12:01:00'));
+    await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina' });
+    await page.goto('/#/penaltis-2');
+    const card = page.getByRole('dialog', { name: 'Line-ups: Brazil v Argentina' });
+    await expect(card).toBeVisible();
+    await expect(game(page)).toHaveAttribute('data-state', 'lineups');
+    await expect(card.locator('.lu-title')).toHaveText('PênaltisLine-ups');
+    await expect(card.locator('.lu-note')).toHaveText('The goleiro, then the takers in order');
+    await expect(card.locator('.lu-team.a .lu-name')).toHaveText(['Bento', 'Vinícius Júnior', 'João Gomes', 'Bruno Guimarães', 'Gabriel Magalhães', 'Wesley']);
+    await expect(card.locator('.lu-team.b .lu-name')).toHaveText(['Emiliano Martínez', 'Julián Álvarez', 'Enzo Fernández', 'Alexis Mac Allister', 'Nicolás Tagliafico', 'Lisandro Martínez']);
+    await expect(card.locator('.lu-team.a .lu-n')).toHaveText(['1', '7', '18', '8', '3', '2']);
+    const size = page.viewportSize()!;
+    const box = (await card.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    await expectTapTargets(page, '.lineups button');
+    await card.locator('.lu-row').evaluateAll((rows) => Promise.all(rows.flatMap((r) => r.getAnimations().map((a) => a.finished))));
+    /* axe given the held clock a little at a time, in legacy mode (no page of its own) */
+    const scan = new AxeBuilder({ page }).setLegacyMode().include('.lineups').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    let scanned = false;
+    scan.then(() => { scanned = true; }, () => { scanned = true; });
+    let held = 0;
+    for (; !scanned && held < 4000; held += 5) await page.clock.runFor(5);
+    expect(held, 'axe done before the card would go on by itself').toBeLessThan(4000);
+    const results = await scan;
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    /* a finger on Coin toss */
+    const go = (await card.locator('.lu-go').boundingBox())!;
+    await page.mouse.click(go.x + go.width / 2, go.y + go.height / 2);
+    await expect(game(page)).toHaveAttribute('data-phase', 'toss');
+    await expect(card).toHaveCount(0);
+    await page.clock.resume();
+    await expect(game(page)).toHaveAttribute('data-phase', 'placing', { timeout: 6000 });
+    noProblems(watch);
+  });
+
   test('from the start screen: two players, a toss, the goleiro placed and Pronto, and a goal counted', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/');
@@ -69,6 +110,7 @@ test.describe('Pênaltis', () => {
     await expect(page.getByRole('heading', { name: 'Pênaltis' })).toBeVisible();
     await page.getByRole('link', { name: '👥 2 players' }).click();
     await page.getByRole('button', { name: '▶ Start' }).click();
+    await pastLineups(page);
     await expect(page.locator('.toss')).toContainText('First kick:');
     await expect(game(page)).toHaveAttribute('data-phase', 'placing', { timeout: 6000 });
     await expect(page.locator('.pen-mark')).toHaveCount(10);
