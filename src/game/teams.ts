@@ -250,12 +250,39 @@ const SHIELD_H = 2.35;
 /** the letters' size on it, by how many there are */
 const LETTERS = [0, 1.4, 1.02, 0.76];
 
+/* The letters are drawn once, in a sprite at the foot of the page, and each
+   shield shows them with <use>, in its own colour. They look the same, but
+   they are part of the picture and not text inside a button: a team's tile
+   is named by its name, and its shirt is a picture (aria-hidden), its crest
+   part of it, as a crest added from a photo is. Written there as text, the
+   letters would read as part of the tile's label ("RM Real Madrid") */
+const SPRITE = 'crest-letters';
+function lettersOf(text: string): string {
+  const id = `${SPRITE}-${text}`;
+  if (!document.getElementById(id)) {
+    let defs = document.querySelector<SVGDefsElement>(`#${SPRITE} defs`);
+    if (!defs) {
+      defs = svg('defs', {});
+      const sprite = svg('svg', { id: SPRITE, class: 'crest-sprite', 'aria-hidden': 'true', width: 0, height: 0, focusable: 'false' });
+      sprite.append(defs);
+      document.body.append(sprite);
+    }
+    const letters = svg('text', {
+      id, y: -0.17, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': LETTERS[text.length] ?? LETTERS[3],
+      'font-family': "'Baloo 2', 'Trebuchet MS', system-ui, sans-serif", 'font-weight': 800,
+    });
+    letters.textContent = text;
+    defs.append(letters);
+  }
+  return `#${id}`;
+}
+
 /** a club's plain crest, `h` high round a point: the shield in its second
-    colour with a dark edge, and its initials across it */
+    colour with a dark edge, and its initials across it (data-initials) */
 export function shield(plain: Plain, cx: number, cy: number, h: number, cls: string): SVGGElement {
-  const g = svg('g', { class: cls, transform: `translate(${cx.toFixed(2)} ${cy.toFixed(2)}) scale(${(h / SHIELD_H).toFixed(3)})` });
-  const letters = svg('text', { y: -0.17, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': LETTERS[plain.text.length] ?? LETTERS[3], fill: plain.ink, class: 'crest-letters' });
-  letters.textContent = plain.text;
-  g.append(svg('path', { d: SHIELD, fill: plain.fill, stroke: INK, 'stroke-width': 0.09, 'stroke-linejoin': 'round' }), letters);
+  const g = svg('g', { class: cls, 'data-initials': plain.text, transform: `translate(${cx.toFixed(2)} ${cy.toFixed(2)}) scale(${(h / SHIELD_H).toFixed(3)})` });
+  g.append(
+    svg('path', { d: SHIELD, fill: plain.fill, stroke: INK, 'stroke-width': 0.09, 'stroke-linejoin': 'round' }),
+    svg('use', { href: lettersOf(plain.text), fill: plain.ink }));
   return g;
 }

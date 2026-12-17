@@ -132,17 +132,22 @@ test.describe('Settings', () => {
     await page.goto('/#/settings');
     const crests = page.getByRole('group', { name: 'Team for a crest' });
     /* a club's shirt: its initials; a country's: nothing on the chest, its flag is by its name */
-    await expect(crests.locator('.team[data-team="real-madrid"] .pk-plain')).toHaveText('RM');
-    await expect(crests.locator('.team[data-team="psg"] .pk-plain')).toHaveText('PSG');
+    await expect(crests.locator('.team[data-team="real-madrid"] .pk-plain')).toHaveAttribute('data-initials', 'RM');
+    await expect(crests.locator('.team[data-team="psg"] .pk-plain')).toHaveAttribute('data-initials', 'PSG');
     await expect(crests.locator('.team[data-team="brazil"] .pk-plain')).toHaveCount(0);
     /* on the table: every button of each club, and its goleiro */
     await page.goto('/#/partida');
     await pastLineups(page);
     await expect(page.locator('.bt-btn.us')).toHaveCount(4);
-    await expect(page.locator('.bt-table .bt-btn.us .bt-plain')).toHaveText(['RM', 'RM', 'RM', 'RM']);
-    await expect(page.locator('.bt-table .bt-btn.them .bt-plain')).toHaveText(['B', 'B', 'B', 'B']);
-    await expect(page.locator('.bt-keeper.home .bt-keeper-plain')).toHaveText('RM');
-    await expect(page.locator('.bt-keeper.away .bt-keeper-plain')).toHaveText('B');
+    const initials = (sel: string) => page.locator(sel).evaluateAll((gs) => gs.map((g) => g.getAttribute('data-initials')));
+    expect(await initials('.bt-table .bt-btn.us .bt-plain')).toEqual(['RM', 'RM', 'RM', 'RM']);
+    expect(await initials('.bt-table .bt-btn.them .bt-plain')).toEqual(['B', 'B', 'B', 'B']);
+    await expect(page.locator('.bt-keeper.home .bt-keeper-plain')).toHaveAttribute('data-initials', 'RM');
+    await expect(page.locator('.bt-keeper.away .bt-keeper-plain')).toHaveAttribute('data-initials', 'B');
+    /* the letters drawn once each, out of sight, and shown on every shield */
+    await expect(page.locator('#crest-letters')).toHaveCount(1);
+    await expect(page.locator('#crest-letters-RM')).toHaveText('RM');
+    await expect(page.locator('.bt-table .bt-btn.us use[href="#crest-letters-RM"]')).toHaveCount(4);
     /* a crest added for Real Madrid: worn instead, and Barcelona keep theirs */
     await page.goto('/#/settings');
     await crests.getByRole('button', { name: 'Real Madrid' }).click();
