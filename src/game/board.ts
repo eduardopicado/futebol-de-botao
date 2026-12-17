@@ -24,7 +24,7 @@ import { BALL, GOLEIROS, KEEPER_RX, L, MAX_SPEED, MOUTH, PULL, R, TRAY_AT, VIEW,
 import type { Scene, Side } from '../content/match';
 import { FAR, SHADOW, at, button, goalFrame, pitch, shading } from './table';
 import { playerLabel, type Player } from './squads';
-import type { Team } from './teams';
+import { plainCrest, shield, type Team } from './teams';
 import { BAND, ballPiece, camAt, cssOf, goalPieces, goleiroPiece, type Attack, type Mark, type Piece, type Shape } from './camera';
 import { crestOf } from '../lib/crests';
 import { cycleFocus, latch, padInUse, pressFocused, pressShown, towards, usePad, type Sample } from '../lib/pad';
@@ -133,18 +133,21 @@ function keeperBlock(bottom: boolean, size: Goleiro): { g: SVGGElement; block: S
     block,
     svg('rect', { ...shape, class: 'bt-keeper-shine' }));
   /* what it wears, seen from above: a band in its team's second colour at
-     each end, and in the middle the crest added for the team, or its flag */
+     each end, and in the middle the crest added for the team, its flag, or
+     a club's plain crest */
   const worn = svg('g', { class: 'bt-keeper-worn' });
   g.insertBefore(worn, g.lastChild);
   const [mid, deep] = [(lo + hi) / 2, hi - lo];
   const dress = (team: Team): void => {
     block.setAttribute('fill', team.colours[0]);
     const crest = crestOf(team.id);
+    const plain = plainCrest(team);
     const flag = svg('text', { class: 'bt-keeper-flag', y: mid, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': deep * 0.95 });
     flag.textContent = team.flag ?? '';
     worn.replaceChildren(
       ...[-size.w / 2 + 0.2, size.w / 2 - 0.2 - BAND].map((x) => svg('rect', { x, y: lo + 0.2, width: BAND, height: deep - 0.4, rx: 0.3, fill: team.colours[1], class: 'bt-keeper-band' })),
-      crest ? svg('image', { href: crest, x: -deep * 0.45, y: mid - deep * 0.45, width: deep * 0.9, height: deep * 0.9, preserveAspectRatio: 'xMidYMid slice', class: 'bt-keeper-crest' }) : flag);
+      crest ? svg('image', { href: crest, x: -deep * 0.45, y: mid - deep * 0.45, width: deep * 0.9, height: deep * 0.9, preserveAspectRatio: 'xMidYMid slice', class: 'bt-keeper-crest' })
+        : plain ? shield(plain, 0, mid, deep * 0.92, 'bt-keeper-plain') : flag);
   };
   return { g, block, dress };
 }
@@ -216,7 +219,7 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
     discs.replaceChildren(...buttons.b, ...buttons.a);
     top.dress(b);
     bottom.dress(a);
-    const mark = (t: Team): Mark => { const crest = crestOf(t.id); return { trim: t.colours[1], ...(crest ? { crest } : t.flag ? { flag: t.flag } : {}) }; };
+    const mark = (t: Team): Mark => { const crest = crestOf(t.id); const plain = plainCrest(t); return { trim: t.colours[1], ...(crest ? { crest } : t.flag ? { flag: t.flag } : plain ? { plain } : {}) }; };
     worn = { top: mark(b), bottom: mark(a) };
   };
 
@@ -249,6 +252,7 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
       t.textContent = sh.text;
       return t;
     }
+    if (sh.kind === 'shield') return shield(sh.plain, sh.at.x, sh.at.y, sh.size, sh.cls);
     if (sh.kind === 'image') return svg('image', { href: sh.href, x: (sh.at.x - sh.size / 2).toFixed(2), y: (sh.at.y - sh.size / 2).toFixed(2), width: sh.size.toFixed(2), height: sh.size.toFixed(2), preserveAspectRatio: 'xMidYMid slice', class: sh.cls });
     return svg('ellipse', { cx: sh.at.x.toFixed(2), cy: sh.at.y.toFixed(2), rx: sh.rx.toFixed(2), ry: sh.ry.toFixed(2), class: sh.cls });
   };

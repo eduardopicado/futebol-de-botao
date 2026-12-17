@@ -1,7 +1,7 @@
 /* The teams: an opponent picked at random never looks like your side on the table. */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TEAMS, YOU, clash, contrast, numberColour, real, rivalFor, teamById } from '../../src/game/teams';
+import { RIVALS, TEAMS, YOU, clash, contrast, initials, numberColour, plainCrest, real, rivalFor, teamById } from '../../src/game/teams';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
@@ -49,5 +49,36 @@ describe('the numbers painted on a rim', () => {
     expect(numberColour(teamById('brazil')!, 4.5)).toBe('#111111');
     expect(numberColour(teamById('spain')!, 4.5)).toBe('#1B2A5C');
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
+  });
+});
+
+describe('the plain crest', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('a club wears its initials on a shield: never a club\'s own crest, and readable on it', () => {
+    const clubs = TEAMS.filter((t) => t.kind === 'club');
+    expect(Object.fromEntries(clubs.map((t) => [t.id, initials(t)]))).toEqual({
+      palmeiras: 'P', flamengo: 'F', 'real-madrid': 'RM', barcelona: 'B', bayern: 'BM', psg: 'PSG',
+      'man-united': 'MU', 'man-city': 'MC', liverpool: 'L', chelsea: 'C', arsenal: 'A', juventus: 'J',
+    });
+    for (const club of clubs) {
+      const plain = plainCrest(club)!;
+      /* the shield in the club's second colour, the letters standing out on it */
+      expect(plain.fill).toBe(club.colours[1]);
+      expect(contrast(plain.ink, plain.fill), club.id).toBeGreaterThanOrEqual(4);
+    }
+    /* in the club's own colour where it stands out: Palmeiras green on white, Real Madrid white on navy */
+    expect(plainCrest(teamById('palmeiras')!)!.ink).toBe('#006437');
+    expect(plainCrest(teamById('real-madrid')!)!.ink).toBe('#FFFFFF');
+  });
+
+  it('a team with a flag wears that, and a crest added goes on instead', async () => {
+    for (const t of [YOU, RIVALS, ...TEAMS.filter((u) => u.kind === 'country')]) expect(plainCrest(t), t.id).toBeNull();
+    vi.resetModules();
+    const items = new Map([['fdb:crests', JSON.stringify({ 'real-madrid': PNG })]]);
+    vi.stubGlobal('window', { localStorage: { getItem: (k: string) => items.get(k) ?? null, setItem: () => undefined } });
+    const fresh = await import('../../src/game/teams');
+    expect(fresh.plainCrest(fresh.teamById('real-madrid')!)).toBeNull();
+    expect(fresh.plainCrest(fresh.teamById('barcelona')!)?.text).toBe('B');
   });
 });

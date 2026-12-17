@@ -1,12 +1,13 @@
 /* The teams, and the shirts they play in.
  *
  * The real thing: World Cup winners and the big clubs. Countries
- * come with their flag. Clubs come as their kit colours and nothing more — a
- * club crest is someone's trademark and the app never comes with one, but a
+ * come with their flag. Clubs come as their kit colours and their initials —
+ * a club crest is someone's trademark and the app never comes with one, but a
  * green shirt is Palmeiras to anyone who follows them, and that is all a
- * player needs to know who they are playing. You can add a crest from your
- * own device's pictures, kept on that device (src/lib/crests.ts), and every
- * shirt and button of that team wears it.
+ * player needs to know who they are playing. Until a crest is added a club
+ * wears a plain one, the app's own: its initials on a shield (plainCrest).
+ * You can add a crest from your own device's pictures, kept on that device
+ * (src/lib/crests.ts), and every shirt and button of that team wears it.
  *
  * Two sides are made up rather than real: You, and the Rivals, for a
  * favourite opponent you give a crest to — a friend's team, or the club
@@ -139,6 +140,21 @@ export function numberColour(team: Team, least = 2.5): string {
   return contrast(best, rim) >= least ? best : '#000000';
 }
 
+/** a club's initials: the first letter of each word of its name, three at
+    most (Real Madrid RM, Paris Saint-Germain PSG, Palmeiras P) */
+export const initials = (team: Team): string =>
+  team.name.split(/[\s-]+/).filter(Boolean).map((word) => word[0]).join('').toUpperCase().slice(0, 3);
+
+/** the plain crest a club wears until one is added for it: its initials on
+    a shield in its second colour, the letters in a colour that stands out
+    there. The app's own, the same shape for every club and like none of
+    theirs. A team with a flag (a country, You, the Rivals) wears that */
+export interface Plain { text: string; fill: string; ink: string }
+export function plainCrest(team: Team): Plain | null {
+  if (team.flag || crestOf(team.id)) return null;
+  return { text: initials(team), fill: team.colours[1], ink: numberColour(team, 4) };
+}
+
 /** is there something on a team's buttons besides the colour of the face:
     a crest added for it, or its flag (YOU's is a star) */
 const marked = (t: Team): boolean => !!t.flag || !!crestOf(t.id);
@@ -146,7 +162,8 @@ const marked = (t: Team): boolean => !!t.flag || !!crestOf(t.id);
 /** do two teams' buttons look too alike to tell apart: faces (the first
     colour) close, and nothing on either face to tell them by. Brazil and
     Australia are both yellow, but their flags are nothing alike; two red
-    clubs are only told apart once one has a crest */
+    clubs are only told apart once one has a crest (their plain crests, a
+    white shield on red for Liverpool and for Man United, do not count) */
 export const clash = (t: Team, u: Team): boolean =>
   gap(t.colours[0], u.colours[0]) < 160 && !marked(t) && !marked(u);
 
@@ -206,10 +223,14 @@ export function kit(team: Team, size: number): SVGSVGElement {
 const INK = '#0B302F';
 
 /** the crest added for the team, cut to a circle on a thin white
-    ring, as a badge is sewn on; nothing when there is none */
+    ring, as a badge is sewn on; or a club's plain crest; nothing for a
+    country (its flag is in its name) */
 function badge(team: Team, cx: number, cy: number, r: number): SVGElement[] {
   const crest = crestOf(team.id);
-  if (!crest) return [];
+  if (!crest) {
+    const plain = plainCrest(team);
+    return plain ? [shield(plain, cx, cy + 1, 2.2 * r, 'pk-plain')] : [];
+  }
   const id = `pk-crest-${(clips += 1)}`;
   const clip = svg('clipPath', { id });
   clip.append(svg('circle', { cx, cy, r }));
@@ -221,4 +242,20 @@ function badge(team: Team, cx: number, cy: number, r: number): SVGElement[] {
       preserveAspectRatio: 'xMidYMid slice', 'clip-path': `url(#${id})`, class: 'pk-crest',
     }),
   ];
+}
+
+/* the plain crest's shield, 2 wide, round its middle: its top at -1.175 and its point at 1.175 */
+const SHIELD = 'M-1 -1.175 H1 V-0.025 C1 0.595 0.55 0.925 0 1.175 C-0.55 0.925 -1 0.595 -1 -0.025 Z';
+const SHIELD_H = 2.35;
+/** the letters' size on it, by how many there are */
+const LETTERS = [0, 1.4, 1.02, 0.76];
+
+/** a club's plain crest, `h` high round a point: the shield in its second
+    colour with a dark edge, and its initials across it */
+export function shield(plain: Plain, cx: number, cy: number, h: number, cls: string): SVGGElement {
+  const g = svg('g', { class: cls, transform: `translate(${cx.toFixed(2)} ${cy.toFixed(2)}) scale(${(h / SHIELD_H).toFixed(3)})` });
+  const letters = svg('text', { y: -0.17, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': LETTERS[plain.text.length] ?? LETTERS[3], fill: plain.ink, class: 'crest-letters' });
+  letters.textContent = plain.text;
+  g.append(svg('path', { d: SHIELD, fill: plain.fill, stroke: INK, 'stroke-width': 0.09, 'stroke-linejoin': 'round' }), letters);
+  return g;
 }

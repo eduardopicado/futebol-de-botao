@@ -68,7 +68,7 @@ describe('the TV camera', () => {
     expect(topLeft.y).toBeLessThan(bottomLeft.y);
   });
 
-  it('a goleiro wears its team on the face towards the camera: a band at each end, and its crest, or else its flag', () => {
+  it('a goleiro wears its team on the face towards the camera: a band at each end, and its crest, or else its flag or a club\'s plain crest', () => {
     const cam = camAt(1, 'top');
     const g = GOLEIROS['3'];
     const plain = goleiroPiece(cam, 'top', g, 32, 0, '#123456').shapes;
@@ -87,6 +87,13 @@ describe('the TV camera', () => {
     /* a crest added for the team goes on instead of the flag */
     const crested = goleiroPiece(cam, 'top', g, 32, 0, '#123456', { trim: '#abcdef', flag: '🇧🇷', crest: 'data:image/png;base64,AAAA' }).shapes;
     expect(crested.at(-1)!.kind).toBe('image');
+    /* a club with neither wears its plain crest, its initials on a shield, the same size as a flag about */
+    const club = { text: 'RM', fill: '#1B3A6B', ink: '#FFFFFF' };
+    const shielded = goleiroPiece(cam, 'top', g, 32, 0, '#123456', { trim: '#1B3A6B', plain: club }).shapes.at(-1)!;
+    if (shielded.kind !== 'shield') throw new Error('not a plain crest');
+    expect(shielded.plain).toEqual(club);
+    expect(shielded.at).toEqual(flag.at);
+    expect(shielded.size).toBeLessThan(Math.max(...ys) - Math.min(...ys));
   });
 
   it('the ball in the air is drawn above its shadow, which stays on the felt', () => {

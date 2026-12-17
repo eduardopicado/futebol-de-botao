@@ -63,7 +63,10 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   its team's colours. Motion stops under Reduce Motion.
 - The app never ships a club's crest (a trademark). Clubs come as kit colours,
   countries with their flag; a player can add a crest from the device's own
-  photos (`src/lib/crests.ts`).
+  photos (`src/lib/crests.ts`). Until then a club wears a plain crest, the
+  app's own: its initials (RM, PSG) on a shield, the same plain shape for
+  every club (`plainCrest` in `teams.ts`), on its shirt, its buttons and its
+  goleiro.
 - Andika for anything a player reads (its single-storey a and g read well at
   any age); Baloo 2 for the big titles.
 - Speech: every call wrapped in try/catch; unlocked on the first tap for iOS.
@@ -202,7 +205,9 @@ src/game/settings.ts      the settings: goals to win or halves on the clock, the
                           computer level, commentator, sound effects, reading
                           aloud, crests and players
 src/game/teams.ts         the teams, their flags and kits; rivalFor picks the opponent;
-                          numberColour, a kit colour that stands out on the rim
+                          numberColour, a kit colour that stands out on the rim;
+                          plainCrest, a club's initials on a shield until a crest
+                          is added for it
 src/game/squads.ts        the players: each real team's twelve (six of its men's squad,
                           November 2026, then famous and classic ones), the six
                           picked to play, numbers and names, changed by anyone

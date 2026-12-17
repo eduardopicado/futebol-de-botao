@@ -126,6 +126,39 @@ test.describe('Settings', () => {
     noProblems(watch);
   });
 
+  test("a club with no crest wears its initials on a plain shield, on its shirt, its buttons and its goleiro; a crest added goes on instead", async ({ page }) => {
+    const watch = watchPage(page);
+    await seed(page, { 'team-a': 'real-madrid', 'team-b': 'barcelona' });
+    await page.goto('/#/settings');
+    const crests = page.getByRole('group', { name: 'Team for a crest' });
+    /* a club's shirt: its initials; a country's: nothing on the chest, its flag is by its name */
+    await expect(crests.locator('.team[data-team="real-madrid"] .pk-plain')).toHaveText('RM');
+    await expect(crests.locator('.team[data-team="psg"] .pk-plain')).toHaveText('PSG');
+    await expect(crests.locator('.team[data-team="brazil"] .pk-plain')).toHaveCount(0);
+    /* on the table: every button of each club, and its goleiro */
+    await page.goto('/#/partida');
+    await pastLineups(page);
+    await expect(page.locator('.bt-btn.us')).toHaveCount(4);
+    await expect(page.locator('.bt-table .bt-btn.us .bt-plain')).toHaveText(['RM', 'RM', 'RM', 'RM']);
+    await expect(page.locator('.bt-table .bt-btn.them .bt-plain')).toHaveText(['B', 'B', 'B', 'B']);
+    await expect(page.locator('.bt-keeper.home .bt-keeper-plain')).toHaveText('RM');
+    await expect(page.locator('.bt-keeper.away .bt-keeper-plain')).toHaveText('B');
+    /* a crest added for Real Madrid: worn instead, and Barcelona keep theirs */
+    await page.goto('/#/settings');
+    await crests.getByRole('button', { name: 'Real Madrid' }).click();
+    await page.locator('.settings .crest-btn input[type="file"]').setInputFiles(PICTURE);
+    await expect(page.locator('.settings .crest-said')).toHaveText('Crest saved for Real Madrid, on this device.');
+    await expect(crests.locator('.team[data-team="real-madrid"] .pk-crest')).toHaveCount(1);
+    await expect(crests.locator('.team[data-team="real-madrid"] .pk-plain')).toHaveCount(0);
+    await page.goto('/#/partida');
+    await pastLineups(page);
+    await expect(page.locator('.bt-table .bt-btn.us .bt-crest')).toHaveCount(4);
+    await expect(page.locator('.bt-table .bt-btn.us .bt-plain')).toHaveCount(0);
+    await expect(page.locator('.bt-keeper.home .bt-keeper-crest')).toHaveCount(1);
+    await expect(page.locator('.bt-table .bt-btn.them .bt-plain')).toHaveCount(4);
+    noProblems(watch);
+  });
+
   test("a team's players: a number and a name changed, kept, and back to the real squad", async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/#/settings');
