@@ -46,6 +46,39 @@ describe('a machine', () => {
     expect(log).toEqual(['green entered', 'red → green', 'green → amber']);
     expect(m.now.kind).toBe('amber');
   });
+
+  it('updates a state in place: its data changes, nothing exits or enters, changed runs', () => {
+    const log: string[] = [];
+    const m = lights(log);
+    m.go({ kind: 'green', by: 'button' });
+    expect(m.update({ kind: 'green', by: 'timer' })).toBe(true);
+    expect(m.now).toEqual({ kind: 'green', by: 'timer' });
+    expect(log).toEqual(['in green by button, from red', 'now green', 'now green']);
+    /* and leaving forgets it: the next green starts from what it is given */
+    m.go({ kind: 'amber' });
+    m.go({ kind: 'red' });
+    m.go({ kind: 'green', by: 'button' });
+    expect(m.now).toEqual({ kind: 'green', by: 'button' });
+  });
+
+  it('refuses an update to a state it is not in', () => {
+    const m = lights();
+    expect(m.update({ kind: 'green', by: 'button' })).toBe(false);
+    expect(m.now.kind).toBe('red');
+    expect(m.refused).toEqual(['red ⟳ green']);
+  });
+
+  it('an update on the way in is what changed sees', () => {
+    const seen: string[] = [];
+    const m = machine<Light>({ kind: 'red' }, {
+      moves: { red: ['green'], green: ['amber'], amber: ['red'] },
+      enter: { green: () => { m.update({ kind: 'green', by: 'its own way in' }); } },
+      changed: (now) => { if (now.kind === 'green') seen.push(now.by); },
+    });
+    m.go({ kind: 'green', by: 'button' });
+    expect(m.now).toEqual({ kind: 'green', by: 'its own way in' });
+    expect(seen.at(-1)).toBe('its own way in');
+  });
 });
 
 describe('the "new version" button', () => {

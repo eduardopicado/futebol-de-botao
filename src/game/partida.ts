@@ -120,11 +120,11 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
 
   /* the call players forget most: loud on the note, its 📣 shaking (app.css) */
   const callBtn = el('button', { class: 'btn small call', type: 'button' }, el('span', { class: 'horn', text: '📣' }), ' Pro gol!');
-  /* a chip for the shot (Cobertura): armed here, its lift held for on the table (board.ts) */
-  let chipArmed = false;
+  /* a chip for the shot (Cobertura): armed here, its lift held for on the
+     table (board.ts). Armed is ready's own (chipOn), forgotten as it is left */
   const chipBtn = el('button', { class: 'btn small chip', type: 'button', 'aria-pressed': 'false', 'aria-label': '🌈 Cobertura' }, el('span', { text: '🌈' }), el('span', { class: 'chip-label', text: ' Cobertura' }));
   /** the note's words for a shot: as ever, or how to lift it once Cobertura is armed */
-  const shotWords = (what: string): string => (chipArmed ? 'Cobertura! Pull back, hold still while the ring fills to lift it, and let go.' : what);
+  const shotWords = (what: string): string => (chipOn() ? 'Cobertura! Pull back, hold still while the ring fills to lift it, and let go.' : what);
   const prontoBtn = el('button', { class: 'btn small pronto', type: 'button', text: '✋ Pronto' });
 
   /** a new match: to the goals the settings chose, or against the clock (theirs, or a Copa tie's) */
@@ -145,11 +145,13 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
    *   new ─▶ line-ups ─▶ toss ─▶ ready ⇄ thinking ─▶ playing ─▶ after ─▶ ready | thinking | over ─▶ toss
    * new: nothing shown yet; a match set up on the device (a test's) goes straight to ready or thinking.
    * lineups: the teams shown, a few seconds or until a tap, and on to the toss.
-   * ready: a player may act (flick, Pro gol!, slide the goleiro, Pronto).
+   * ready: a player may act (flick, Pro gol!, slide the goleiro, Pronto);
+   *   its chip is Cobertura, armed for this shot only: any way out of ready
+   *   forgets it, and the next ready starts with it off.
    * thinking: the computer acts, asked once on the way in.
    * playing: a flick played out; after: what it led to, said and waited on.
    * Only ready lets a finger or a button do anything. */
-  type Turn = { kind: 'new' } | { kind: 'lineups' } | { kind: 'toss' } | { kind: 'ready' } | { kind: 'thinking' } | { kind: 'playing' } | { kind: 'after' } | { kind: 'over' };
+  type Turn = { kind: 'new' } | { kind: 'lineups' } | { kind: 'toss' } | { kind: 'ready'; chip: boolean } | { kind: 'thinking' } | { kind: 'playing' } | { kind: 'after' } | { kind: 'over' };
   let asked: (() => void) | null = null;
   /* the line-ups put away: their time and their tap stopped, the overlay cleared */
   let lineupsAway: (() => void) | null = null;
@@ -192,8 +194,13 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   /** the turn settled: someone to act, said after the news if there is some */
   const settle = (said?: string): void => {
     if (said !== undefined) news = said;
-    s.go({ kind: cpuActs() ? 'thinking' : 'ready' });
+    s.go(cpuActs() ? { kind: 'thinking' } : { kind: 'ready', chip: false });
   };
+  /** Cobertura armed for the shot about to be taken */
+  function chipOn(): boolean {
+    const now = s.now;
+    return now.kind === 'ready' && now.chip;
+  }
 
   const keepersOf = (x: Match): Keepers => ({ top: x.keepers.b, bottom: x.keepers.a, topOut: x.keepersOut.b, bottomOut: x.keepersOut.a });
   const benchedOf = (x: Match): Benched[] => x.out.map(({ side, index, net }) => ({ side, index, net }));
@@ -276,7 +283,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
         break;
       case 'shot':
       case 'penalty': {
-        chipBtn.setAttribute('aria-pressed', String(chipArmed));
+        chipBtn.setAttribute('aria-pressed', String(chipOn()));
         const mine = m.turn !== cpu && !busy;
         tell(`${lead}${t}: ${shotWords(m.phase === 'shot' ? 'take your shot!' : 'take the penalty! One flick.')}`, m.turn, ...(mine ? [chipBtn] : []));
         break;
@@ -447,7 +454,6 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     const called = m.phase === 'shot' || m.phase === 'penalty';
     const before = m;
     const play = flick(m, index, vx, vy, lift);
-    chipArmed = false;
     if (before.turnNo !== moveTurn) { move = []; moveTurn = before.turnNo; }
     move.push({ frames: play.frames, bumps: play.bumps, keepers: keepersOf(before), benched: benchedOf(before) });
     if (play.event.kind === 'goal' || play.event.kind === 'champion') {
@@ -579,13 +585,13 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
       return false;
     },
     flick: (side, index, f) => { void shoot(side, index, f.vx, f.vy, f.lift ?? 0); },
-    chip: () => chipArmed && (m.phase === 'shot' || m.phase === 'penalty'),
+    chip: () => chipOn() && (m.phase === 'shot' || m.phase === 'penalty'),
   });
 
   chipBtn.addEventListener('click', () => {
     if (!s.is('ready') || (m.phase !== 'shot' && m.phase !== 'penalty')) return;
     sfx.tap();
-    chipArmed = !chipArmed;
+    s.update({ kind: 'ready', chip: !chipOn() });
     render();
   });
 

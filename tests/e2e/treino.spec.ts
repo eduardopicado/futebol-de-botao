@@ -164,9 +164,13 @@ test.describe('Treino', () => {
     noProblems(watch);
   });
 
-  test('Show me plays a way to score, then clears the table and sets up a new one', async ({ page }) => {
+  test('Show me plays a way to score, then clears the table and sets up a new one, with Cobertura off again', async ({ page }) => {
     const watch = watchPage(page);
     await start(page);
+    /* armed, then Show me: the new set-up starts with it off, as the note says */
+    const chip = page.getByRole('button', { name: '🌈 Cobertura' });
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: '👀 Show me' }).click();
     await expect(page.locator('.say-words')).toHaveText('Watch: here is one way.');
     await expect(page.locator('.bt-ghost')).toBeVisible({ timeout: 4000 });
@@ -175,6 +179,8 @@ test.describe('Treino', () => {
     await clearTable(page);
     await expect(page.locator('.score')).toContainText('0');
     await expect(page.locator('.game')).not.toHaveAttribute('data-goal', /./, { timeout: 8000 });
+    await expect(chip).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.say-words')).not.toContainText('Cobertura');
     noProblems(watch);
   });
 

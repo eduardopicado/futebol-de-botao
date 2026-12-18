@@ -185,6 +185,26 @@ test.describe('Pênaltis', () => {
     noProblems(watch);
   });
 
+  test('Cobertura is the taker\'s own: armed, and the kick lost on time, the next taker starts without it', async ({ page }) => {
+    const watch = watchPage(page);
+    await seed(page, { 'shootout-setup': partWay('a', []) });
+    await page.goto('/#/penaltis-2');
+    await page.getByRole('button', { name: '✋ Pronto' }).click();
+    const chip = page.getByRole('button', { name: '🌈 Cobertura' });
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    /* armed, the clock goes on */
+    await expect(page.locator('.pen-clock')).toHaveText('⏱ 5', { timeout: 2000 });
+    await expect(game(page)).toHaveAttribute('data-kick', 'time', { timeout: 8000 });
+    await expect(game(page)).toHaveAttribute('data-turn', 'b', { timeout: 6000 });
+    await page.getByRole('button', { name: '✋ Pronto' }).click();
+    await expect(game(page)).toHaveAttribute('data-phase', 'penalty');
+    await expect(page.getByRole('button', { name: '🌈 Cobertura' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.say-words')).not.toContainText('Cobertura');
+    await expect(page.locator('.pen-clock')).toHaveText('⏱ 6');
+    noProblems(watch);
+  });
+
   test('the shot clock can be turned off in the settings', async ({ page }) => {
     await seed(page, { 'shot-clock': false, 'shootout-setup': partWay('a', []) });
     await page.goto('/#/penaltis-2');
