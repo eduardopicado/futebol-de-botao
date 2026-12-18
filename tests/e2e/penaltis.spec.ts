@@ -212,6 +212,7 @@ test.describe('Pênaltis', () => {
 
   test('arcade, chosen on the picker: the goleiro seen, and as the ball comes the one defending drags him (no further than a dive)', async ({ page }) => {
     const watch = watchPage(page);
+    await page.clock.install();
     await page.goto('/#/pen-teams-2');
     await expect(page.getByRole('button', { name: '🎯 Classic' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: '🕹️ Arcade' }).click();
@@ -226,14 +227,20 @@ test.describe('Pênaltis', () => {
     await expect(keeper).not.toHaveAttribute('hidden');
     await expect(page.locator('.say-words')).toContainText('drag your goleiro to save it');
     const from = Number(await keeper.getAttribute('data-x'));
-    /* the kick, and while it comes, a long drag to the right */
+    /* the kick, and while it comes, a long drag to the right. The slow part
+       lasts 900 ms, and a busy machine can hold a finger back past it: the
+       clock is held from here (a second on, with nothing moving) and moved
+       on by hand until the ball comes */
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
     await kick(page, 'a', 8, -70);
-    await expect(game(page)).toHaveAttribute('data-dive', '', { timeout: 3000 });
+    for (let i = 0; i < 60 && !(await game(page).evaluate((g) => 'dive' in (g as HTMLElement).dataset)); i += 1) await page.clock.runFor(16);
+    await expect(game(page)).toHaveAttribute('data-dive', '');
     const at = await screen(page, { x: from, y: (G3.y[0] + G3.y[1]) / 2 });
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await page.mouse.move(at.x + 30 * at.scale, at.y, { steps: 4 });
     await page.mouse.up();
+    await page.clock.resume();
     await expect(game(page)).toHaveAttribute('data-kick', /goal|saved|missed/, { timeout: 10000 });
     const to = Number(await keeper.getAttribute('data-x'));
     expect(to).toBeGreaterThan(from + 4);
