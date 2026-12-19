@@ -103,8 +103,8 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     sayEl, stage);
   root.append(node);
   const prontoBtn = el('button', { class: 'btn small pronto', type: 'button', text: '✋ Pronto' });
-  /* a chip for the kick (Cobertura): armed here, its lift held for on the table (board.ts) */
-  let chipArmed = false;
+  /* a chip for the kick (Cobertura): armed here, its lift held for on the
+     table (board.ts). Armed is ready's own (chipOn), forgotten as it is left */
   const chipBtn = el('button', { class: 'btn small chip', type: 'button', 'aria-pressed': 'false', 'aria-label': '🌈 Cobertura' }, el('span', { text: '🌈' }), el('span', { class: 'chip-label', text: ' Cobertura' }));
 
   let s: Shootout = newShootout('a');
@@ -116,11 +116,14 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
    * new: nothing shown yet; a match's penalties go straight to the toss,
    * a shootout set up on the device (a test's) straight to a kick.
    * lineups: the goleiros and takers shown, a few seconds or until a tap.
-   * ready: a player places their goleiro, or takes the kick (the shot clock
-   * runs while it does); thinking: the computer does, asked once on the way
-   * in; playing: the kick and what it led to. Only ready lets a finger or a
-   * button do anything. */
-  type Turn = { kind: 'new' } | { kind: 'lineups' } | { kind: 'toss' } | { kind: 'ready' } | { kind: 'thinking' } | { kind: 'playing' } | { kind: 'over' };
+   * ready: a player places their goleiro, or takes the kick; thinking: the
+   * computer does, asked once on the way in; playing: the kick and what it
+   * led to. Only ready lets a finger or a button do anything.
+   * The kick's own things are ready's: its chip (Cobertura armed) and its
+   * clock (seconds left, or null: off, stopped by a finger, or no kick to
+   * time). Any way out of ready forgets both, so the next taker starts
+   * with neither, whether this kick was taken or lost on time. */
+  type Turn = { kind: 'new' } | { kind: 'lineups' } | { kind: 'toss' } | { kind: 'ready'; chip: boolean; clock: number | null } | { kind: 'thinking' } | { kind: 'playing' } | { kind: 'over' };
   let news = '';
   let asked: (() => void) | null = null;
   /* the line-ups put away: their time and their tap stopped, the overlay cleared */
@@ -142,7 +145,7 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
         node.dataset.phase = 'lineups';
         tell('Line-ups…', 'a');
       },
-      ready: () => { render(news); if (m.phase === 'penalty' && m.turn !== cpu) startClock(); },
+      ready: () => { if (m.phase === 'penalty' && m.turn !== cpu) startClock(); render(news); },
       /* the computer's goleiro, or its kick, a moment from now */
       thinking: () => {
         render(news);
@@ -152,18 +155,28 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     },
     exit: {
       lineups: () => { lineupsAway?.(); lineupsAway = null; },
-      ready: () => endClock(),
+      ready: () => stopTicking(),
       thinking: () => { asked?.(); asked = null; },
     },
-    changed: (now) => { node.dataset.state = now.kind; },
+    changed: (now) => {
+      node.dataset.state = now.kind;
+      const left = now.kind === 'ready' ? now.clock : null;
+      clockEl.textContent = left === null ? '' : `⏱ ${left}`;
+      if (left === null) delete node.dataset.clock; else node.dataset.clock = String(left);
+    },
   });
   /** who acts now: the computer (its kick, or its goleiro to place), or a player */
   const cpuActs = (): boolean => !!cpu && (m.phase === 'placing' ? other(m.turn) === cpu : m.turn === cpu);
   /** the kick settled: someone to act, said after the news */
   const settle = (said = ''): void => {
     news = said;
-    turn.go({ kind: cpuActs() ? 'thinking' : 'ready' });
+    turn.go(cpuActs() ? { kind: 'thinking' } : { kind: 'ready', chip: false, clock: null });
   };
+  /** Cobertura armed for the kick about to be taken */
+  function chipOn(): boolean {
+    const now = turn.now;
+    return now.kind === 'ready' && now.chip;
+  }
 
   const keepersOf = (x: Match): Keepers => ({ top: x.keepers.b, bottom: x.keepers.a, topOut: x.keepersOut.b, bottomOut: x.keepersOut.a });
   /** what the taker may see: the goleiro set for the kick is hidden from a
@@ -237,8 +250,8 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     const away = cpu ? '' : ` ${name(m.turn)}, look away!`;
     if (placing) tell(`${lead}${kick} for ${name(m.turn)}.${away} ${name(defender())}: ${where}, then tap Pronto.`, defender(), ...(busy ? [] : [prontoBtn]));
     else {
-      chipBtn.setAttribute('aria-pressed', String(chipArmed));
-      const how = chipArmed ? 'Cobertura! Pull back, hold still while the ring fills to lift it, and let go.' : arcade ? `take your penalty! One flick.${cpu ? '' : ` ${name(defender())}: once it is struck, drag your goleiro to save it!`}` : 'the goleiro is hidden: guess where he stands, and take your penalty! One flick.';
+      chipBtn.setAttribute('aria-pressed', String(chipOn()));
+      const how = chipOn() ? 'Cobertura! Pull back, hold still while the ring fills to lift it, and let go.' : arcade ? `take your penalty! One flick.${cpu ? '' : ` ${name(defender())}: once it is struck, drag your goleiro to save it!`}` : 'the goleiro is hidden: guess where he stands, and take your penalty! One flick.';
       tell(`${lead}${name(m.turn)}: ${how}`, m.turn, ...(m.turn !== cpu && !busy ? [chipBtn] : []));
     }
   }
@@ -255,29 +268,30 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
 
   /** seconds to kick once the goleiro is set */
   const SHOT_CLOCK = 6;
-  /* the kick the clock runs for, and how to stop it */
-  let clockFor = -1;
+  /* the clock's next second, to stop it; the seconds left are ready's (Turn) */
   let stopClock: (() => void) | null = null;
-  const kickNo = (): number => s.kicks.length;
-  function endClock(): void {
+  /** no next second: on the way out of ready (which forgets the seconds left) */
+  function stopTicking(): void {
     stopClock?.();
     stopClock = null;
-    clockEl.textContent = '';
-    delete node.dataset.clock;
   }
-  /** for this kick, once: a second at a time; at none, the kick is lost */
+  /** the clock stopped by a finger on the button: the kick is on its way */
+  function endClock(): void {
+    stopTicking();
+    const now = turn.now;
+    if (now.kind === 'ready' && now.clock !== null) turn.update({ ...now, clock: null });
+  }
+  /** as the kick's ready begins: a second at a time; at none, the kick is lost */
   function startClock(): void {
-    if (!shotClockOn() || clockFor === kickNo()) return;
-    clockFor = kickNo();
-    let left = SHOT_CLOCK;
-    const tick = (): void => {
-      clockEl.textContent = `⏱ ${left}`;
-      node.dataset.clock = String(left);
-      if (left === 0) { void timeUp(); return; }
-      left -= 1;
-      stopClock = life.later(tick, 1000);
+    if (!shotClockOn()) return;
+    const tick = (left: number): void => {
+      const now = turn.now;
+      if (now.kind !== 'ready') return;
+      turn.update({ ...now, clock: left });
+      if (left === 0) { stopClock = null; void timeUp(); return; }
+      stopClock = life.later(() => tick(left - 1), 1000);
     };
-    tick();
+    tick(SHOT_CLOCK);
   }
   /** too slow: the kick is lost, as a miss */
   async function timeUp(): Promise<void> {
@@ -325,7 +339,6 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     actions.replaceChildren();
     const taker = m.turn;
     const who = takerOf(teams[taker], shootoutTaken(s, taker));
-    chipArmed = false;
     /* arcade: the kick comes on slowly while the goleiro is moved, then is
        worked out again with him where he ended up */
     const dove = arcade ? await diveFor(index, vx, vy, lift) : null;
@@ -447,13 +460,14 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     /* a finger on the button stops the clock: the kick is on its way */
     may: (_side, index) => { if (!mayFlick(m, index)) return false; endClock(); return true; },
     flick: (_side, index, f) => { void shoot(index, f.vx, f.vy, f.lift ?? 0); },
-    chip: () => chipArmed && m.phase === 'penalty',
+    chip: () => chipOn() && m.phase === 'penalty',
   });
 
   chipBtn.addEventListener('click', () => {
     if (!turn.is('ready') || m.phase !== 'penalty') return;
     sfx.tap();
-    chipArmed = !chipArmed;
+    const now = turn.now;
+    if (now.kind === 'ready') turn.update({ ...now, chip: !now.chip });
     render();
   });
 

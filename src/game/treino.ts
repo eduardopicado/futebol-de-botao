@@ -79,10 +79,8 @@ export function mount(root: HTMLElement): () => void {
   const pips = el('span', { class: 'bt-pips', role: 'img' });
   const touchesEl = el('p', { class: 'bt-touches' }, el('span', { text: 'Touches' }), pips);
   const showMe = el('button', { class: 'btn on-paper ghost small', type: 'button', text: '👀 Show me' }) as HTMLButtonElement;
-  /* practise chips: Cobertura armed for the next flick, its lift held for on the table (board.ts) */
-  let chipArmed = false;
+  /* practise chips: Cobertura armed for the next flick (ready's own, below), its lift held for on the table (board.ts) */
   const chipBtn = el('button', { class: 'btn small chip', type: 'button', 'aria-pressed': 'false', 'aria-label': '🌈 Cobertura' }, el('span', { text: '🌈' }), el('span', { class: 'chip-label', text: ' Cobertura' }));
-  const arm = (on: boolean): void => { chipArmed = on; chipBtn.setAttribute('aria-pressed', String(on)); };
   const board = makeBoard(life, 'The table: your buttons, the ball, and the goal at the top');
   const stage = el('div', { class: 'bt-stage' }, board.node);
   const node = el('div', { class: 'game', vars: SHAPE },
@@ -109,20 +107,30 @@ export function mount(root: HTMLElement): () => void {
 
   /* Where Treino is (src/lib/machine.ts): ready for a flick; playing one;
      or showing the way to score (Show me). Only ready lets a finger, Show me
-     or Cobertura do anything; leaving it drops any drag and greys Show me. */
-  type Turn = { kind: 'ready' } | { kind: 'playing' } | { kind: 'showing' };
-  const turn = machine<Turn>({ kind: 'ready' }, {
+     or Cobertura do anything; leaving it drops any drag and greys Show me.
+     Its chip is Cobertura, armed for the next flick only: leaving ready
+     forgets it, so after a flick or Show me it is off again. */
+  type Turn = { kind: 'ready'; chip: boolean } | { kind: 'playing' } | { kind: 'showing' };
+  const turn = machine<Turn>({ kind: 'ready', chip: false }, {
     moves: { ready: ['playing', 'showing'], playing: ['ready'], showing: ['ready'] },
     enter: { ready: () => { showMe.disabled = false; } },
     exit: { ready: () => { board.drop(); showMe.disabled = true; } },
-    changed: (now) => { node.dataset.state = now.kind; },
+    changed: (now) => {
+      node.dataset.state = now.kind;
+      chipBtn.setAttribute('aria-pressed', String(now.kind === 'ready' && now.chip));
+    },
   });
+  /** Cobertura armed for the next flick */
+  function chipOn(): boolean {
+    const now = turn.now;
+    return now.kind === 'ready' && now.chip;
+  }
 
   function next(): void {
     d = drill();
     table = { ...d.table, us: [...d.table.us], them: [...d.table.them] };
     touches = 0;
-    if (!turn.is('ready')) turn.go({ kind: 'ready' });
+    if (!turn.is('ready')) turn.go({ kind: 'ready', chip: false });
     board.setUp(us, rival, { a: table.us.length, b: table.them.length });
     draw(table);
     board.clearAim();
@@ -176,12 +184,11 @@ export function mount(root: HTMLElement): () => void {
     try {
       await flicked(f);
     } finally {
-      if (life.alive() && turn.is('playing')) turn.go({ kind: 'ready' });
+      if (life.alive() && turn.is('playing')) turn.go({ kind: 'ready', chip: false });
     }
   }
   async function flicked(f: Flick): Promise<void> {
     const shot = simulate(table, f);
-    arm(false);
     touches += 1;
     setPips(touches);
     await board.play(framesOf(table, shot), shot.bumps, keepersOf(table));
@@ -233,21 +240,21 @@ export function mount(root: HTMLElement): () => void {
     life.later(() => board.svg.classList.remove('keeper-moving'), 400);
     const left = TOUCHES - touches;
     tell(`${what} ${left} ${left === 1 ? 'touch' : 'touches'} left.`, false);
-    turn.go({ kind: 'ready' });
+    turn.go({ kind: 'ready', chip: false });
   }
 
   board.listen({
     side: () => (turn.is('ready') ? 'a' : null),
     guide: (_side, _index, f) => wayOf(table, f, false),
     flick: (_side, _index, f) => { void flick(f); },
-    chip: () => chipArmed,
+    chip: chipOn,
   });
 
   chipBtn.addEventListener('click', () => {
     if (!turn.is('ready')) return;
     sfx.tap();
-    arm(!chipArmed);
-    tell(chipArmed ? 'Cobertura! Pull back, hold still while the ring fills to lift it, and let go.' : 'Three touches to score!', false);
+    turn.update({ kind: 'ready', chip: !chipOn() });
+    tell(chipOn() ? 'Cobertura! Pull back, hold still while the ring fills to lift it, and let go.' : 'Three touches to score!', false);
   });
 
   next();
