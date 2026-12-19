@@ -25,7 +25,8 @@ import type { Scene, Side } from '../content/match';
 import { FAR, SHADOW, at, button, goalFrame, pitch, shading } from './table';
 import { playerLabel, type Player } from './squads';
 import { plainCrest, shield, type Team } from './teams';
-import { BAND, ballPiece, camAt, cssOf, goalPieces, goleiroPiece, type Attack, type Mark, type Piece, type Shape } from './camera';
+import { BAND, CAMERA_MOVES, ballPiece, camAt, cssOf, goalPieces, goleiroPiece, type Attack, type Camera, type Mark, type Piece, type Shape } from './camera';
+import { PACE } from './pace';
 import { crestOf } from '../lib/crests';
 import { cycleFocus, latch, padInUse, pressFocused, pressShown, towards, usePad, type Sample } from '../lib/pad';
 import { machine } from '../lib/machine';
@@ -94,9 +95,13 @@ export interface Board {
   /** a net shakes */
   bulge: (net: 'top' | 'bottom') => void;
   /** the TV camera (camera.ts) on, for a shot at the goal at the top or the
-      bottom, or back to straight above; it turns over half a second, and
-      never under Reduce Motion */
+      bottom; off, the shot over: it holds on it a moment (PACE.tvHold), then
+      turns back to straight above by itself. It turns over half a second,
+      and never under Reduce Motion. data-camera says where it is */
   tv: (on: boolean, attack?: Attack) => void;
+  /** resolves once the camera is straight above, where a finger may land
+      (at once if it is): a screen waits for it before anyone may flick */
+  flat: () => Promise<void>;
   /** the camera close in on one end, for a penalty, or back to the whole
       table (null): eased over half a second, at once under Reduce Motion.
       A finger still works on it, the table only scaled */
@@ -231,18 +236,64 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
 
   /* ── the TV camera (camera.ts) ─────────────────────────────────────── */
 
-  /** how far the camera has turned, 0 (straight above) to 1 (the TV view), and where to */
-  let cam = 0;
-  let camFrom = 0;
-  let camTo = 0;
-  let camStart = 0;
-  let camTurning = false;
-  let camAttack: Attack = 'top';
   let seen: Keepers = { top: null, bottom: null };
   const CAM_MS = 500;
   const stillMotion = (): boolean => {
     try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
   };
+  /** a value eased between 0 and 1 over `ms`, a frame at a time, the table
+      redrawn at each; `arrived` hears it get where it was sent. The camera's
+      turn and the close-up are one each */
+  const tween = (ms: number, arrived: (to: number) => void = () => undefined) => {
+    let at = 0;
+    let to = 0;
+    let from = 0;
+    let start = 0;
+    let running = false;
+    let pending: (() => void) | null = null;
+    const stop = (): void => { pending?.(); pending = null; running = false; };
+    const frame = (): void => {
+      pending = null;
+      if (!life.alive()) { running = false; return; }
+      const k = Math.min(1, (performance.now() - start) / ms);
+      at = from + (to - from) * k;
+      applyCam();
+      if (k < 1) { pending = life.later(frame, 16); return; }
+      running = false;
+      arrived(to);
+    };
+    return {
+      get at() { return at; },
+      /** towards `target` from wherever it is now; there at once when `still` (Reduce Motion) */
+      go: (target: number, still = false): void => {
+        if (target === to && running) return;
+        to = target;
+        if (at === target) { stop(); arrived(target); return; }
+        if (still) { stop(); at = target; applyCam(); arrived(target); return; }
+        from = at;
+        start = performance.now();
+        if (!running) { running = true; frame(); }
+      },
+    };
+  };
+  /* where the camera is (CAMERA_MOVES, camera.ts), and its turn: 0 straight
+     above, 1 the TV view, towards the goal it attacks */
+  let camAttack: Attack = 'top';
+  let holdEnds: (() => void) | null = null;
+  let flatWaits: (() => void)[] = [];
+  const camera = machine<Camera>({ kind: 'above' }, {
+    moves: CAMERA_MOVES,
+    enter: {
+      shot: (now) => { camAttack = now.attack; tilt.go(1); },
+      holding: (now) => { holdEnds = life.later(() => camera.go({ kind: 'returning', attack: now.attack }), PACE.tvHold); },
+      returning: () => tilt.go(0),
+      above: () => { const waits = flatWaits; flatWaits = []; for (const w of waits) w(); },
+    },
+    exit: { holding: () => { holdEnds?.(); holdEnds = null; } },
+    changed: (now) => { node.dataset.camera = now.kind; },
+  });
+  const tilt = tween(CAM_MS, (to) => { if (to === 0 && camera.is('returning')) camera.go({ kind: 'above' }); });
+  node.dataset.camera = 'above';
   const shapeEl = (sh: Shape): SVGElement => {
     const pts = (ps: Point[]): string => ps.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
     if (sh.kind === 'poly') return svg('polygon', { points: pts(sh.pts), class: sh.cls, ...(sh.fill ? { fill: sh.fill } : {}) });
@@ -258,7 +309,7 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
   };
   /** what stands up off the table, where the camera sees it, the far things first */
   const drawTV = (): void => {
-    const c = camAt(cam, camAttack);
+    const c = camAt(tilt.at, camAttack);
     const pieces: Piece[] = [...goalPieces(c, 'top'), ...goalPieces(c, 'bottom'), ballPiece(c, scene.ball)];
     if (seen.top !== null) pieces.push(goleiroPiece(c, 'top', goleiro, seen.top, seen.topOut ?? 0, top.block.getAttribute('fill') ?? '#888', worn.top));
     if (seen.bottom !== null) pieces.push(goleiroPiece(c, 'bottom', goleiro, seen.bottom, seen.bottomOut ?? 0, bottom.block.getAttribute('fill') ?? '#888', worn.bottom));
@@ -269,25 +320,22 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
   /* the close-up on one end (a penalty): how far in it is, 0 to 1, and which end */
   const ZOOM = 1.9;
   const ZOOM_MS = 500;
-  let zoomAt = 0;
   let zoomEnd: Attack = 'top';
-  let zoomFrom = 0;
-  let zoomTo = 0;
-  let zoomStart = 0;
-  let zooming = false;
   /** the close-up as CSS, about the middle of the end it looks at, with the
       transform-origin at the table's corner */
   const zoomCss = (u: number): string => {
-    if (zoomAt <= 0) return '';
-    const e = zoomAt * zoomAt * (3 - 2 * zoomAt);
+    const z0 = closeUp.at;
+    if (z0 <= 0) return '';
+    const e = z0 * z0 * (3 - 2 * z0);
     const z = 1 + (ZOOM - 1) * e;
     const [px, py] = [(W / 2 - VIEW.x) * u, zoomEnd === 'top' ? 0 : VIEW.h * u];
     return `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) scale(${z.toFixed(4)}) translate(${(-px).toFixed(1)}px, ${(-py).toFixed(1)}px)`;
   };
   const applyCam = (): void => {
+    const cam = tilt.at;
     node.classList.toggle('tv', cam > 0);
     board.classList.toggle('tv', cam > 0);
-    node.classList.toggle('zoomed', zoomAt > 0);
+    node.classList.toggle('zoomed', closeUp.at > 0);
     const u = board.clientWidth / VIEW.w;
     const close = zoomCss(u);
     tvEl.style.transformOrigin = close ? '0 0' : '';
@@ -305,53 +353,39 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
     board.style.transform = `${close} translate(${ox}px, ${oy}px) ${transform} translate(${-ox}px, ${-oy}px)`;
     drawTV();
   };
-  const turnZoom = (): void => {
-    if (!life.alive()) return;
-    const t = Math.min(1, (performance.now() - zoomStart) / ZOOM_MS);
-    zoomAt = zoomFrom + (zoomTo - zoomFrom) * t;
-    applyCam();
-    if (t < 1) life.later(turnZoom, 16);
-    else zooming = false;
-  };
+  const closeUp = tween(ZOOM_MS);
+  /* the close-up and the camera are worked out in pixels: the table resized
+     (the note above it grew a line, the iPad turned) has them worked out
+     again, or the end closed in on slides off the edge */
+  if (typeof ResizeObserver !== 'undefined') {
+    const resized = new ResizeObserver(() => { if (life.alive() && (tilt.at > 0 || closeUp.at > 0)) applyCam(); });
+    resized.observe(board);
+  }
   const zoom = (end: Attack | null): void => {
-    const to = end ? 1 : 0;
-    if (end && end !== zoomEnd && zoomAt > 0) {
+    if (end && end !== zoomEnd && closeUp.at > 0) {
       /* the other end: straight there, without passing through the whole table */
       zoomEnd = end;
       applyCam();
     }
     if (end) zoomEnd = end;
-    if (to === zoomTo && (zoomAt === to || zooming)) return;
-    zoomTo = to;
-    if (stillMotion()) { zoomAt = to; applyCam(); return; }
-    zoomFrom = zoomAt;
-    zoomStart = performance.now();
-    if (!zooming) { zooming = true; turnZoom(); }
+    closeUp.go(end ? 1 : 0, stillMotion());
   };
-  const turnCam = (): void => {
-    if (!life.alive()) return;
-    const t = Math.min(1, (performance.now() - camStart) / CAM_MS);
-    cam = camFrom + (camTo - camFrom) * t;
-    applyCam();
-    if (t < 1) life.later(turnCam, 16);
-    else camTurning = false;
-  };
+  /** a shot under the camera (on), or that shot over (off): the camera holds
+      on it a moment, then turns back by itself. Never under Reduce Motion */
   const tv = (on: boolean, attack: Attack = 'top'): void => {
-    if (on && stillMotion()) return;
-    if (on) camAttack = attack;
-    const to = on ? 1 : 0;
-    if (to === camTo && (cam === to || camTurning)) return;
-    camFrom = cam;
-    camTo = to;
-    camStart = performance.now();
-    if (!camTurning) { camTurning = true; turnCam(); }
+    const now = camera.now;
+    if (on) {
+      if (!stillMotion() && now.kind !== 'shot') camera.go({ kind: 'shot', attack });
+    } else if (now.kind === 'shot') camera.go({ kind: 'holding', attack: now.attack });
   };
+  /** once the camera is straight above again (at once if it is) */
+  const flat = (): Promise<void> => new Promise((done) => { if (camera.is('above')) done(); else flatWaits.push(done); });
 
   const draw = (s: Scene, keepers: Keepers, benched: Benched[] = []): void => {
     scene = s;
     seen = keepers;
     placeBall(s.ball);
-    if (cam > 0) drawTV();
+    if (tilt.at > 0) drawTV();
     for (const side of ['a', 'b'] as const) {
       buttons[side].forEach((g, i) => {
         const p = s[side][i];
@@ -406,7 +440,7 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
       const start = performance.now();
       /* the moment is only slowed under the TV camera, where the ball can be
          seen going in; from straight above it only made the game wait */
-      if (camTo !== 1) slowAt = null;
+      if (!camera.is('shot')) slowAt = null;
       /* when each frame is shown, in ms from the start: a 60th of a second
          apart, and more round the moment */
       const at = [0];
@@ -644,7 +678,7 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
   board.addEventListener('pointerdown', (e) => {
     supporters();
     /* something already held, or the table tilted: nothing to pick up until it is back */
-    if (hold.is('aiming', 'sliding') || cam > 0) return;
+    if (hold.is('aiming', 'sliding') || !camera.is('above')) return;
     const p = toTable(e);
     /* the goleiro being placed: a finger near it slides it; anywhere else
        on the table is for the buttons, if any may be flicked now */
@@ -748,7 +782,7 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
     slide.onMove?.(keeperAt(slide.which) + dx, out);
   };
   usePad({
-    claims: () => padInUse() && cam <= 0 && !hold.is('sliding') && aiming()?.by !== 'finger' && (slide !== null || finger.side() !== null),
+    claims: () => padInUse() && camera.is('above') && !hold.is('sliding') && aiming()?.by !== 'finger' && (slide !== null || finger.side() !== null),
     keepsBack: () => listened,
     release: unpick,
     frame: ({ fine, sticks, dt }) => {
@@ -856,6 +890,7 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
     clearAim,
     bulge,
     tv,
+    flat,
     zoom,
     listen: (f) => { finger = f; listened = true; },
     drop: () => { samples = []; pushing = false; letGo(); clearAim(); },

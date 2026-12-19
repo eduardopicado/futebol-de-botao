@@ -355,7 +355,8 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     } else {
       board.tv(true, taker === 'a' ? 'top' : 'bottom');
       await board.play(play.frames, play.bumps, keepersOf(m), [], 1, scored || miss ? moment(play) : null);
-      life.later(() => board.tv(false), PACE.tvHold);
+      /* the kick over: the camera holds on it a moment, then turns back by itself */
+      board.tv(false);
     }
     if (scored) celebrate(stage, teams[taker], life);
     const saved = !scored && play.bumps.some((b) => b.what === 'keeper');
@@ -375,6 +376,8 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     if (!s.winner) void called.then(() => speak(said));
     await wait(PACE.kick);
     if (s.winner) { await called; champion(s.winner); turn.go({ kind: 'over' }); return; }
+    /* the next kick waits for the table to be flat again, where a finger can land */
+    await board.flat();
     m = penaltyFor(s.turn, rule);
     setUpKick();
     settle(said);
