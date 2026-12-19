@@ -24,6 +24,18 @@ async function screen(page: Page, p: Point): Promise<{ x: number; y: number; sca
 }
 
 const game = (page: Page) => page.locator('.game');
+/** the close-up on the goal settled: a shootout opens zooming in (half a
+    second), and a drag made while it does lands on a table still growing
+    under the finger, so the goleiro goes only part of the way */
+async function closedIn(page: Page): Promise<void> {
+  let last = -1;
+  await expect.poll(async () => {
+    const h = (await page.locator('.bt-table').boundingBox())?.height ?? -1;
+    const still = h === last;
+    last = h;
+    return still;
+  }, { intervals: [150] }).toBe(true);
+}
 const turned = (p: Point): Point => ({ x: W - p.x, y: L - p.y });
 /** the taker's button on the screen */
 const taker = (side: Side): string => (side === 'a' ? '.bt-btn.us.b0' : '.bt-btn.them.t0');
@@ -404,6 +416,7 @@ test.describe('Pênaltis', () => {
     async function brazilScores(page: Page, settings: Record<string, unknown> = {}): Promise<void> {
       await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', 'shootout-setup': partWay('a', []), ...settings });
       await page.goto('/#/penaltis-2');
+      await closedIn(page);
       /* Argentina's goleiro off to one side, to leave room for a shot */
       const from = await screen(page, { x: 32, y: (G3.y[0] + G3.y[1]) / 2 });
       await page.mouse.move(from.x, from.y);

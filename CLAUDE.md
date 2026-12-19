@@ -80,6 +80,12 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   `src/content/commentary.ts` is said by the device voice until
   `npm run make:audio` has recorded it, in the same voice. The scorer's
   name after a goal is never recorded: it can be changed on the device.
+  One line at a time, recorded or not: the voice is a machine in
+  `src/lib/speech.ts` (quiet, a recording, the device voice). A line cut
+  off, by the next one or by leaving, says so (`onCut`), never that it
+  ended; the commentator's `then` is told whether his call was heard, and
+  words that were to follow it are dropped (`ifHeard`), not said late over
+  whatever is happening by then.
 - The first tap fetches nothing. The recorded sound effects are fetched as
   the app starts and only decoded on the tap; in Chrome, a tap that also
   asks the offline worker for files can leave a new version waiting for
