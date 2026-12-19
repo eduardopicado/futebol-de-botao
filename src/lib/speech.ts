@@ -19,20 +19,81 @@
  * a user gesture has happened, so the first tap in the app unlocks it. */
 
 import { hasClip, playClip, stopClips } from './audio';
+import { machine } from './machine';
 
 let cached: SpeechSynthesisVoice | null = null;
+
+/** one thing said, and who to tell how it went */
+interface Line { onEnd?: () => void; onCut?: () => void }
+
 /**
- * The utterance being said now, if any.
+ * The voice: saying nothing, or one line, from its recording or by the
+ * device. One line at a time, whichever says it, so a line that is cut off
+ * (by the next one, by leaving the game, by speech being turned off) is
+ * known to have been cut, and says so; its end is never reported.
  *
- * Two jobs. Its end is reported only while it is still this one: stopping
- * speech makes the engine fire `error` (Chrome) or `end` (Safari) on whatever
- * it was saying, and passing that on as "finished" let a game that had just
- * been left carry on — the commentator's "Goooool!" was cut off on the way
- * out and the word after it was then said over the home screen. And holding
- * it here keeps it from being garbage-collected mid-sentence, which in some
- * engines means its end never fires at all.
+ * Before, each way of saying a line kept its own "is it still mine?" (the
+ * utterance being said, the recording's turn) and a line cut off simply
+ * never reported anything. The commentator, waiting to follow it up, then
+ * did so on a backup timer, up to four seconds late and over whatever was
+ * being said by then.
+ *
+ * The device line holds its utterance: stopping speech makes the engine fire
+ * `error` (Chrome) or `end` (Safari) on whatever it was saying, so its end
+ * counts only while it is still the line being said; and held here, it is
+ * not garbage-collected mid-sentence, which in some engines means its end
+ * never fires at all.
  */
-let speaking: SpeechSynthesisUtterance | null = null;
+type Voice =
+  | { kind: 'quiet' }
+  | { kind: 'clip'; line: Line }
+  | { kind: 'device'; line: Line; u: SpeechSynthesisUtterance };
+
+const VOICE_MOVES = {
+  quiet: ['clip', 'device'],
+  /* a recording the browser refused goes to the device voice */
+  clip: ['quiet', 'device'],
+  device: ['quiet'],
+} as const;
+
+const talk = machine<Voice>({ kind: 'quiet' }, {
+  moves: VOICE_MOVES,
+  exit: {
+    clip: () => stopClips(),
+    device: (was) => {
+      /* whatever the engine reports for it from now on is not its end:
+         stopped, Safari can report `end` before cancel() has returned */
+      was.u.onend = null;
+      was.u.onerror = null;
+      try {
+        engine()?.cancel();
+      } catch {
+        /* ignore */
+      }
+    },
+  },
+});
+
+/** is this the line being said now? */
+const saying = (line: Line): boolean => !talk.is('quiet') && (talk.now as { line: Line }).line === line;
+
+/** the line has been said to its end, or could not be said at all */
+function ended(line: Line): void {
+  if (!saying(line)) return;
+  talk.go({ kind: 'quiet' });
+  line.onEnd?.();
+}
+
+/** whatever is being said, stopped. Its onCut comes a moment later, never
+    from inside the call that cut it, so a listener that says something then
+    cannot cut the line that is starting */
+function cut(): void {
+  const now = talk.now;
+  if (now.kind === 'quiet') return;
+  talk.go({ kind: 'quiet' });
+  if (now.line.onCut) queueMicrotask(now.line.onCut);
+}
+
 let unlocked = false;
 let enabled = true;
 /** a voice the parent chose by hand, which beats anything we would rank */
@@ -243,9 +304,10 @@ export function onVoicesChanged(fn: () => void): () => void {
 }
 
 /** silence: the device voice and any recording. Called when a game is left.
- *  Whatever was being said is dropped, not finished: its onEnd never runs */
+ *  Whatever was being said is cut off, not finished: its onEnd never runs,
+ *  its onCut does */
 export function cancelSpeech(): void {
-  speaking = null;
+  cut();
   stopClips();
   try {
     engine()?.cancel();
@@ -288,9 +350,17 @@ export interface SayOptions {
    * off, or by something else being said over it — so a game never carries
    * on from speech it did not hear the end of. Some engines never report an
    * end even for speech that finished, so anything that has to happen next
-   * keeps a timer of its own as well (see narrate in src/games/narration.ts).
+   * keeps a timer of its own as well (see narrate in src/game/narration.ts).
    */
   onEnd?: () => void;
+  /**
+   * Called once, a moment later, when it is stopped before its end: by
+   * leaving the game, by turning speech off, or by something else being
+   * said over it. Never as well as onEnd. So whatever was waiting on it
+   * knows to drop what was to follow, rather than wait for a timer and say
+   * it late.
+   */
+  onCut?: () => void;
 }
 
 function voiceByURI(uri: string): SpeechSynthesisVoice | null {
@@ -326,31 +396,41 @@ export const canSpeak = (lang: string): boolean => voicesFor(lang).length > 0;
 
 export function say(text: string, options: SayOptions = {}): void {
   if (!enabled || !text) { options.onEnd?.(); return; }
+  /* whatever was being said is cut off by this */
+  cut();
+  const line: Line = { onEnd: options.onEnd, onCut: options.onCut };
   /* a recording where we shipped one (in either language), the device voice
      everywhere else. The diagnostics screen asks for a named voice, so it
      always gets the real thing rather than a clip that would sound the same
      in every row. */
   if (!options.deviceVoiceOnly && !options.voiceURI && hasClip(text)) {
-    cancelSpeech();
-    void playClip(text, { slow: options.slow, onEnd: options.onEnd })
-      .then((played) => { if (!played) speakAloud(text, options); });
+    stopClips();
+    try {
+      engine()?.cancel();
+    } catch {
+      /* ignore */
+    }
+    talk.go({ kind: 'clip', line });
+    void playClip(text, { slow: options.slow, onEnd: () => ended(line) })
+      /* refused, and still the line to say: the device voice says it */
+      .then((played) => { if (!played && saying(line)) speakAloud(text, options, line); });
     return;
   }
-  speakAloud(text, options);
+  speakAloud(text, options, line);
 }
 
-function speakAloud(text: string, options: SayOptions): void {
+function speakAloud(text: string, options: SayOptions, line: Line): void {
   /* a recording still playing would talk over the device voice */
   stopClips();
   const synth = engine();
-  if (!synth) { options.onEnd?.(); return; }
+  /* nothing to say it with: over at once, so nothing waits on it */
+  const nothing = (): void => { if (saying(line)) talk.go({ kind: 'quiet' }); line.onEnd?.(); };
+  if (!synth) { nothing(); return; }
   /* a line in another language, with no voice for it, would come out of the
      English voice mangled. That only happens when its recording would not
      play, and saying nothing is better */
-  if (options.lang && !options.voiceURI && !canSpeak(options.lang)) { options.onEnd?.(); return; }
+  if (options.lang && !options.voiceURI && !canSpeak(options.lang)) { nothing(); return; }
   try {
-    /* drop the one being said before the engine reports it stopped */
-    speaking = null;
     synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
     let voice: SpeechSynthesisVoice | null;
@@ -377,19 +457,15 @@ function speakAloud(text: string, options: SayOptions): void {
     u.rate = options.slow ? 0.45 : 0.9;
     u.pitch = 1;
     /* an error that is not a stop (no voice, the engine failing) still ends
-       it, so a game waiting on it does not wait for ever */
-    const finished = (): void => {
-      if (speaking !== u) return;
-      speaking = null;
-      options.onEnd?.();
-    };
+       it, so a game waiting on it does not wait for ever; a stop has already
+       made this line no longer the one being said, so it counts for nothing */
+    const finished = (): void => ended(line);
     u.onend = finished;
     u.onerror = finished;
-    speaking = u;
+    talk.go({ kind: 'device', line, u });
     synth.speak(u);
   } catch {
-    speaking = null;
-    options.onEnd?.();
+    nothing();
   }
 }
 

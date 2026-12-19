@@ -44,7 +44,7 @@ import {
 import { type Keepers, makeBoard, SHAPE } from './board';
 import { computerLevel, matchRule, penArcade, shotClockOn, speak } from './choices';
 import { confetti } from './confetti';
-import { callTeam, narrate, narrationChoice } from './narration';
+import { callTeam, ifHeard, narrate, narrationChoice } from './narration';
 import { celebrate } from './moment';
 import { PACE } from './pace';
 import { cupShout, noPenaltiesWaiting, recordResult, tieNow, waitingForPenalties } from './cup';
@@ -365,15 +365,15 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     showKicks();
     /* the commentator first, and the words read aloud once he has finished,
        so neither talks over the other; on the deciding kick, his "É campeão!" */
-    const called = new Promise<void>((done) => {
+    const called = new Promise<boolean>((done) => {
       if (scored) { sfx.roar(); narrate('goal', teams[taker], done, life.later, who.name); } else if (miss) { sfx.groan(); narrate(miss, teams[miss === 'save' ? other(taker) : taker], done, life.later); }
-      else { sfx.wrong(); done(); }
+      else { sfx.wrong(); done(true); }
     });
     const by = who.name || `Number ${who.n}`;
     const said = scored ? `GOL! ${by} scores for ${name(taker)}.` : saved ? `Saved by ${name(other(taker))}!`
       : `${miss === 'post' ? 'Off the post! ' : miss === 'over' ? 'Over the bar! ' : ''}${onTheLine(play.frames.at(-1)!.ball) ? `${ON_THE_LINE} ` : ''}${by} misses for ${name(taker)}!`;
     tell(said, 'a');
-    if (!s.winner) void called.then(() => speak(said));
+    if (!s.winner) void called.then(ifHeard(() => speak(said)));
     await wait(PACE.kick);
     if (s.winner) { await called; champion(s.winner); turn.go({ kind: 'over' }); return; }
     /* the next kick waits for the table to be flat again, where a finger can land */
@@ -493,7 +493,7 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     s = from;
     m = penaltyFor(s.turn, rule);
     setUpKick();
-    callTeam(teams[s.turn], () => { if (narrationChoice() === 'off') speak(`First kick: ${teams[s.turn].name}!`); }, life.later);
+    callTeam(teams[s.turn], ifHeard(() => { if (narrationChoice() === 'off') speak(`First kick: ${teams[s.turn].name}!`); }), life.later);
     if (life.alive()) settle();
   }
 
