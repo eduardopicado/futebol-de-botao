@@ -199,6 +199,33 @@ test.describe('Copa', () => {
     noProblems(watch);
   });
 
+  test('a shootout left before the end: the Copa offers the penalties, not the whole tie again', async ({ page }) => {
+    const watch = watchPage(page);
+    await seed(page, { cup: cup([]), 'cup-tie': { kind: 'penalties', team: 'brazil', round: 0, us: 1, them: 1 } });
+    await page.goto('/#/copa');
+    await expect(page.locator('.copa-round').first()).toContainText('1 – 1 after extra time: penalties next');
+    await page.getByRole('link', { name: '▶ The quarter-final: penalties' }).click();
+    await expect(page).toHaveURL(/#\/copa-penaltis$/);
+    await expect(page.getByRole('heading', { name: 'Quarter-final: pênaltis' })).toBeVisible();
+    await expect(page.locator('.lineups')).toHaveCount(0);
+    noProblems(watch);
+  });
+
+  test('the final won and the app reloaded before the Copa\'s page: the cup is still celebrated, once', async ({ page }) => {
+    const watch = watchPage(page);
+    await seed(page, {
+      cup: cup([{ us: 3, them: 1 }, { us: 3, them: 2 }, { us: 2, them: 0 }]),
+      'cup-tie': { kind: 'won', team: 'brazil', round: 3 },
+    });
+    await page.goto('/#/copa');
+    await expect(page.locator('.copa-trophy')).toContainText('won the Copa');
+    await expect(page.locator('.confetti')).toHaveCount(1);
+    await page.reload();
+    await expect(page.locator('.copa-trophy')).toContainText('won the Copa');
+    await expect(page.locator('.confetti')).toHaveCount(0);
+    noProblems(watch);
+  });
+
   test('with no tie to play, the match screen sends you to the Copa instead', async ({ page }) => {
     const watch = watchPage(page);
     await seed(page, { cup: cup([{ us: 3, them: 1 }, { us: 0, them: 3 }]) });

@@ -43,7 +43,7 @@ import { type Benched, type Keepers, makeBoard, SHAPE } from './board';
 import { RULE_NAMES, buttonsPerSide, computerLevel, goalsToWin, matchHalf, matchRule, speak } from './choices';
 import { confetti } from './confetti';
 import { handOn, lineupCard, showLineups } from './lineups';
-import { CUP_CLOCK, cupShout, levelAfterExtraTime, noPenaltiesWaiting, recordResult, tieNow } from './cup';
+import { CUP_CLOCK, cupShout, levelAfterExtraTime, recordResult, tieKicksOff, tieNow } from './cup';
 import { callTeam, ifHeard, narrate, narrationChoice, shoutCall } from './narration';
 import { celebrate } from './moment';
 import { PACE } from './pace';
@@ -135,7 +135,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   const night = tie?.name === 'Final';
   document.body.classList.toggle('night', night);
   /* a tie that starts again leaves no shootout waiting from before */
-  if (tie) noPenaltiesWaiting();
+  if (tie) tieKicksOff(tie.cup);
   /* the goleiro being placed, where the finger has slid it so far */
   let sliding = { x: 0, out: 0 };
   /* what just happened, said before what to do next */
