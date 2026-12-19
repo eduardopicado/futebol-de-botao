@@ -9,7 +9,12 @@
  * are the one place its timers start and stop.
  *
  * A move asked for while another is being made (from an entry action, say)
- * waits for it to finish, so every exit, entry and change runs in order. */
+ * waits for it to finish, so every exit, entry and change runs in order.
+ *
+ * A state can carry data (whose kick it is, a chip armed, seconds left).
+ * Changing that data is not leaving the state: `update` swaps it in place,
+ * with no exit or entry (its timers keep going), and leaving the state any
+ * way at all forgets it. */
 
 export interface State { readonly kind: string }
 
@@ -35,6 +40,9 @@ export interface Machine<S extends State> {
   go: (next: S) => boolean;
   /** may it move to a state of this kind from here? */
   may: (kind: S['kind']) => boolean;
+  /** the state's own data changed, still in it: no exit or entry, only
+      `changed`. False (and refused) if it is not in a state of that kind */
+  update: (next: S) => boolean;
   /** the moves refused so far, "from → to" */
   readonly refused: readonly string[];
 }
@@ -51,7 +59,8 @@ export function machine<S extends State>(start: S, spec: Spec<S>): Machine<S> {
     (spec.exit?.[from.kind as S['kind']] as ((was: S, to: S) => void) | undefined)?.(from, next);
     now = next;
     (spec.enter?.[next.kind as S['kind']] as ((now: S, from: S) => void) | undefined)?.(next, from);
-    spec.changed?.(next, from);
+    /* now, not next: the way in may have updated it */
+    spec.changed?.(now, from);
     return true;
   };
   return {
@@ -59,6 +68,13 @@ export function machine<S extends State>(start: S, spec: Spec<S>): Machine<S> {
     is: (...kinds) => kinds.includes(now.kind as S['kind']),
     may,
     get refused() { return refused; },
+    update: (next) => {
+      if (next.kind !== now.kind) { refused.push(`${now.kind} ⟳ ${next.kind}`); return false; }
+      const from = now;
+      now = next;
+      spec.changed?.(now, from);
+      return true;
+    },
     go: (next) => {
       if (moving) { queue.push(next); return false; }
       moving = true;

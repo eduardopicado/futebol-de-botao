@@ -111,7 +111,10 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   Only ready lets a finger or a button act; what a state needs (the
   computer's move, the shot clock) starts on the way in and stops on the
   way out, never in `render()`; and a flick always leaves playing, even on
-  an error, so a match never freezes. `data-state` shows it.
+  an error, so a match never freezes. `data-state` shows it. What belongs to
+  one kick is ready's own data (Cobertura armed, the shot clock's seconds),
+  changed with `update`, which leaves nothing; any way out of ready forgets
+  it, so the next taker never inherits it.
 - A screen schedules its timers through `lifetime()` (`src/lib/life.ts`) and
   ends it on unmount, so nothing it planned happens after it has been left. The
   router also cancels speech and stops sound effects on the way out.
@@ -241,8 +244,9 @@ src/game/sound-note.ts    "🔇 Tap for sound", when iOS has stopped it and it h
                           come back by itself
 src/lib/                  speech, sfx, audio (the commentator's recorded lines),
                           storage, crests, life, router, dom, machine (a
-                          state machine: one named state, the moves allowed,
-                          what happens on the way in and out), update and
+                          state machine: one named state and its data, the
+                          moves allowed, what happens on the way in and out,
+                          and `update` for its data in place), update and
                           update-flow (the "new version, tap to update" button
                           and its states), pad (game
                           controllers: the sticks, the d-pad through a
