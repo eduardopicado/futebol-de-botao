@@ -19,6 +19,22 @@ import type { Plain } from './teams';
     the one at the bottom (the camera behind that goal, the shot coming at it) */
 export type Attack = 'top' | 'bottom';
 
+/** The camera as states (board.ts runs them):
+ *   above ─▶ shot ─▶ holding ─▶ returning ─▶ above
+ *                ▲________|___________|   (another shot before it is back)
+ * above: straight down, the only state a finger may land in.
+ * shot: turning to the TV view, or there, while the shot plays.
+ * holding: the shot over, a moment on the goal or the miss (PACE.tvHold).
+ * returning: turning back; above again once it is there.
+ * A screen waits for above (board.flat) before it lets anyone flick. */
+export type Camera = { kind: 'above' } | { kind: 'shot'; attack: Attack } | { kind: 'holding'; attack: Attack } | { kind: 'returning'; attack: Attack };
+export const CAMERA_MOVES = {
+  above: ['shot'],
+  shot: ['holding'],
+  holding: ['returning', 'shot'],
+  returning: ['above', 'shot'],
+} as const;
+
 /** the camera: how far the table is tilted back (degrees), how much it is
     scaled up, the point it tilts about (table units), and the perspective's
     distance (table units) */
