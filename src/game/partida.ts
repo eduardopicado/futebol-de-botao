@@ -468,7 +468,8 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     /* a called shot (or a penalty) seen from the TV camera, back to above once it is over */
     if (called) board.tv(true, before.turn === 'a' ? 'top' : 'bottom');
     await board.play(play.frames, play.bumps, keepersOf(before), benchedOf(before), 1, big ? moment(play) : null);
-    if (called) life.later(() => board.tv(false), PACE.tvHold);
+    /* the shot over: the camera holds on it a moment, then turns back by itself */
+    if (called) board.tv(false);
     m = play.next;
     s.go({ kind: 'after' });
     node.dataset.event = play.event.kind;
@@ -486,6 +487,8 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     }
     await after(play.event, called, saved, golaco(play, before.turn), lift > 0);
     if (m.phase === 'over' || await whistle()) { s.go({ kind: 'over' }); return; }
+    /* nobody flicks until the table is flat again: a finger cannot land on a tilted one */
+    await board.flat();
     settle();
   }
 
