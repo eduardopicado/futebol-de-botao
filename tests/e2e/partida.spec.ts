@@ -714,6 +714,38 @@ test.describe('Partida', () => {
     });
   }
 
+  test('a called shot saved, play on: ready only once the camera is straight above, and a flick at once is taken', async ({ page }) => {
+    const watch = watchPage(page);
+    await open(page, chance());
+    await page.getByRole('button', { name: '📣 Pro gol!' }).click();
+    await page.getByRole('button', { name: '✋ Pronto' }).click();
+    /* every state the screen is in, and where the camera was as it got there */
+    await page.evaluate(() => {
+      const w = window as unknown as { __states: string[] };
+      w.__states = [];
+      const g = document.querySelector<HTMLElement>('.game')!;
+      new MutationObserver(() => {
+        const cam = document.querySelector<HTMLElement>('.bt-wrap')!.dataset.camera;
+        if (w.__states.at(-1)?.startsWith(`${g.dataset.state} `)) return;
+        w.__states.push(`${g.dataset.state} ${cam}`);
+      }).observe(g, { attributes: true, attributeFilter: ['data-state'] });
+    });
+    /* straight at the goleiro in the middle: saved */
+    await flick(page, 'a', 0, 0, -60);
+    await expect(page.locator('.bt-wrap')).toHaveAttribute('data-camera', 'shot');
+    await expect(game(page)).toHaveAttribute('data-state', 'ready', { timeout: 10000 });
+    await expect(game(page)).toHaveAttribute('data-phase', 'play');
+    /* ready came with the table flat, never while it was tilted */
+    await expect(page.locator('.bt-wrap')).toHaveAttribute('data-camera', 'above');
+    await expect(page.locator('.bt-table')).not.toHaveClass(/tv/);
+    const states = await page.evaluate(() => (window as unknown as { __states: string[] }).__states);
+    expect(states.filter((x) => x.startsWith('ready '))).toEqual(['ready above']);
+    /* and the first finger is a flick */
+    await flick(page, 'a', 0, 0, -30);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __states: string[] }).__states.filter((x) => x.startsWith('playing')).length)).toBe(2);
+    noProblems(watch);
+  });
+
   test('not armed, holding still lifts nothing: the same flick goes low, to the goleiro', async ({ page }) => {
     const ball = { x: 32, y: 22 };
     const me = { x: 32, y: 22 + R + BALL + 2 };
