@@ -351,7 +351,7 @@ test.describe('Pênaltis', () => {
     await page.addInitScript(() => { Math.random = () => 0.1; });
     await seed(page, {
       cup: { team: 'brazil', opponents: ['spain', 'italy', 'france'], results: [] },
-      'cup-penalties': { team: 'brazil', round: 0, us: 1, them: 1 },
+      'cup-tie': { kind: 'penalties', team: 'brazil', round: 0, us: 1, them: 1 },
       'shootout-setup': partWay('a', [true, false, true, true, false, false, true, false]),
     });
     await page.goto('/#/copa-penaltis');

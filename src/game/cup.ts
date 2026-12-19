@@ -43,8 +43,6 @@ const WON = 'cups-won';
 /* the cup as last written: a device that will not keep it (storage full or
    turned off) still plays a cup through, for as long as the app is open */
 let held: Cup | null = null;
-/* the final was won just now: the Copa's page celebrates it once, not on every visit */
-let fresh = false;
 
 const isScore = (r: unknown): r is { us: number; them: number } =>
   !!r && typeof r === 'object' && Number.isInteger((r as Result).us) && Number.isInteger((r as Result).them);
@@ -110,32 +108,103 @@ export function recordResult(played: Cup, result: Result): Cup {
   const now = cupNow();
   if (now && !same(now, played)) return c;
   keep(c);
-  if (stageOf(c) === 'won') {
-    write(WON, cupsWon() + 1);
-    fresh = true;
-  }
+  if (stageOf(c) === 'won') write(WON, cupsWon() + 1);
+  /* the tie is over: the next round's match, or the cup won, to celebrate */
+  tieGo(played, stageOf(c) === 'won' ? { kind: 'won' } : { kind: 'match' }, c);
   return c;
 }
 
-const PENS = 'cup-penalties';
+/* ── the tie ─────────────────────────────────────────────────────────── */
 
-/** a tie level after extra time, waiting for its penalties (penaltis.ts):
-    the cup's team and round, and the score */
+/**
+ * Where the tie being played stands, kept on the device under one key, so a
+ * reload loses none of it (iOS reloads an app that has been away a while):
+ *
+ *   match ── level after extra time ──▶ penalties (the score)
+ *   match or penalties ── full time, or the shootout over ──▶ match (the
+ *     next round's), or won (the final)
+ *   won ── the Copa's page seen ──▶ celebrated
+ *
+ * It was two things in two places: the score waiting for its penalties
+ * (stored), and "the cup was just won" (in memory), which a reload lost, so
+ * the cup won was never celebrated. And with the score waiting known only
+ * to the shootout, the Copa's page offered the match again: a shootout
+ * left, by mistake or not, meant the whole tie played again.
+ *
+ * Kept with the cup's team and round it belongs to: for any other, it is
+ * the round's match, still to play.
+ */
+export type TieStage =
+  | { kind: 'match' }
+  | { kind: 'penalties'; us: number; them: number }
+  | { kind: 'won' }
+  | { kind: 'celebrated' };
+
+export const TIE_MOVES = {
+  /* level after extra time; full time (the next round, or the cup won); or the match started again */
+  match: ['penalties', 'match', 'won'],
+  /* the shootout over (the next round, or the cup won); or the tie's match started again, by its address */
+  penalties: ['match', 'won'],
+  won: ['celebrated'],
+  celebrated: [],
+} as const satisfies Record<TieStage['kind'], readonly TieStage['kind'][]>;
+
+const TIE = 'cup-tie';
+type Kept = TieStage & { team: string; round: number };
+
+/* the tie as last moved, like `held`: the latest in this session, whatever the device keeps */
+let heldTie: Kept | null = null;
+const refusedTie: string[] = [];
+
+const isStage = (t: unknown): t is Kept => {
+  if (!t || typeof t !== 'object') return false;
+  const k = t as Partial<Kept> & { us?: unknown; them?: unknown };
+  if (typeof k.team !== 'string' || !Number.isInteger(k.round)) return false;
+  if (k.kind === 'penalties') return isScore(k) && k.us === k.them;
+  return k.kind === 'match' || k.kind === 'won' || k.kind === 'celebrated';
+};
+
+const stageFrom = (k: Kept): TieStage => k.kind === 'penalties' ? { kind: 'penalties', us: k.us, them: k.them } : { kind: k.kind };
+
+/** where this cup's tie stands */
+export function tieStage(c: Cup): TieStage {
+  const k = heldTie ?? read<unknown>(TIE, null);
+  if (!isStage(k) || k.team !== c.team || k.round !== c.results.length) return { kind: 'match' };
+  return stageFrom(k);
+}
+
+/** move the tie of the cup as it is (`from`) on, kept for the cup as it
+    will be (`to`: one more result, once a tie is over); false, and noted in
+    `tieRefused`, for a move the stage it is in does not allow */
+function tieGo(from: Cup, next: TieStage, to: Cup = from): boolean {
+  const now = tieStage(from).kind;
+  if (!(TIE_MOVES[now] as readonly string[]).includes(next.kind)) {
+    refusedTie.push(`${now} → ${next.kind}`);
+    return false;
+  }
+  heldTie = { ...next, team: to.team, round: to.results.length };
+  write(TIE, heldTie);
+  return true;
+}
+
+/** the moves refused so far, "from → to", for the tests */
+export const tieRefused = (): readonly string[] => refusedTie;
+
+/** a tie's match kicks off: nothing waits from before, if it is being played again */
+export const tieKicksOff = (c: Cup): void => { tieGo(c, { kind: 'match' }); };
+
+/** a tie level after extra time, waiting for its penalties (penaltis.ts) */
 export function levelAfterExtraTime(c: Cup, score: { us: number; them: number }): void {
-  write(PENS, { team: c.team, round: c.results.length, us: score.us, them: score.them });
+  tieGo(c, { kind: 'penalties', us: score.us, them: score.them });
 }
 
-/** the score of this cup's tie that is waiting for its penalties, if one is */
+/** the score of the cup's tie that is waiting for its penalties, if one is */
 export function waitingForPenalties(): { us: number; them: number } | null {
-  const p = read<{ team?: unknown; round?: unknown; us?: unknown; them?: unknown } | null>(PENS, null);
   const c = cupNow();
-  if (!p || typeof p !== 'object' || !c || stageOf(c) !== 'playing') return null;
-  if (p.team !== c.team || p.round !== c.results.length || !isScore(p) || p.us !== p.them) return null;
-  return { us: p.us, them: p.them };
+  if (!c || stageOf(c) !== 'playing') return null;
+  const t = tieStage(c);
+  return t.kind === 'penalties' ? { us: t.us, them: t.them } : null;
 }
-
-/** no tie is waiting for penalties: a tie's match has started again, or its shootout is over */
-export const noPenaltiesWaiting = (): void => write(PENS, null);
 
 /** what full time shouts, for how the cup stands after the tie */
 export function cupShout(c: Cup): string {
@@ -145,11 +214,11 @@ export function cupShout(c: Cup): string {
   return `Through to the ${ROUNDS[roundOf(c)].name.toLowerCase()}!`;
 }
 
-/** was the cup won just now? Asking says so once */
+/** was the cup won just now, and not yet celebrated? Asking says so once
+    (the Copa's page celebrates it), even after a reload in between */
 export function justWon(): boolean {
-  const was = fresh;
-  fresh = false;
-  return was;
+  const c = cupNow();
+  return !!c && tieStage(c).kind === 'won' && tieGo(c, { kind: 'celebrated' });
 }
 
 /** how many cups have been won on this device */

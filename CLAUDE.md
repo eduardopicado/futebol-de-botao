@@ -180,8 +180,11 @@ src/game/lineups.ts       the line-ups before a match or a shootout, as televisi
                           their rims; a match's penalties go without
 src/game/cup.ts           the Copa: three opponents drawn, a level for each round,
                           ties against the clock (penalties if still level), the
-                          results kept, the cups won
-src/game/copa.ts          the Copa's page: the rounds, the next match, the trophy
+                          results kept, the cups won; and where the tie being
+                          played stands (match, penalties, won, celebrated: one
+                          stored key, so a reload loses none of it)
+src/game/copa.ts          the Copa's page: the rounds, the next match (or its
+                          penalties, if a shootout was left), the trophy
 src/game/penaltis.ts      Pênaltis: a penalty shootout, two players or one
                           against the computer, or a Copa tie's penalties; the
                           line-ups (not for a match's penalties), the

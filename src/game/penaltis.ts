@@ -47,7 +47,7 @@ import { confetti } from './confetti';
 import { callTeam, narrate, narrationChoice } from './narration';
 import { celebrate } from './moment';
 import { PACE } from './pace';
-import { cupShout, noPenaltiesWaiting, recordResult, tieNow, waitingForPenalties } from './cup';
+import { cupShout, recordResult, tieNow, waitingForPenalties } from './cup';
 import { fromAMatch, lineupCard, showLineups } from './lineups';
 import { takerOf, theTakers } from './squads';
 import { kit, label, ourTeam, rivalFor, type Team } from './teams';
@@ -500,7 +500,6 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     /* a Copa tie: its result, with the shootout's, kept, and back to the cup */
     const pens = { us: shootoutGoals(s, 'a'), them: shootoutGoals(s, 'b') };
     const cup = tie && level0 ? recordResult(tie.cup, { ...level0, pens }) : null;
-    if (cup) noPenaltiesWaiting();
     const copa = el('button', { class: 'btn', type: 'button', text: '🏆 Back to the Copa' });
     copa.addEventListener('click', () => { sfx.tap(); go('copa'); });
     overlay.replaceChildren(el('div', { class: 'win', role: 'dialog', 'aria-label': 'Full time' },

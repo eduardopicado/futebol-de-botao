@@ -13,7 +13,7 @@ import { go } from '../lib/router';
 import { sfx } from '../lib/sfx';
 import { LEVEL_NAMES } from './choices';
 import { confetti } from './confetti';
-import { ROUNDS, cupNow, cupsWon, justWon, roundOf, stageOf, won, type Cup } from './cup';
+import { ROUNDS, cupNow, cupsWon, justWon, roundOf, stageOf, waitingForPenalties, won, type Cup } from './cup';
 import { narrate } from './narration';
 import { kit, label, teamById } from './teams';
 
@@ -49,7 +49,11 @@ export function mount(root: HTMLElement): () => void {
   /* how it ended comes first, above the rounds, so a phone shows it on opening */
   if (stage === 'playing') {
     const round = ROUNDS[roundOf(cup)];
-    const play = el('a', { class: 'btn big', href: '#/copa-jogo', text: `▶ Play the ${round.name.toLowerCase()}` });
+    /* level after extra time, and its shootout left before the end: the penalties, not the whole tie again */
+    const pens = waitingForPenalties();
+    const play = pens
+      ? el('a', { class: 'btn big', href: '#/copa-penaltis', text: `▶ The ${round.name.toLowerCase()}: penalties` })
+      : el('a', { class: 'btn big', href: '#/copa-jogo', text: `▶ Play the ${round.name.toLowerCase()}` });
     play.addEventListener('click', () => sfx.whistle());
     page.append(bracket(cup), el('div', { class: 'kick-row' }, play), el('div', { class: 'row copa-again' }, newCup('Start a new cup')));
   } else if (stage === 'won') {
@@ -80,9 +84,10 @@ function bracket(cup: Cup): HTMLElement {
   return el('ol', { class: 'copa-rounds' }, ...ROUNDS.map((r, i) => {
     const them = teamById(cup.opponents[i])!;
     const result = cup.results[i];
+    const pens = i === next ? waitingForPenalties() : null;
     const how = result
       ? `${won(result) ? 'Won' : 'Lost'} ${result.us} – ${result.them}${result.pens ? ` (${result.pens.us} – ${result.pens.them} on penalties)` : ''}`
-      : i === next ? 'Next' : 'To come';
+      : pens ? `${pens.us} – ${pens.them} after extra time: penalties next` : i === next ? 'Next' : 'To come';
     const state = result ? (won(result) ? 'won' : 'lost') : i === next ? 'next' : 'later';
     return el('li', { class: `copa-round ${state}`, 'data-round': String(i) },
       el('span', { class: 'copa-round-name', text: r.name }),

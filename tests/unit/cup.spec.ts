@@ -13,6 +13,12 @@ function fakeStorage(seed: Record<string, unknown> = {}, full = false) {
   };
 }
 
+/** what the device keeps now, for loading the app again from it: a reload */
+function kept(...keys: string[]): Record<string, unknown> {
+  const storage = (globalThis as unknown as { window: { localStorage: { getItem: (k: string) => string | null } } }).window.localStorage;
+  return Object.fromEntries(keys.flatMap((k) => { const v = storage.getItem(`fdb:${k}`); return v === null ? [] : [[k, JSON.parse(v)]]; }));
+}
+
 async function load(seed: Record<string, unknown> = {}, full = false) {
   vi.resetModules();
   vi.stubGlobal('window', { localStorage: fakeStorage(seed, full) });
@@ -77,12 +83,13 @@ describe('the Copa', () => {
   });
 
   it('a tie level after extra time waits for its penalties, for this cup and round only, until they are played', async () => {
-    const { newCup, recordResult, levelAfterExtraTime, waitingForPenalties, noPenaltiesWaiting, teamById } = await load();
+    const { newCup, recordResult, levelAfterExtraTime, waitingForPenalties, tieKicksOff, teamById } = await load();
     const c = newCup(teamById('brazil')!, seeded(5));
     expect(waitingForPenalties()).toBeNull();
     levelAfterExtraTime(c, { us: 1, them: 1 });
     expect(waitingForPenalties()).toEqual({ us: 1, them: 1 });
-    noPenaltiesWaiting();
+    /* the tie's match kicked off again, by its address: nothing waits from before */
+    tieKicksOff(c);
     expect(waitingForPenalties()).toBeNull();
     /* one saved for a round since played is no longer waiting */
     levelAfterExtraTime(c, { us: 1, them: 1 });
@@ -152,6 +159,51 @@ describe('the Copa', () => {
     recordResult(tieNow()!.cup, { us: 3, them: 0 });
     expect(justWon()).toBe(true);
     expect(justWon()).toBe(false);
+  });
+
+  it('the cup won is celebrated once, even when the app is reloaded before the Copa\'s page is seen', async () => {
+    const { tieNow, recordResult } = await load({ cup: { team: 'brazil', opponents: ['spain', 'italy', 'france'], results: [{ us: 3, them: 1 }, { us: 2, them: 1 }] } });
+    recordResult(tieNow()!.cup, { us: 3, them: 0 });
+    /* iOS reloads an app that has been away a while */
+    const again = await load(kept('cup', 'cup-tie'));
+    expect(again.justWon()).toBe(true);
+    expect(again.justWon()).toBe(false);
+    expect((await load(kept('cup', 'cup-tie'))).justWon()).toBe(false);
+  });
+
+  it('a tie goes match, penalties, then the next round\'s match or the cup won, then celebrated; any other move is refused', async () => {
+    const { newCup, teamById, tieStage, levelAfterExtraTime, recordResult, tieKicksOff, tieRefused, justWon } = await load();
+    let c = newCup(teamById('brazil')!, seeded(9));
+    expect(tieStage(c)).toEqual({ kind: 'match' });
+    levelAfterExtraTime(c, { us: 1, them: 1 });
+    expect(tieStage(c)).toEqual({ kind: 'penalties', us: 1, them: 1 });
+    /* level again, with penalties already waiting, is no move: the score waiting stays */
+    levelAfterExtraTime(c, { us: 2, them: 2 });
+    expect(tieRefused()).toEqual(['penalties → penalties']);
+    expect(tieStage(c)).toEqual({ kind: 'penalties', us: 1, them: 1 });
+    c = recordResult(c, { us: 1, them: 1, pens: { us: 4, them: 2 } });
+    /* the semi-final's match, to play */
+    expect(tieStage(c)).toEqual({ kind: 'match' });
+    c = recordResult(c, { us: 2, them: 0 });
+    c = recordResult(c, { us: 1, them: 0 });
+    expect(tieStage(c)).toEqual({ kind: 'won' });
+    expect(justWon()).toBe(true);
+    expect(tieStage(c)).toEqual({ kind: 'celebrated' });
+    /* a cup won and celebrated has no match to kick off */
+    tieKicksOff(c);
+    expect(tieRefused()).toEqual(['penalties → penalties', 'celebrated → match']);
+  });
+
+  it('a tie kept for another cup or round, or one that is not one, is the round\'s match still to play', async () => {
+    const cup = { team: 'brazil', opponents: ['spain', 'italy', 'france'], results: [] };
+    const stage = async (tie: unknown) => { const l = await load({ cup, 'cup-tie': tie }); return l.tieStage(l.cupNow()!); };
+    expect(await stage({ kind: 'penalties', team: 'brazil', round: 0, us: 1, them: 1 })).toEqual({ kind: 'penalties', us: 1, them: 1 });
+    expect(await stage({ kind: 'penalties', team: 'spain', round: 0, us: 1, them: 1 })).toEqual({ kind: 'match' });
+    expect(await stage({ kind: 'penalties', team: 'brazil', round: 1, us: 1, them: 1 })).toEqual({ kind: 'match' });
+    /* not level: no shootout waits for that */
+    expect(await stage({ kind: 'penalties', team: 'brazil', round: 0, us: 2, them: 1 })).toEqual({ kind: 'match' });
+    expect(await stage({ kind: 'half-time', team: 'brazil', round: 0 })).toEqual({ kind: 'match' });
+    expect(await stage('penalties')).toEqual({ kind: 'match' });
   });
 
   it('a result for a cup that is no longer the one on the device is not written into the new one', async () => {
