@@ -49,7 +49,12 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   table for a called shot or a penalty while nothing can be flicked, draws
   what stands up (goals, goleiros, the ball) on a flat layer from the same
   camera, and is back to straight above before a finger can land. Never
-  under Reduce Motion.
+  under Reduce Motion. It is a machine in `board.ts` (above, shot, holding,
+  returning: `CAMERA_MOVES`, `data-camera`): a screen turns it on for the
+  shot and off after it, the camera holds on the goal or the miss
+  (`PACE.tvHold`) and turns back by itself, and the screen waits for
+  `board.flat()` before anyone may flick. The camera and the close-up are
+  worked out in pixels, so again whenever the table resizes.
 - The rules of a match live in `src/content/match.ts` and nowhere else, pure
   and unit-tested; a screen asks it what a flick led to. Side a plays up the
   table from the bottom, side b down it; the physics always sees the side
@@ -222,7 +227,8 @@ src/game/narration.ts     the commentator ("Goooool do Brasil!", "Na trave!")
 src/game/confetti.ts      confetti in the winners' colours, over a win
 src/game/moment.ts        a goal felt: a flash, the table shaking, GOOOL! in the
                           scorer's colours
-src/game/camera.ts        the TV camera for a called shot: the tilt, and the goals,
+src/game/camera.ts        the TV camera for a called shot: its states (above, shot,
+                          holding, returning), the tilt, and the goals,
                           goleiros and ball standing where it puts them
 src/game/pace.ts          how long the game waits between things, in one place
 src/game/sound-note.ts    "🔇 Tap for sound", when iOS has stopped it and it has not

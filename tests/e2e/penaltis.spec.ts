@@ -293,10 +293,17 @@ test.describe('Pênaltis', () => {
     await kick(page, 'a', 0, 30);
     /* the next kick, at the bottom goal: closed in on that end */
     await expect(game(page)).toHaveAttribute('data-turn', 'b', { timeout: 8000 });
-    await expect.poll(async () => {
+    const bottomGap = async (): Promise<number> => {
       const [t2, w2] = [(await page.locator('.bt-table').boundingBox())!, (await wrap.boundingBox())!];
       return Math.abs(t2.y + t2.height - (w2.y + w2.height));
-    }).toBeLessThan(2);
+    };
+    await expect.poll(bottomGap).toBeLessThan(2);
+    /* the iPad turned while closed in, and back: worked out again for the new size, the bottom edge kept */
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: size.height, height: size.width });
+    await expect.poll(bottomGap).toBeLessThan(2);
+    await page.setViewportSize(size);
+    await expect.poll(bottomGap).toBeLessThan(2);
     noProblems(watch);
   });
 

@@ -1,10 +1,12 @@
 /* The TV camera: straight above it changes nothing; tilted, what stands up
-   is drawn above its foot, the far end smaller, the near things last; and
-   the CSS that tilts the table is the same camera. */
+   is drawn above its foot, the far end smaller, the near things last; the
+   CSS that tilts the table is the same camera; and its states, a shot to
+   straight above again. */
 
 import { describe, expect, it } from 'vitest';
 import { BAR, GOLEIROS, L, MOUTH, W } from '../../src/content/botao';
-import { ballPiece, camAt, cssOf, goalPieces, goleiroPiece, project } from '../../src/game/camera';
+import { CAMERA_MOVES, ballPiece, camAt, cssOf, goalPieces, goleiroPiece, project, type Camera } from '../../src/game/camera';
+import { machine } from '../../src/lib/machine';
 
 describe('the TV camera', () => {
   it('straight above, every point of the felt is where it was', () => {
@@ -106,5 +108,36 @@ describe('the TV camera', () => {
     const [s0, b0] = ballPiece(cam, { x: 32, y: 20 }).shapes;
     if (s0.kind !== 'ellipse' || b0.kind !== 'ellipse') throw new Error('ellipses');
     expect(Math.abs(b0.at.y - s0.at.y)).toBeLessThan(0.3);
+  });
+});
+
+describe('the camera as states', () => {
+  const run = (moves: Camera[]) => {
+    const c = machine<Camera>({ kind: 'above' }, { moves: CAMERA_MOVES });
+    for (const m of moves) c.go(m);
+    return c;
+  };
+
+  it('a shot: onto it, holding on it after, back, and straight above again', () => {
+    const c = run([{ kind: 'shot', attack: 'top' }, { kind: 'holding', attack: 'top' }, { kind: 'returning', attack: 'top' }, { kind: 'above' }]);
+    expect(c.now.kind).toBe('above');
+    expect(c.refused).toEqual([]);
+  });
+
+  it('never straight from a shot to above: it holds, then turns back', () => {
+    const c = run([{ kind: 'shot', attack: 'bottom' }, { kind: 'above' }, { kind: 'returning', attack: 'bottom' }]);
+    expect(c.now.kind).toBe('shot');
+    expect(c.refused).toEqual(['shot → above', 'shot → returning']);
+  });
+
+  it('another shot before it is back turns it round again', () => {
+    expect(run([{ kind: 'shot', attack: 'top' }, { kind: 'holding', attack: 'top' }, { kind: 'shot', attack: 'bottom' }]).now).toEqual({ kind: 'shot', attack: 'bottom' });
+    expect(run([{ kind: 'shot', attack: 'top' }, { kind: 'holding', attack: 'top' }, { kind: 'returning', attack: 'top' }, { kind: 'shot', attack: 'top' }]).now.kind).toBe('shot');
+  });
+
+  it('only above lets a finger land: no hold or return without a shot first', () => {
+    const c = run([{ kind: 'holding', attack: 'top' }, { kind: 'returning', attack: 'top' }]);
+    expect(c.now.kind).toBe('above');
+    expect(c.refused).toEqual(['above → holding', 'above → returning']);
   });
 });
