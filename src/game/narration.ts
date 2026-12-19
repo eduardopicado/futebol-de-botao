@@ -72,17 +72,38 @@ export function callFor(moment: Moment, team: Team, lang: 'pt' | 'en'): string {
   return moment === 'golaco' ? enGolaco(name) : enGoal(name);
 }
 
+/** what comes after a call, only if the call was heard: a line cut off by
+    the next one is not followed up, late, over whatever is happening by then */
+export const ifHeard = (fn: () => void) => (heard: boolean): void => { if (heard) fn(); };
+
+/** a call is over: heard to the end (true), or cut off (false) */
+type Then = (heard: boolean) => void;
+type Later = (fn: () => void, ms: number) => void;
+
+/** `then`, once, whichever comes first: the line's end, its being cut off,
+    or the wait. Through the screen's own timers, so nothing follows a line
+    once the screen has been left (leaving cuts it) */
+function once(then: Then, later: Later): (heard: boolean) => void {
+  let done = false;
+  return (heard) => { if (!done) { done = true; later(() => then(heard), 0); } };
+}
+
 /**
  * Shout the moment, then whatever comes next; a goal with the scorer's name
- * after it, when there is one: "Goooool do Brasil! Vinícius Júnior!". `then` runs once the call is
- * over — or after a short wait, since some speech engines never say they
- * have finished — so the word is never lost.
+ * after it, when there is one: "Goooool do Brasil! Vinícius Júnior!".
+ *
+ * `then` runs once, told whether the call was heard: true once it is over,
+ * or after a short wait, since some speech engines never say they have
+ * finished; false if it was cut off by the next line. Something that has to
+ * happen either way (the shootout's next kick) goes on regardless; words
+ * that were to follow the call are dropped (`ifHeard`).
  */
-export function narrate(moment: Moment, team: Team, then: () => void, later: (fn: () => void, ms: number) => void, scorer = ''): void {
+export function narrate(moment: Moment, team: Team, then: Then, later: Later, scorer = ''): void {
   const choice = narrationChoice();
-  if (choice === 'off') { then(); return; }
-  let done = false;
-  const next = (): void => { if (!done) { done = true; then(); } };
+  if (choice === 'off') { then(true); return; }
+  const next = once(then, later);
+  const heard = (): void => next(true);
+  const cut = (): void => next(false);
   /* in Portuguese when there is a recording of the line or a voice to say it,
      and in English otherwise */
   const pt = choice === 'pt' ? callFor(moment, team, 'pt') : '';
@@ -91,23 +112,22 @@ export function narrate(moment: Moment, team: Team, then: () => void, later: (fn
      a name the players can change never is. In Portuguese where the device
      can say it, and otherwise in the voice it has, as a name still sounds */
   const name = (moment === 'goal' || moment === 'golaco') && scorer ? `${scorer}!` : '';
-  const sayName = (): void => say(name, { lang: lang && canSpeak(lang) ? lang : undefined, onEnd: next });
-  say(call, { lang, onEnd: name ? sayName : next });
-  later(next, (hasClip(call) ? RECORDED : SPOKEN) + (name ? NAME : 0));
+  const sayName = (): void => say(name, { lang: lang && canSpeak(lang) ? lang : undefined, onEnd: heard, onCut: cut });
+  say(call, { lang, onEnd: name ? sayName : heard, onCut: cut });
+  later(heard, (hasClip(call) ? RECORDED : SPOKEN) + (name ? NAME : 0));
 }
 
 /** a real team's name on its own, called by the commentator: who kicks off,
     who takes the first penalty. In his recorded voice in the language he
     speaks; nothing for a made-up side or with no commentator */
-export function callTeam(team: Team, then: () => void, later: (fn: () => void, ms: number) => void): void {
+export function callTeam(team: Team, then: Then, later: Later): void {
   const choice = narrationChoice();
-  if (choice === 'off' || !real(team)) { then(); return; }
-  let done = false;
-  const next = (): void => { if (!done) { done = true; then(); } };
+  if (choice === 'off' || !real(team)) { then(true); return; }
+  const next = once(then, later);
   const pt = choice === 'pt' && team.pt ? ptTeam(team.pt) : '';
   const [line, lang] = pt && (hasClip(pt) || canSpeak(PT)) ? [pt, PT] : [enTeam(team.name), undefined];
-  say(line, { lang, onEnd: next });
-  later(next, hasClip(line) ? RECORDED : SPOKEN);
+  say(line, { lang, onEnd: () => next(true), onCut: () => next(false) });
+  later(() => next(true), hasClip(line) ? RECORDED : SPOKEN);
 }
 
 /** "Pro gol!": a shot called, by a player or the computer, shouted in the
@@ -120,8 +140,8 @@ export function shoutCall(): void {
 }
 
 /* how long to give the call before going on regardless, in milliseconds: a
-   recording reports its end, and this only covers one that fails without
-   saying so, so it is longer than the longest of them ("Goooool do
+   recording reports its end (and a line cut off says so at once), and this
+   only covers one that fails without saying so, so it is longer than the longest of them ("Goooool do
    Manchester United!", 3.3 s); the device voice, which may never report it,
    gets less; and a name after the call, a little more */
 const RECORDED = 4000;
