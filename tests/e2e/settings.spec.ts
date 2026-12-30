@@ -224,6 +224,13 @@ test.describe('Picking teams', () => {
     await page.getByRole('link', { name: '🤖 1 player' }).click();
     const yours = page.getByRole('group', { name: 'Your team' });
     const theirs = page.getByRole('group', { name: 'The computer plays' });
+    await expect(yours.locator('[data-team="brazil"] .pk-shorts')).toHaveAttribute('fill', '#1F3FA8');
+    await expect(yours.locator('[data-team="australia"] .pk-shorts')).toHaveAttribute('fill', '#00843D');
+    await expect(theirs.locator('[data-team="any"] .pk-kit')).toHaveCount(0);
+    const list = (await page.locator('.pick-list').boundingBox())!;
+    const kick = (await page.locator('.btn.kick').boundingBox())!;
+    expect(list.y + list.height).toBeLessThanOrEqual(kick.y);
+    expect(kick.y + kick.height).toBeLessThanOrEqual(page.viewportSize()!.height);
     await yours.getByRole('button', { name: 'Brazil' }).click();
     await expect(yours.getByRole('button', { name: 'Brazil' })).toHaveAttribute('aria-pressed', 'true');
     /* the computer cannot play as Brazil too */
@@ -231,8 +238,11 @@ test.describe('Picking teams', () => {
     await theirs.getByRole('button', { name: 'Argentina' }).click();
     await page.getByRole('button', { name: '▶ Kick off' }).click();
     await expect(page).toHaveURL(/#\/computador$/);
-    await expect(page.locator('.match-score')).toContainText('🇧🇷');
-    await expect(page.locator('.match-score')).toContainText('🇦🇷');
+    const score = page.locator('.match-score');
+    await expect(score).toHaveAccessibleName('Brazil 0, Argentina 0');
+    await expect(score.locator('.team-flag[data-country="brazil"]')).toBeVisible();
+    await expect(score.locator('.team-flag[data-country="argentina"]')).toBeVisible();
+    await expect(score.locator('.pk-kit')).toHaveCount(0);
     await expect(page.locator('.bt-btn.us .bt-face').first()).toHaveAttribute('fill', '#FFD500');
     await expect(page.locator('.bt-btn.them .bt-face').first()).toHaveAttribute('fill', '#75AADB');
     /* kept: the same picks next time */
@@ -293,9 +303,18 @@ test.describe('Picking teams', () => {
     await expect(add).toHaveText('📷 Change crest: Palmeiras');
     /* on its shirt on both sides */
     await expect(page.locator('.team[data-team="palmeiras"] .pk-crest')).toHaveCount(2);
+    await expect(page.locator('.team[data-team="palmeiras"] .pk-shorts')).toHaveCount(2);
     expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('fdb:crests') ?? '{}')))).toEqual(['palmeiras']);
     /* Anyone, at the top, has no crest to add */
     await expect(page.locator('.crest-btn').nth(1)).toBeHidden();
+    await page.getByRole('group', { name: 'Player at the top' }).getByRole('button', { name: 'Flamengo' }).click();
+    await page.getByRole('button', { name: '▶ Kick off' }).click();
+    const sides = page.locator('.score-side');
+    await expect(sides.first().locator('.team-crest')).toBeVisible();
+    await expect(sides.first().locator('.pk-kit')).toHaveCount(0);
+    await expect(sides.last().locator('.pk-kit')).toBeVisible();
+    await expect(sides.last().locator('.pk-shorts')).toHaveCount(0);
+    await expect(page.locator('.match-score')).toHaveAccessibleName('Palmeiras 0, Flamengo 0');
     noProblems(watch);
   });
 

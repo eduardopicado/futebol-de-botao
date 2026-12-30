@@ -17,7 +17,7 @@
  * guide-like stays drawn once no button is held. */
 
 import { el, svg } from '../lib/dom';
-import type { Life } from '../lib/life';
+import { playTime, type Life } from '../lib/life';
 import { sfx, watching, type Watching } from '../lib/sfx';
 import { supportersOn } from './choices';
 import { BALL, GOLEIROS, KEEPER_RX, L, MAX_SPEED, MOUTH, PULL, R, TRAY_AT, VIEW, W, flickFor, nearGoal, type Bump, type Flick, type Goleiro, type Point } from '../content/botao';
@@ -255,7 +255,7 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
     const frame = (): void => {
       pending = null;
       if (!life.alive()) { running = false; return; }
-      const k = Math.min(1, (performance.now() - start) / ms);
+      const k = Math.min(1, (playTime() - start) / ms);
       at = from + (to - from) * k;
       applyCam();
       if (k < 1) { pending = life.later(frame, 16); return; }
@@ -271,7 +271,7 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
         if (at === target) { stop(); arrived(target); return; }
         if (still) { stop(); at = target; applyCam(); arrived(target); return; }
         from = at;
-        start = performance.now();
+        start = playTime();
         if (!running) { running = true; frame(); }
       },
     };
@@ -437,7 +437,7 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
 
   const play = (frames: Scene[], bumps: { what: Bump; frame: number }[], keepers: Keepers, benched: Benched[] = [], speed = 1, slowAt: number | null = null): Promise<void> =>
     new Promise((done) => {
-      const start = performance.now();
+      const start = playTime();
       /* the moment is only slowed under the TV camera, where the ball can be
          seen going in; from straight above it only made the game wait */
       if (!camera.is('shot')) slowAt = null;
@@ -452,7 +452,7 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
       const crowd = supporters() ?? watching();
       const tick = (): void => {
         if (!life.alive()) { crowd.done(); return; }
-        const now = performance.now() - start;
+        const now = playTime() - start;
         while (shown < frames.length - 1 && at[shown + 1] <= now) shown += 1;
         const i = shown;
         const f = frames[i];
@@ -759,6 +759,8 @@ export function makeBoard(life: Life, label: string, goleiro: Goleiro = GOLEIROS
     samples = []; pushing = false;
     if (padHolds()) hold.go({ kind: 'idle' });
   };
+  /* A pointer captured before rotation must never shoot on release. */
+  life.onPause(() => { unpick(); letGo(); });
   /** the aim dropped, the button still picked */
   const unaim = (): void => {
     samples = []; pushing = false;

@@ -143,6 +143,24 @@ html { background: #0E3A32; }
 .wrap { max-width: 720px; margin: 0 auto; }
 .wrap.wide { max-width: 880px; }
 
+/* Keep the page laid out behind the iPhone rotation prompt, so the table
+   and the camera can resize without remounting the current match. */
+.phone-turned { overflow: hidden; }
+.phone-turned .app { visibility: hidden; }
+.phone-turned .app * { animation-play-state: paused !important; }
+.turn-phone::backdrop { background: rgba(3, 24, 24, .78); }
+.turn-phone {
+  width: min(460px, 78vw); max-height: 90svh; text-align: center;
+  padding: clamp(12px, 5svh, 28px) 20px; border-radius: 24px;
+  border: 1px solid #497263; border-top: 4px solid var(--mustard);
+  background: linear-gradient(165deg, #10463d, #082622); color: var(--paper);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .4);
+}
+.turn-note svg { height: clamp(48px, 22svh, 100px); color: var(--mustard); }
+.turn-note h2 { margin: 6px 0; font: 800 clamp(24px, 5vw, 34px)/1.1 var(--display); }
+.turn-note p { margin: 0; color: var(--on-deep-soft); }
+.turn-note h2 span, .turn-panel:empty { display: none; }
+
 /* ── type ─────────────────────────────────────────────────────────────── */
 
 h1 {
@@ -275,12 +293,12 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
   .game .bt-say::before, .game .bt-say::after { display: none; }
 }
 .score {
-  display: flex; align-items: center; gap: 8px; flex: none;
+  display: flex; align-items: center; gap: 8px; flex: none; margin: 0;
   min-width: var(--tap); height: var(--tap); padding: 0 14px; border-radius: 16px;
   background: rgba(8, 32, 28, .78); border: 2px solid rgba(243, 178, 41, .5);
   font: 800 22px var(--display);
 }
-.score span:last-child { color: var(--mustard); }
+.score:not(.match-score) span:last-child { color: var(--mustard); }
 .score .lbl { width: auto; margin: 0; }
 /* what to do, and then what happened: always above the table (below it,
    the words fell off the bottom of the screen) */
@@ -304,8 +322,7 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 .bt-say::before { right: 100%; margin-right: 4px; }
 .bt-say::after { left: 100%; margin-left: 4px; transform: scaleX(-1); }
 @media (max-width: 700px) { .bt-say::before, .bt-say::after { display: none; } }
-/* a match (partida.ts): the table gets the screen. One row above it: ←, the
-   note and the score; on a phone the note takes a row of its own under them */
+/* A match (partida.ts) has a single header for Back, the note and score. */
 .game.match { grid-template-rows: auto minmax(0, 1fr); }
 .game.match .topbar { align-items: center; }
 .game.match .topbar .bt-say { flex: 1; min-width: 0; width: auto; min-height: var(--tap); font-size: clamp(14px, 2.1vw, 18px); }
@@ -325,23 +342,25 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
   position: absolute; z-index: 3; width: 33%; height: 10.4%;
   display: flex; align-items: center; gap: 4px 10px; pointer-events: none;
 }
-.bt-corner.titles { top: 0; right: 0; height: 5.2%; flex-direction: column; flex-wrap: nowrap; gap: 1px; align-items: flex-end; justify-content: flex-end; padding: 0 6px 2px 0; text-align: right; white-space: nowrap; }
+.bt-corner.titles { top: 0; right: 0; height: 5.2%; display: flex; flex-direction: column; gap: 1px; align-items: flex-end; justify-content: flex-end; padding: 0 6px 2px 0; text-align: right; white-space: nowrap; }
 .bt-corner.titles h1 { margin: 0; font-size: clamp(13px, 2.4vw, 20px); line-height: 1.05; }
-.bt-corner.titles .bt-touches { font-size: clamp(11px, 1.9vw, 15px); gap: 5px; }
+.bt-corner.titles .bt-touches { font-size: clamp(11px, 1.9vw, 15px); gap: 5px; max-width: 100%; white-space: normal; }
+.bt-corner .bt-pips { flex: none; }
+.match[data-phase="placing"] .bt-pips { display: none; }
 .bt-corner.clock { bottom: 0; left: 0; align-items: flex-end; padding: 0 0 2px 6px; }
-@media (max-width: 700px) {
+@media (max-width: 700px), (min-aspect-ratio: 5/4) and (max-height: 720px) {
   /* on a phone the corner is one line deep: whose turn and the touches */
   .bt-corner.titles h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bt-corner .bt-pip { width: 9px; height: 9px; border-width: 2px; }
   .bt-corner .bt-pips { gap: 3px; }
   .bt-corner .bt-clock { font-size: 11px; }
+  .bt-dock .btn, .bt-dock .btn.call { padding-inline: 10px; font-size: 14px; }
 }
 /* each side's own buttons ("Pro gol!", Pronto, Cobertura) at its own end, on
    the right of its goal as it sits: the side at the top reads its upside down */
 .bt-dock.a { bottom: 0; right: 0; justify-content: flex-end; align-items: flex-end; padding: 0 4px 4px 0; }
 .bt-dock.b { top: 0; left: 0; justify-content: flex-end; align-items: flex-end; padding: 0 4px 4px 0; transform: rotate(180deg); }
-.bt-dock .btn { pointer-events: auto; min-height: var(--tap); white-space: nowrap; }
-@media (max-width: 700px) { .bt-dock .btn { padding-inline: 10px; font-size: 14px; } .bt-dock .btn.call { font-size: 14px; } }
+.bt-dock .btn { pointer-events: auto; min-height: var(--tap); min-width: var(--tap); white-space: nowrap; }
 .bt-stage { container-type: size; display: grid; place-items: center; min-height: 0; position: relative; }
 /* the note's buttons ("Pro gol!", Pronto) beside its words; the whole note
    turns round to face the player at the top when it is talking to them */
@@ -349,7 +368,7 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 .bt-say .say-actions:empty { display: none; }
 .bt-say .say-actions .btn { min-height: var(--tap); }
 .bt-say.flip { transform: rotate(179.4deg); }
-/* "Pro gol!", the call players forget most: red on the cream note, a gold
+/* "Pro gol!", the call players forget most: red beside the net, a gold
    ring beating out from it and its 📣 shaking, until it is tapped. Nothing
    in it changes size or place, so a finger (or a test) always meets it
    where it is; under Reduce Motion it stays still, red with a gold ring */
@@ -369,7 +388,23 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
   .btn.call, .btn.call .horn { animation: none; }
   .btn.call { box-shadow: 0 4px 0 #8E2410, 0 0 0 3px var(--mustard); }
 }
-.match-score { font-size: 20px; white-space: nowrap; }
+.scoreboard { flex: none; }
+.match-score { font-size: 20px; white-space: nowrap; padding-inline: 10px; }
+.score-side { display: grid; place-items: center; }
+.score-digits { font-weight: 800; font-variant-numeric: tabular-nums; }
+.score-title, .score-info, .score-name { display: none; }
+.team-mark {
+  flex: none; display: grid; grid-template: 100% / 100%; place-items: center; width: 26px; aspect-ratio: 1;
+  filter: drop-shadow(0 2px 1px #0004);
+}
+.team-mark .pk-kit, .team-crest { width: 100%; height: 100%; }
+.team-crest { object-fit: contain; border-radius: 15%; background: #fff; }
+.team-flag { display: block; width: 100%; border-radius: 10% / 15%; outline: 1px solid #fff4; }
+.call-tip:not([hidden]) {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  display: grid; place-items: center; padding-inline: 6px; text-wrap: balance;
+  background: #ffda78; color: var(--deep-3);
+}
 .whose { font-family: var(--reading); }
 /* over the table: the coin toss, and full time */
 .bt-overlay { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; pointer-events: none; }
@@ -389,16 +424,17 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 .win .row { justify-content: center; margin-top: 6px; }
 /* the line-ups, before the coin toss, as television shows them: a tap
    anywhere goes on (partida.ts), so the whole overlay takes it meanwhile */
-.bt-overlay.tap { pointer-events: auto; }
+.bt-overlay.tap { pointer-events: auto; grid-template-rows: minmax(0, 1fr); }
 .lineups {
   pointer-events: auto; position: relative; overflow: hidden;
-  display: grid; justify-items: center; gap: 12px; width: min(94%, 520px);
+  display: grid; justify-items: center; gap: 12px; width: min(94%, 520px); max-height: 100%;
   padding: 16px 12px 20px; border-radius: var(--radius); color: var(--on-deep);
   background: rgba(8, 32, 28, .94); border: 2px solid rgba(243, 178, 41, .7); box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
 }
 .lu-title { margin: 0; text-align: center; font: 800 28px / 1 var(--display); color: var(--mustard); }
 .lu-title small { display: block; margin-bottom: 4px; font: 700 13px / 1.2 var(--reading); letter-spacing: .12em; text-transform: uppercase; color: var(--on-deep-soft); }
 .lu-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+.lineups .lu-teams { overflow: hidden auto; min-height: 0; }
 /* each side under a bar in its colour on the table: its ring, its touches */
 .lu-team { min-width: 0; display: grid; align-content: start; gap: 10px; padding-top: 10px; border-top: 4px solid var(--side-a); }
 .lu-team.b { border-top-color: var(--side-b); }
@@ -432,17 +468,71 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
   .lineups { gap: 8px; padding: 12px 10px 16px; }
   .lu-title { font-size: 24px; }
   .lu-team { gap: 6px; padding-top: 8px; }
-  .lu-team .pk-kit { width: 34px; height: 34px; }
+  .lu-team .pk-kit { width: 42px; height: 42px; }
   .lu-team h2 { font-size: 17px; }
   .lu-team ol { gap: 4px; }
   .lu-row { gap: 6px; min-height: 26px; font-size: 14px; }
   .lu-n { width: 26px; height: 26px; font-size: 12px; }
   .lu-note { font-size: 13px; }
 }
+@media (max-width: 480px) and (max-height: 600px) {
+  .lineups { gap: 6px; padding-block: 7px 12px; }
+  .lineups .lu-team { gap: 3px; padding-top: 5px; }
+  .lineups .lu-row { font-size: 13px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .lu-row { animation: none; }
   .lu-bar { display: none; }
 }
+
+/* Sideways iPhone. Keep the score and rotation instruction in view while
+   the lists scroll together if long names need extra lines. */
+.turn-phone[open]:has(.paused-lineups) {
+  --edge: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  inset: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  width: min(760px, 100vw - 24px - 2 * var(--edge));
+  max-width: none; max-height: calc(100svh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden;
+  border: 1px solid #ffffff3d; border-radius: 20px; padding: 0;
+  background: linear-gradient(155deg, #103f38, #062420);
+}
+.night .turn-phone:has(.paused-lineups) { background: linear-gradient(155deg, #143745, #081c2b); }
+.turn-panel { overflow-y: auto; overscroll-behavior: contain; }
+.turn-panel:focus-visible { outline: none; }
+.turn-phone:has(.turn-panel:focus-visible) { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.pause-score {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: center;
+  position: sticky; top: 0; z-index: 1; padding: clamp(5px, 2svh, 10px) 16px;
+  background: linear-gradient(90deg, var(--side-a) 50%, #ff8b75 50%) top / 100% 4px no-repeat, #062623;
+  border-bottom: 1px solid #ffffff24;
+}
+.pause-team { display: flex; align-items: center; gap: 10px; text-align: left; }
+.pause-team:last-child { flex-direction: row-reverse; text-align: right; }
+.pause-team .team-mark { width: clamp(30px, 12svh, 46px); }
+.pause-team h3 { margin: 0; overflow-wrap: anywhere; font: 800 clamp(17px, 3.4vw, 25px)/1 var(--display); }
+.pause-score small { display: block; font: 800 12px/1.2 var(--display); letter-spacing: .12em; color: #ffcf5b; text-transform: uppercase; }
+.pause-score strong { display: block; font: 800 clamp(24px, 9svh, 36px)/1 var(--display); font-variant-numeric: tabular-nums; }
+.paused-lineups .lu-teams { gap: 0; padding-block: clamp(3px, 2svh, 10px); }
+.paused-lineups .lu-team { border: 0; padding: 0 clamp(9px, 2.4vw, 20px); }
+.paused-lineups .lu-team.b { border-left: 1px solid #ffffff30; }
+.paused-lineups ol { gap: 0; }
+.paused-lineups .lu-row {
+  animation: none; min-height: clamp(25px, 9.4svh, 40px); text-align: left;
+  font-size: clamp(14px, 2.2vw, 17px);
+}
+.paused-lineups .b .lu-row { text-align: right; }
+.paused-lineups .lu-row + .lu-row { border-top: 1px solid #ffffff16; }
+.paused-lineups .lu-n { width: clamp(21px, 7.5svh, 29px); height: auto; aspect-ratio: 1; }
+.lu-role { margin-left: auto; flex: none; font-size: 12px; color: #abd5c8; }
+.b .lu-role { margin: 0 auto 0 0; }
+.turn-panel:not(:empty) + .turn-note {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: #00171380; border-top: 1px solid #ffffff24; padding: clamp(5px, 1.8svh, 9px) 8px;
+}
+.turn-panel:not(:empty) + .turn-note svg { height: clamp(25px, 9svh, 38px); }
+.turn-panel:not(:empty) + .turn-note h2 { margin: 0; font-size: clamp(16px, 2.6vw, 20px); color: #ffcf5b; }
+.turn-panel:not(:empty) + .turn-note h2 span { display: inline; }
+.turn-panel:not(:empty) + .turn-note p { display: none; }
 /* confetti in the winners' colours, falling once */
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
 .confetti i {
@@ -660,19 +750,28 @@ label.btn input[type="file"] { position: absolute; top: 0; left: 0; width: 1px; 
 
 /* ── picking teams ────────────────────────────────────────────────────── */
 
+/* Only the choices scroll. Kick off and any colour clash warning have
+   their own row so no part of a kit or its focus ring sits under them. */
+.app:has(> .pick) { height: 100dvh; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
+.pick { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.pick-list { overflow-y: auto; scroll-padding-block: 8px; }
+.pick-list .panel:first-child { margin-top: 0; }
+.kick-row { display: grid; justify-items: center; gap: 8px; padding-top: 10px; }
+.kick-row .btn.big { padding-block: 9px; min-height: 54px; }
+.pick .said:empty { display: none; }
+.kick-row .pick-warn { margin: 0; font-size: 15px; }
 .pick .teams, .settings .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .team {
-  display: grid; justify-items: center; gap: 4px; padding: 8px 4px; min-height: var(--tap); cursor: pointer;
+  display: grid; justify-items: center; align-content: center; gap: 4px; padding: 4px; min-height: var(--tap); cursor: pointer;
   border-radius: 14px; border: 2px solid rgba(255, 246, 231, .18); background: rgba(255, 246, 231, .06); color: var(--on-deep);
   font: 700 13px var(--reading);
 }
 .team[aria-pressed="true"] { border-color: var(--mustard); background: rgba(243, 178, 41, .22); }
 .team:disabled { opacity: .35; cursor: default; }
-.team .any { font-size: 32px; line-height: 44px; }
+.team .any { font-size: 32px; line-height: 52px; }
+.team .pk-kit, .lu-team .pk-kit { filter: drop-shadow(0 2px 1px #0005); }
 .team-name { line-height: 1.15; }
 .pick-warn { text-align: center; }
-/* Kick off stays in reach at the bottom while the teams scroll */
-.kick-row { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); display: grid; justify-items: center; margin-top: 8px; }
 
 /* ── a new version ────────────────────────────────────────────────────── */
 
@@ -695,6 +794,7 @@ label.btn input[type="file"] { position: absolute; top: 0; left: 0; width: 1px; 
 
 .pen-kicks { display: grid; gap: 2px; justify-items: center; }
 .pen-row { display: flex; align-items: center; gap: 5px; }
+.pen-row .team-mark { width: 20px; }
 .pen-mark { width: 13px; height: 13px; border: 2.5px solid var(--paper); border-radius: 50%; }
 .pen-mark.goal { border-color: var(--mustard); background: var(--mustard); }
 .pen-mark.miss { border: none; color: #FF8A70; font: 800 15px / 13px var(--display); display: grid; place-items: center; }
@@ -749,3 +849,104 @@ body.pad-on :focus { outline: 3px solid var(--mustard); outline-offset: 2px; }
    drawn once in a sprite out of sight */
 .bt-plain, .bt-keeper-plain, .tv-keeper-plain, .pk-plain { pointer-events: none; }
 .crest-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* A phone's entire match header fits in one row in ordinary play. Longer
+   instructions can wrap. A reminder never changes the size of the table. */
+@media (max-width: 600px) and (orientation: portrait) {
+  body[data-route] .app:has(> .game) {
+    padding: calc(env(safe-area-inset-top, 0px) + 5px) 4px calc(env(safe-area-inset-bottom, 0px) + 5px);
+  }
+  .game { gap: 4px; }
+  .game .topbar { margin-inline: 3px; gap: 5px; }
+  .match-score { gap: 5px; padding-inline: 7px; border-radius: 12px; }
+  .game.match .topbar { display: grid; grid-template-columns: var(--tap) auto minmax(0, 1fr); }
+  .game.match .topbar .bt-say {
+    width: 100%; min-height: var(--tap); padding: 5px 7px; font-size: 14px;
+    text-wrap: balance; overflow-wrap: anywhere; transform: none; border-radius: 12px;
+  }
+  .game.match .topbar .bt-say.flip { transform: rotate(180deg); }
+  .game.match .topbar .bt-say:has(.say-actions:not(:empty)) { grid-column: 1 / -1; }
+  .game.match .topbar:has(.say-actions:not(:empty)) .scoreboard { grid-column: 3; justify-self: end; }
+  .game.match .bt-corner.titles { height: 6%; justify-content: center; padding-right: 2px; }
+  .game.match .bt-corner .bt-touches, .game.match .bt-corner .bt-clock {
+    background: #082622; padding: 4px 6px; border-radius: 7px; line-height: 1.1;
+  }
+  .game.match .bt-clock:empty { display: none; }
+  /* When a longer instruction shortens the table, use the spare space at
+     the sides to keep the call and Pronto clear of the goal posts. */
+  .bt-wrap:not(.zoomed) .bt-dock.a { right: clamp(50% - 50cqw, 33% - 100px, 0px); }
+  .bt-wrap:not(.zoomed) .bt-dock.b { left: clamp(50% - 50cqw, 33% - 100px, 0px); }
+  .pen-kicks { margin: 0; }
+  .game.shootout .bt-say { width: calc(100% - 10px); font-size: 14px; padding-inline: 8px; }
+}
+@media (max-width: 360px) {
+  .match-score { font-size: 18px; gap: 3px; padding-inline: 4px; }
+  .score-side .team-mark { width: 22px; }
+  .game.match .topbar .bt-say { line-height: 1.12; }
+}
+
+/* Sideways on a tablet, keep the full height of the pitch. The unused
+   space beside it can show both teams and the rules, even after the toss. */
+@media (min-aspect-ratio: 5/4) and (min-width: 900px) and (min-height: 560px) {
+  .game.match, .game.shootout {
+    max-width: calc(500px + (100svh - 22px) * var(--bt-shape));
+    column-gap: clamp(28px, 4vw, 60px);
+  }
+  .game.match { grid-template-rows: minmax(0, 1fr); }
+  .game.shootout { grid-template-rows: 1fr auto auto 1fr; row-gap: 16px; position: relative; }
+  .game.match .topbar, .game.shootout .topbar {
+    position: relative; display: flex; flex-direction: column; flex-wrap: nowrap;
+    justify-content: center; gap: 16px;
+  }
+  .game .topbar .scoreboard { width: 100%; }
+  .game.match .icon-btn, .game.shootout .icon-btn { position: absolute; top: 4px; left: 0; }
+  .scoreboard {
+    background: linear-gradient(170deg, #10403e, #062521 80%);
+    border: 1px solid #ffffff30; color: var(--paper); border-radius: 20px;
+    box-shadow: 0 5px 0 #041815, 0 14px 30px #0005; overflow: hidden;
+  }
+  .night .scoreboard { background: linear-gradient(165deg, #143745, #081c2b); }
+  .game .score-title {
+    display: block; margin: 0; font: 800 18px/1.2 var(--display); text-align: center;
+    letter-spacing: .07em; text-transform: uppercase; color: #ffcf5b;
+    padding: 12px 4px 0; border-image: linear-gradient(to right, var(--side-a) 50%, #ff8b75 50%) 1;
+    border-top: 5px solid;
+  }
+  .match-score {
+    background: none; border: 0; height: auto; display: grid; grid-template-columns: 1fr auto 1fr;
+    align-items: start; gap: 4px; padding: 20px 10px;
+  }
+  .score-side .team-mark { width: 60px; }
+  .score-digits { font: 800 clamp(44px, 5vw, 60px)/1.15 var(--display); }
+  .score-name {
+    display: block; white-space: normal; text-wrap: balance; text-align: center;
+    font: 700 16px/1.2 var(--reading); margin-top: 8px;
+  }
+  .score-info {
+    display: flex; justify-content: center; align-items: center; flex-wrap: wrap;
+    gap: 6px 18px; padding: 12px; border-top: 1px solid #ffffff29;
+    font: 700 15px/1.3 var(--reading); color: #c4ede0; background: #00191640;
+  }
+  .game.match .bt-corner.clock, .game.match .titles h1, .game.shootout .titles h1 { display: none; }
+  .game.match .bt-corner.titles { height: 7%; justify-content: center; padding-right: 2px; }
+  .game.match .bt-touches { background: #082622; padding: 6px; border-radius: 8px; }
+  .game.match .topbar .bt-say, .game.shootout .bt-say {
+    width: 100%; margin: 0; flex: none; font-size: 18px; min-height: 76px; padding: 14px 18px;
+    text-wrap: balance; border-radius: 15px; transform: none;
+  }
+  .game.match .topbar .bt-say.flip, .game.shootout .bt-say.flip { transform: rotate(180deg); }
+  .game.match .call-tip:not([hidden]) { inset: calc(100% + 12px) 0 auto; padding-block: 10px; }
+  .game.match .flip .call-tip:not([hidden]) { inset: auto 0 calc(100% + 12px); }
+  .game.shootout .topbar { position: static; grid-row: 2; }
+  .game.shootout .bt-say { grid-row: 3; }
+  .game.shootout .topbar .titles { flex: none; width: 100%; }
+  .game.shootout .pen-kicks {
+    width: 100%; margin: 0; border-radius: 12px; padding: 8px; background: #082622;
+    grid-template-columns: 1fr 1fr;
+  }
+  .game.shootout .pen-row { flex-wrap: wrap; justify-content: center; }
+}
+@media (min-aspect-ratio: 5/4) and (max-height: 720px) {
+  .bt-dock .chip-label { display: none; }
+  .game.match .bt-touches { font-size: 12px; }
+}

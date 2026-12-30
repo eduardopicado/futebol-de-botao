@@ -2,7 +2,7 @@
 
 The Brazilian table-football game, for the iPad and phones, for all ages. Put
 a finger on one of your buttons, pull back, let go: three touches a turn, and
-call "A gol!" before you shoot.
+tap **Pro gol!** before you shoot.
 
 No accounts, no tracking, no network requests. It works offline once added
 to the home screen.
@@ -10,6 +10,19 @@ to the home screen.
 ## Play
 
 Open the site in Safari on the iPad, tap Share, then **Add to Home Screen**.
+
+On iPhone, play in portrait. Turn the phone sideways to pause and see the
+score and both line-ups. During a shootout, the countdown pauses and the
+players appear in kicking order. Turn the phone upright to resume.
+The shooting tip shares the turn bar and disappears after 3.5 seconds or
+as soon as you touch the screen.
+
+On iPad, turn the tablet sideways during a match to see team names, rules
+and the goal target or match clock beside the table.
+
+Team selection and the pre-match line-ups show shirts and shorts. Beside
+the score, countries have flags. Clubs and custom teams use a crest saved
+on this device, or their shirt until you add one.
 
 The iPad keeps running the old version of an app added this way until it is
 closed and opened again, sometimes twice. When a new version is ready the app
@@ -22,11 +35,11 @@ to the Home Screen again: iOS keeps the picture it was given then.
 ## What is here so far
 
 - **1 player:** a match against the computer, which thinks, shows its arrow
-  for a moment and flicks, calls "A gol!" for you to place your goleiro, and
+  for a moment and flicks, calls "Pro gol!" for you to place your goleiro, and
   places its own when you call. Easy, medium or hard.
 - **2 players:** a match on one iPad, four buttons and a goleiro a side (or
   five), first to 3 goals. A coin toss picks who kicks off. Each turn is up to
-  three flicks with any of your buttons; to shoot, call **A gol!** (in a turn
+  three flicks with any of your buttons. To shoot, call **Pro gol!** (in a turn
   that started in the other half), and the other player slides their goleiro
   along the line and taps **Pronto**. Fouls give free kicks, or a penalty in
   the area. The note above the table (beside it, with the iPad held sideways)
@@ -47,7 +60,7 @@ to the Home Screen again: iOS keeps the picture it was given then.
 - **📖 How to play:** a short guide, offered the first time the app is
   opened and below the ways to play after that. Each step is a few words and
   a little match played on the table to show them: the flick, the touches,
-  **A gol!**, the goleiro, fouls, no parking at 1 Toque, and the kick-off.
+  **Pro gol!**, the goleiro, fouls, no parking at 1 Toque, and the kick-off.
 - **Picking teams:** every match starts by picking each side's team, from
   the World Cup winners, the big clubs and two made-up sides; the side at the
   top may be "Anyone". The picks are kept for next time, and **📷 Add a

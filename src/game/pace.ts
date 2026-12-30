@@ -7,6 +7,8 @@
  * animation keeps its own timing (a frame, a transition's length). */
 
 export const PACE = {
+  /** the first shooting reminder for each player */
+  callTip: 3500,
   /** the turn passes: nothing can be flicked for a moment, so nobody flicks by mistake */
   handover: 600,
   /** a called shot or a penalty played out from the TV camera: how long it stays on it after, for the goal or the miss */

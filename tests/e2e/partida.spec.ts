@@ -113,6 +113,8 @@ test.describe('Partida', () => {
     await expect(card.locator('.lu-title')).toHaveText('PartidaLine-ups');
     await expect(card.locator('.lu-team.a h2')).toHaveText('🇧🇷 Brazil');
     await expect(card.locator('.lu-team.b h2')).toHaveText('🇦🇷 Argentina');
+    await expect(card.locator('.lu-team.a .pk-shorts')).toHaveAttribute('fill', '#1F3FA8');
+    await expect(card.locator('.lu-team.b .pk-shorts')).toHaveAttribute('fill', '#1B1B3A');
     await expect(card.locator('.lu-team.a .lu-name')).toHaveText(['Bento', 'Wesley', 'Gabriel Magalhães', 'Bruno Guimarães', 'João Gomes', 'Vinícius Júnior']);
     await expect(card.locator('.lu-team.b .lu-name')).toHaveText(['Emiliano Martínez', 'Lisandro Martínez', 'Nicolás Tagliafico', 'Alexis Mac Allister', 'Enzo Fernández', 'Julián Álvarez']);
     /* the goleiro's number, then each button's, as painted on its rim on the table */

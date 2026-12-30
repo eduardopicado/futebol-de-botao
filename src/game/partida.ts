@@ -40,13 +40,15 @@ import {
 } from '../content/match';
 import { GOLEIROS } from '../content/botao';
 import { type Benched, type Keepers, makeBoard, SHAPE } from './board';
-import { RULE_NAMES, buttonsPerSide, computerLevel, goalsToWin, matchHalf, matchRule, speak } from './choices';
+import { LEVEL_NAMES, RULE_NAMES, buttonsPerSide, computerLevel, goalsToWin, matchHalf, matchRule, speak } from './choices';
 import { confetti } from './confetti';
-import { handOn, lineupCard, showLineups } from './lineups';
+import { handOn, lineupCard, pausedLineups, showLineups } from './lineups';
+import { onPhonePause } from './orientation';
 import { CUP_CLOCK, cupShout, levelAfterExtraTime, recordResult, tieKicksOff, tieNow } from './cup';
 import { callTeam, ifHeard, narrate, narrationChoice, shoutCall } from './narration';
 import { celebrate } from './moment';
 import { PACE } from './pace';
+import { scoreboard } from './score';
 import { buttonsOf, onTheTable, type Player } from './squads';
 import { label, ourTeam, rivalFor, type Team } from './teams';
 
@@ -89,10 +91,10 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
 
   const back = el('button', { class: 'icon-btn', type: 'button', 'aria-label': occasion.back.label, text: '←' });
   back.addEventListener('click', () => go(occasion.back.to));
-  const scoreEl = el('p', { class: 'score match-score', 'aria-live': 'polite' });
   const words = el('span', { class: 'say-words' });
   const actions = el('span', { class: 'say-actions' });
-  const sayEl = el('div', { class: 'bt-say', 'aria-live': 'polite' }, words, actions);
+  const tip = el('span', { class: 'call-tip', id: 'call-tip', hidden: '', text: 'To shoot, tap “Pro gol!” first.' });
+  const sayEl = el('div', { class: 'bt-say', 'aria-live': 'polite' }, words, actions, tip);
   const whose = el('span', { class: 'whose' });
   const pips = el('span', { class: 'bt-pips', role: 'img' });
   /* a Copa tie is against the clock: the half, and the turns left in it */
@@ -101,6 +103,8 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   const setup = read<Partial<Match> | null>('match-setup', null);
   const start = setup && typeof setup === 'object' ? setup : null;
   const rule = start?.rule && RULES.includes(start.rule) ? start.rule : matchRule();
+  const score = scoreboard(teams, tie ? `Copa · ${tie.name}` : occasion.title,
+    `${RULE_NAMES[rule]} · ${cpu ? `CPU ${LEVEL_NAMES[level]}` : '2 players'}`);
   const board = makeBoard(life, `The table: ${teams.a.name} at the bottom, attacking the top, and ${teams.b.name}${cpu ? ', the computer,' : ''} at the top`, GOLEIROS[rule]);
   const stage = el('div', { class: 'bt-stage' }, board.node);
   /* the table gets the screen: one row above it (←, the note, the score), and
@@ -115,22 +119,33 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     el('div', { class: 'bt-corner clock' }, clockEl),
     docks.b, docks.a);
   const node = el('div', { class: 'game match', vars: SHAPE },
-    el('header', { class: 'topbar' }, back, sayEl, scoreEl), stage);
+    el('header', { class: 'topbar' }, back, sayEl, score.node), stage);
   root.append(node);
 
-  /* the call players forget most: loud on the note, its 📣 shaking (app.css) */
-  const callBtn = el('button', { class: 'btn small call', type: 'button' }, el('span', { class: 'horn', text: '📣' }), ' Pro gol!');
+  /* The call stays beside the player's net after the reminder is gone. */
+  const callBtn = el('button', { class: 'btn small call', type: 'button', 'aria-describedby': tip.id }, el('span', { class: 'horn', text: '📣' }), ' Pro gol!');
+  /* Each human gets the reminder once. On the phone it briefly uses the
+     note's own space, never the field. A touch clears it before aiming. */
+  const reminded = new Set<Side>();
+  let cancelTip: (() => void) | undefined;
+  const hideTip = (): void => {
+    cancelTip?.();
+    cancelTip = undefined;
+    tip.hidden = true;
+  };
+  node.addEventListener('pointerdown', hideTip, true);
   /* a chip for the shot (Cobertura): armed here, its lift held for on the
      table (board.ts). Armed is ready's own (chipOn), forgotten as it is left */
   const chipBtn = el('button', { class: 'btn small chip', type: 'button', 'aria-pressed': 'false', 'aria-label': '🌈 Cobertura' }, el('span', { text: '🌈' }), el('span', { class: 'chip-label', text: ' Cobertura' }));
   /** the note's words for a shot: as ever, or how to lift it once Cobertura is armed */
-  const shotWords = (what: string): string => (chipOn() ? 'Cobertura! Pull back, hold still while the ring fills to lift it, and let go.' : what);
+  const shotWords = (what: string): string => (chipOn() ? 'Pull back, hold still while the ring fills, then release.' : what);
   const prontoBtn = el('button', { class: 'btn small pronto', type: 'button', text: '✋ Pronto' });
 
   /** a new match: to the goals the settings chose, or against the clock (theirs, or a Copa tie's) */
   const half = matchHalf();
   const fresh = (first: Side, size: number): Match => newMatch(goalsToWin(), first, size, rule, tie ? CUP_CLOCK : half ? { turns: half, extra: EXTRA_TURNS } : undefined);
   let m: Match = fresh('a', buttonsPerSide());
+  const lineup = (team: Team) => onTheTable(team, team === teams.a ? m.a.length : m.b.length);
   /* the final is played at night, under the floodlights (app.css) */
   const night = tie?.name === 'Final';
   document.body.classList.toggle('night', night);
@@ -168,7 +183,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     },
     enter: {
       lineups: () => {
-        const card = lineupCard(teams, (t) => onTheTable(t, m.a.length), occasion.title, PACE.lineups);
+        const card = lineupCard(teams, lineup, occasion.title, PACE.lineups);
         lineupsAway = showLineups(overlay, card, PACE.lineups, life.later, () => { void toss(); });
         node.dataset.phase = 'lineups';
         tell('Line-ups…', 'a');
@@ -208,13 +223,15 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   const keeperLine = (s: Side): 'top' | 'bottom' => (s === 'a' ? 'bottom' : 'top');
 
   const showScore = (): void => {
-    scoreEl.replaceChildren(`${teams.a.flag ?? ''} ${m.score.a} – ${m.score.b} ${teams.b.flag ?? ''}`.trim());
-    scoreEl.setAttribute('aria-label', `${teams.a.name} ${m.score.a}, ${teams.b.name} ${m.score.b}`);
+    const clock = clockWords(m);
+    clockEl.textContent = clock;
+    score.show(m.score.a, m.score.b, clock || `First to ${m.goals} goals`);
     node.dataset.score = `${m.score.a}-${m.score.b}`;
   };
 
   /** the note: what to do, said to whoever has to do it, facing them */
   const tell = (text: string, facing: Side, ...buttons: HTMLElement[]): void => {
+    hideTip();
     words.textContent = text;
     /* its buttons go to that side's own end of the table (yours, against the computer) */
     const mine: Side = cpu ? other(cpu) : facing;
@@ -235,7 +252,6 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     const lead = news ? `${news} ` : '';
     board.draw({ ball: m.ball, a: m.a, b: m.b }, keepersOf(m), benchedOf(m));
     showScore();
-    clockEl.textContent = clockWords(m);
     node.dataset.turn = m.turn;
     node.dataset.phase = m.phase;
     node.dataset.touches = String(m.touches);
@@ -269,17 +285,27 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     }
     switch (m.phase) {
       case 'kickoff':
-        tell(`${lead}Kick-off: ${t}. Two flicks, by two different buttons, and the ball has to go forward.`, m.turn);
+        tell(`${lead}Kick-off: ${t}. Flick two different buttons. Move the ball forward.`, m.turn);
         break;
       case 'play': {
         const left = touchesFor(m.rule) - m.touches;
-        const count = m.rule === '1' ? `${t} to play: one flick${m.turn === cpu ? '' : ', and you may move your goleiro first'}.` : m.touches === 0 ? `${t} to play: three touches.` : `${t}: ${left} ${left === 1 ? 'touch' : 'touches'} left.`;
-        const free = mustFree(m) ? ' The ball is parked between two of your buttons: free it with this flick, or it is a free kick to them.' : '';
-        tell(`${lead}${count}${free}${mayCall(m) ? ' Shooting? Call it first!' : ''}`, m.turn, ...(mayCall(m) && !busy && m.turn !== cpu ? [callBtn] : []));
+        const free = mustFree(m);
+        let count = m.touches === 0 ? 'three touches.' : `${left} ${left === 1 ? 'touch' : 'touches'} left.`;
+        if (m.rule === '1') count = free
+          ? 'one flick. The ball is parked between two of your buttons. Free it or they get a free kick.'
+          : 'one flick, and you may move your goleiro first.';
+        const showCall = mayCall(m) && !busy && m.turn !== cpu;
+        tell(`${lead}${t}: ${count}`, m.turn, ...(showCall ? [callBtn] : []));
+        /* A foul, a parked ball or other news takes priority over the tip. */
+        if (showCall && !lead && !free && !reminded.has(m.turn)) {
+          reminded.add(m.turn);
+          tip.hidden = false;
+          cancelTip = life.later(hideTip, PACE.callTip);
+        }
         break;
       }
       case 'placing':
-        tell(`${lead}${m.penalty ? `Penalty to ${t}! ` : 'Pro gol! '}${name(defender())}: ${m.rule === '1' ? 'move your goleiro anywhere in the small area, or back into the goal' : 'slide your goleiro along the line'}, then tap Pronto.`, defender(), ...(busy ? [] : [prontoBtn]));
+        tell(`${lead}${m.penalty ? `Penalty to ${t}! ` : ''}${name(defender())}: ${m.rule === '1' ? 'move your goleiro anywhere in the small area, or back into the goal' : 'slide your goleiro'}, then tap Pronto.`, defender(), ...(busy ? [] : [prontoBtn]));
         break;
       case 'shot':
       case 'penalty': {
@@ -447,6 +473,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   }
 
   async function played(index: number, vx: number, vy: number, lift: number): Promise<void> {
+    hideTip();
     board.drop();
     board.glow(null);
     clearDocks();
@@ -604,6 +631,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   stage.append(overlay);
 
   async function toss(): Promise<void> {
+    reminded.clear();
     if (!s.is('toss')) s.go({ kind: 'toss' });
     const first: Side = pick(['a', 'b'] as const);
     overlay.replaceChildren(el('div', { class: 'toss' },
@@ -674,5 +702,6 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     render();
     s.go({ kind: 'lineups' });
   }
-  return () => { document.body.classList.remove('night'); life.end(); };
+  const clearPause = onPhonePause(life, () => pausedLineups(teams, lineup, m.score.a, m.score.b));
+  return () => { clearPause(); document.body.classList.remove('night'); life.end(); };
 }

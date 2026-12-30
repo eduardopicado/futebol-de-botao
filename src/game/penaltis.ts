@@ -42,15 +42,17 @@ import {
   shootoutGoals, shootoutTaken, type Match, type Shootout, type Side,
 } from '../content/match';
 import { type Keepers, makeBoard, SHAPE } from './board';
-import { computerLevel, matchRule, penArcade, shotClockOn, speak } from './choices';
+import { LEVEL_NAMES, computerLevel, matchRule, penArcade, shotClockOn, speak } from './choices';
 import { confetti } from './confetti';
 import { callTeam, ifHeard, narrate, narrationChoice } from './narration';
 import { celebrate } from './moment';
 import { PACE } from './pace';
+import { scoreboard, teamMark } from './score';
 import { cupShout, recordResult, tieNow, waitingForPenalties } from './cup';
-import { fromAMatch, lineupCard, showLineups } from './lineups';
+import { fromAMatch, lineupCard, pausedLineups, showLineups } from './lineups';
+import { onPhonePause } from './orientation';
 import { takerOf, theTakers } from './squads';
-import { kit, label, ourTeam, rivalFor, type Team } from './teams';
+import { label, ourTeam, rivalFor, type Team } from './teams';
 
 /** two players on one iPad */
 export const mount = (root: HTMLElement): (() => void) => shootout(root, false);
@@ -82,7 +84,6 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
 
   const back = el('button', { class: 'icon-btn', type: 'button', 'aria-label': tie ? 'Back to the Copa' : 'Back to the start', text: '←' });
   back.addEventListener('click', () => go(tie ? 'copa' : 'home'));
-  const scoreEl = el('p', { class: 'score match-score', 'aria-live': 'polite' });
   const words = el('span', { class: 'say-words' });
   const actions = el('span', { class: 'say-actions' });
   /* the seconds left to kick: on the table's corner, so the note above never changes size under a finger */
@@ -92,14 +93,16 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
   const rule = matchRule();
   /* the arcade way: Pênaltis on its own only */
   const arcade = !tie && penArcade();
+  const title = tie ? `${tie.name}: pênaltis` : 'Pênaltis';
+  const score = scoreboard(teams, title, `${arcade ? 'Arcade' : 'Classic'} · ${cpu ? `CPU ${LEVEL_NAMES[level]}` : '2 players'}`);
   const goleiro = GOLEIROS[rule];
   const board = makeBoard(life, `The table: a penalty shootout, ${teams.a.name} kicking at the top goal and ${teams.b.name}${cpu ? ', the computer,' : ''} at the bottom one`, goleiro);
   board.node.append(clockEl);
   const stage = el('div', { class: 'bt-stage' }, board.node);
   const overlay = el('div', { class: 'bt-overlay', hidden: '' });
   stage.append(overlay);
-  const node = el('div', { class: 'game', vars: SHAPE },
-    el('header', { class: 'topbar' }, back, el('div', { class: 'titles' }, el('h1', {}, tie ? `${tie.name}: pênaltis` : 'Pênaltis'), el('p', { class: 'pen-kicks' }, rows.a, rows.b)), scoreEl),
+  const node = el('div', { class: 'game shootout', vars: SHAPE },
+    el('header', { class: 'topbar' }, back, el('div', { class: 'titles' }, el('h1', {}, title), el('p', { class: 'pen-kicks' }, rows.a, rows.b)), score.node),
     sayEl, stage);
   root.append(node);
   const prontoBtn = el('button', { class: 'btn small pronto', type: 'button', text: '✋ Pronto' });
@@ -198,14 +201,13 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
   /** the score, and each side's kicks: scored, missed, or still to take of the five */
   function showKicks(): void {
     const [ga, gb] = [shootoutGoals(s, 'a'), shootoutGoals(s, 'b')];
-    scoreEl.replaceChildren(`${teams.a.flag ?? ''} ${ga} – ${gb} ${teams.b.flag ?? ''}`.trim());
-    scoreEl.setAttribute('aria-label', `${teams.a.name} ${ga}, ${teams.b.name} ${gb}`);
+    score.show(ga, gb, s.kicks.length >= 2 * SHOOTOUT_KICKS ? 'Sudden death' : `${SHOOTOUT_KICKS} kicks each`);
     node.dataset.score = `${ga}-${gb}`;
     for (const side of ['a', 'b'] as const) {
       const mine = s.kicks.filter((k) => k.side === side);
       const left = Math.max(0, SHOOTOUT_KICKS - mine.length);
       rows[side].replaceChildren(
-        kit(teams[side], 20),
+        teamMark(teams[side]),
         ...mine.map((k) => el('span', { class: `pen-mark ${k.scored ? 'goal' : 'miss'}`, text: k.scored ? '' : '✕' })),
         ...Array.from({ length: left }, () => el('span', { class: 'pen-mark' })));
       const scored = shootoutGoals(s, side);
@@ -541,5 +543,6 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     if (afterAMatch || tie) void toss();
     else turn.go({ kind: 'lineups' });
   }
-  return () => { document.body.classList.remove('night'); life.end(); };
+  const clearPause = onPhonePause(life, () => pausedLineups(teams, theTakers, shootoutGoals(s, 'a'), shootoutGoals(s, 'b')));
+  return () => { clearPause(); document.body.classList.remove('night'); life.end(); };
 }

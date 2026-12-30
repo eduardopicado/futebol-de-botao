@@ -16,6 +16,8 @@
  * Sound still needs a tap on the screen: iOS lets it start only inside a
  * touch, and a controller's press is not one. */
 
+import { playPaused } from './life';
+
 export interface Point { x: number; y: number }
 
 export const BUTTONS = {
@@ -192,6 +194,7 @@ function claimNow(): typeof handlers {
 }
 
 function press(b: PadButton): void {
+  if (playPaused()) return;
   used = true;
   document.body.classList.add('pad-on');
   if (b === 'start') { back(); return; }
@@ -253,6 +256,8 @@ function tick(): void {
     if (big(s) > big(stick)) stick = s;
     if (big(f) > big(fine)) fine = f;
   });
+  /* Keep reading button releases while paused, without moving or aiming. */
+  if (playPaused()) { window.setTimeout(tick, EVERY); return; }
   if (big(stick) > 0 || big(fine) > 0) { used = true; document.body.classList.add('pad-on'); }
   const top = claimNow().find((x) => x.claimed);
   if (top) { stickWas = null; top.h.frame({ stick, fine, sticks, dt, now }); }

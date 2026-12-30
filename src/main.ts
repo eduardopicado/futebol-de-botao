@@ -10,6 +10,7 @@ import { soundsOn } from './game/choices';
 import * as home from './game/home';
 import { mountScene } from './game/scene';
 import { watchSound } from './game/sound-note';
+import { watchOrientation } from './game/orientation';
 
 const routes: Route[] = [
   { path: 'home', mount: home.mount },
@@ -71,6 +72,7 @@ watchForUpdates();
 startPads();
 
 mountScene();
+watchOrientation();
 
 const app = document.querySelector<HTMLElement>('main#app');
 if (app) startRouter(app, routes);

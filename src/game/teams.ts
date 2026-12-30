@@ -17,6 +17,7 @@
  * any size and works offline. */
 
 import { crestOf } from '../lib/crests';
+import { svg } from '../lib/dom';
 import { pick } from '../lib/random';
 import { read, write } from '../lib/storage';
 
@@ -34,7 +35,7 @@ export interface Team {
   /** on the scoreboard, where a phone has room for about ten letters */
   short: string;
   kind: 'you' | 'rivals' | 'country' | 'club';
-  /** countries only */
+  /** a country's flag, a star for You, or a shield for the Rivals */
   flag?: string;
   colours: [string, string];
   pattern: Pattern;
@@ -171,15 +172,9 @@ export const clash = (t: Team, u: Team): boolean =>
 export const label = (team: Team, short = false): string =>
   `${team.flag ? `${team.flag} ` : ''}${short ? team.short : team.name}`;
 
-const SVG = 'http://www.w3.org/2000/svg';
-const SHIRT = 'M20 8 L27 5 Q32 11 37 5 L44 8 L59 19 L52 29 L46 25 L46 59 L18 59 L18 25 L12 29 L5 19 Z';
+const SHIRT = 'M22 6 L26 4 Q32 10 38 4 L42 6 L51 9 L62 22 L53 30 L48 25 L49 48 Q32 51 15 48 L16 25 L11 30 L2 22 L13 9 Z';
+const SHORTS = 'M16 50 Q32 53 48 50 L52 72 L35 75 L32 64 L29 75 L12 72 Z';
 let clips = 0;
-
-function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
-  const node = document.createElementNS(SVG, tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-  return node;
-}
 
 /** the team's pattern, laid over a shape given as a clip path */
 function cloth(team: Team, shape: string, box: { x: number; y: number; w: number; h: number }): SVGElement[] {
@@ -206,17 +201,30 @@ function cloth(team: Team, shape: string, box: { x: number; y: number; w: number
   return [clip, g];
 }
 
-/** the team's shirt, drawn in its colours; decoration only, so hidden from screen readers */
-export function kit(team: Team, size: number): SVGSVGElement {
-  const root = svg('svg', { viewBox: '0 0 64 64', width: size, height: size, 'aria-hidden': 'true', class: 'pk-kit' });
-  root.append(...cloth(team, SHIRT, { x: 0, y: 0, w: 64, h: 64 }));
-  /* collar in the second colour, and a dark edge so a white shirt still
-     stands out on the grass */
-  root.append(svg('path', { d: 'M27 5 Q32 11 37 5', fill: 'none', stroke: team.colours[1], 'stroke-width': 3 }));
-  root.append(svg('path', { d: SHIRT, fill: 'none', stroke: '#0B302F', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
-  /* big on the chest, so it reads on a shirt the size of a fingertip; too
-     small to make out below 32px */
-  if (size >= 32) root.append(...badge(team, 32, 34, 10));
+/** The full kit for a team choice or line-up. A shirt fills the square
+    better than a whole kit at the much smaller sizes beside a score. */
+export function kit(team: Team, size: number, style: 'shirt' | 'full' = 'shirt'): SVGSVGElement {
+  const full = style === 'full';
+  const root = svg('svg', {
+    viewBox: full ? '0 0 64 78' : '0 -5 64 64', width: size, height: size,
+    'aria-hidden': 'true', class: 'pk-kit', 'stroke-linejoin': 'round',
+  });
+  const [main, trim] = team.colours;
+  if (full) {
+    root.append(
+      svg('path', { class: 'pk-shorts', d: SHORTS, fill: team.shorts, stroke: INK, 'stroke-width': 2 }),
+      svg('path', { d: 'M19 52 L16 71 M45 52 L48 71', fill: 'none', stroke: team.shorts === main ? trim : main, 'stroke-width': 3 }),
+      svg('path', { d: 'M16 51 Q32 54 48 51 L49 56 H15 Z M32 64 L37 58 L35 73 Z', opacity: .22 }),
+      svg('path', { d: 'M14 69 L28 71 M36 71 L50 69', stroke: '#fff', opacity: .44, 'stroke-width': 2 }));
+  }
+  root.append(
+    ...cloth(team, SHIRT, { x: 0, y: 0, w: 64, h: 52 }),
+    /* Shoulder highlights, side folds, cuffs and collar. */
+    svg('path', { d: 'M5 21 L14 10 L25 6 L27 10 L15 14 Z M39 6 L50 10 L59 21 L49 14 L37 10 Z', fill: '#fff', opacity: .3 }),
+    svg('path', { d: 'M16 18 L21 26 L19 48 H15 Z M48 18 L43 26 L45 48 H49 Z M16 44 Q32 47 48 44 V48 Q32 51 16 48 Z', opacity: .16 }),
+    svg('path', { d: 'M5 20 L13 27 M51 27 L59 20 M25 5 Q32 16 39 5', fill: 'none', stroke: trim, 'stroke-width': 3.5 }),
+    svg('path', { d: SHIRT, fill: 'none', stroke: INK, 'stroke-width': 2 }));
+  if (size >= 32) root.append(...badge(team, 32, 29, 10));
   return root;
 }
 
