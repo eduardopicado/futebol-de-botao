@@ -645,26 +645,47 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 }
 .bt-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; animation: bt-flash .6s ease-out; }
 @keyframes bt-flash { 0% { opacity: .55; } 100% { opacity: 0; } }
-.bt-gooool { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.bt-gooool span {
+/* a little away from the goal it went in, the top one or (side b's) the
+   bottom one, which stays in sight */
+.bt-gooool { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 10cqh; pointer-events: none; }
+.shootout .bt-gooool { padding-top: 22cqh; }
+[data-goal="b"] .bt-gooool { padding: 0 0 10cqh; }
+.shootout[data-goal="b"] .bt-gooool { padding: 0 0 22cqh; }
+.gol { display: grid; justify-items: center; text-align: center; transform: rotate(-4deg); animation: bt-gooool 1.8s ease-out forwards; }
+.gol-cry {
   font: 800 clamp(44px, 17cqw, 150px) / 1 var(--display); letter-spacing: .02em;
-  color: var(--fill); -webkit-text-stroke: max(2px, .6cqw) var(--edge); paint-order: stroke fill;
+  color: var(--fill); -webkit-text-stroke: max(4px, 1.2cqw) var(--edge); paint-order: stroke fill;
   text-shadow: 0 .05em 0 rgba(0, 0, 0, .35), 0 0 .3em rgba(0, 0, 0, .45);
-  transform: rotate(-4deg); animation: bt-gooool 1.8s ease-out forwards;
 }
+.gol-cry.own { font-size: clamp(36px, 13cqw, 120px); }
+/* who scored, as big as a long name leaves room for, and his button under it */
+.gol-who {
+  max-width: 94cqw; font: 800 clamp(28px, 10cqw, 88px) / 1.05 var(--display); text-wrap: balance;
+  color: var(--paper); -webkit-text-stroke: max(4px, 1.1cqw) var(--deep-3); paint-order: stroke fill;
+}
+.gol-button { width: clamp(72px, 26cqw, 210px); margin-top: 2cqw; overflow: visible; }
+/* the goal says it all: the note above the table is put away, its words left
+   for a screen reader, and Replay, if it is there, stays to tap */
+:is(.match, .shootout)[data-goal]:not([data-replay]) .bt-say { background: none; box-shadow: none; }
+/* no taller than Replay, so the table keeps its size, its replay too */
+:is(.match, .shootout)[data-goal] .bt-say { padding-block: 0; }
+:is(.match, .shootout)[data-goal]:not([data-replay]) .bt-say::before, :is(.match, .shootout)[data-goal]:not([data-replay]) .bt-say::after { display: none; }
+:is(.match, .shootout)[data-goal]:not([data-replay]) .say-words { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.match .say-actions .btn { background: #FFF8EA; }
+.match[data-replay] .say-actions { visibility: hidden; }
 @keyframes bt-gooool {
   0% { opacity: 0; transform: scale(.3) rotate(-10deg); }
   14% { opacity: 1; transform: scale(1.14) rotate(-4deg); }
   24% { transform: scale(1) rotate(-4deg); }
-  80% { opacity: 1; transform: scale(1) rotate(-4deg); }
+  90% { opacity: 1; transform: scale(1) rotate(-4deg); }
   100% { opacity: 0; transform: scale(1.06) rotate(-4deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .bt-stage.shake .bt-wrap { animation: none; }
   .bt-flash { display: none; }
-  .bt-gooool span { animation: bt-fade 1.8s ease-out forwards; }
+  .gol { animation: bt-fade 1.8s ease-out forwards; }
 }
-@keyframes bt-fade { 0% { opacity: 0; } 14%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes bt-fade { 0% { opacity: 0; } 14%, 90% { opacity: 1; } 100% { opacity: 0; } }
 .bt-trail { fill: none; stroke: rgba(255, 255, 255, .4); stroke-width: .5; stroke-dasharray: .6 1; }
 .bt-band { stroke: rgba(255, 255, 255, .55); stroke-width: .5; stroke-dasharray: 1 1; }
 .bt-arrow { fill: var(--mustard); stroke: var(--deep); stroke-width: .35; stroke-linejoin: round; }
@@ -872,7 +893,7 @@ body.pad-on :focus { outline: 3px solid var(--mustard); outline-offset: 2px; }
      its own would shrink the table just as the goal goes in. */
   .game.match .topbar .bt-say:has(.say-actions:not(:empty)) { position: static; }
   .game.match .say-actions { position: absolute; z-index: 4; top: calc(100% + 6px); left: 0; }
-  .game.match .say-actions .btn { padding-inline: 10px; font-size: 14px; background: #FFF8EA; }
+  .game.match .say-actions .btn { padding-inline: 10px; font-size: 14px; }
   .game.match .bt-corner.titles { height: 6%; justify-content: center; padding-right: 2px; }
   .game.match .bt-corner .bt-touches, .game.match .bt-corner .bt-clock {
     background: #082622; padding: 4px 6px; border-radius: 7px; line-height: 1.1;

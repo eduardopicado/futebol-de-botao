@@ -286,7 +286,7 @@ test.describe('Partida', () => {
       /* slowed only under the TV camera, which never turns under Reduce Motion */
       if (!reduced) await expect(page.locator('.bt-table')).toHaveAttribute('data-slow', '');
       const banner = page.locator('.bt-gooool');
-      await expect(banner).toHaveText('GOOOL!');
+      await expect(banner.locator('.gol-cry')).toHaveText('GOOOL!');
       const look = await banner.evaluate((b) => {
         const span = b.querySelector('span')!;
         const probe = document.createElement('i');
@@ -407,12 +407,13 @@ test.describe('Partida', () => {
     await expect(game(page)).toHaveAttribute('data-event', 'goal', { timeout: 10000 });
     await expect.poll(() => page.evaluate(() => !!(window as unknown as { __goal?: unknown }).__goal)).toBe(true);
     const goal = await page.evaluate(() => (window as unknown as { __goal: { height: number; left: number; clear: number; below: number } }).__goal);
-    /* at most one more line on the note, never a row of its own */
-    expect(before - goal.height).toBeLessThanOrEqual(18);
+    /* the note put away, and Replay never in a row of its own */
+    expect(goal.height).toBe(before);
     expect(goal.left).toBeGreaterThanOrEqual(0);
     expect(goal.clear).toBeGreaterThanOrEqual(0);
     expect(goal.below).toBeGreaterThanOrEqual(0);
     await expect(page.locator('.say-words')).toContainText('Kick-off:', { timeout: 10000 });
+    /* at most one more line on the kick-off's note */
     expect(before - await height()).toBeLessThanOrEqual(18);
     noProblems(watch);
   });
@@ -452,7 +453,9 @@ test.describe('Partida', () => {
     });
     await flick(page, 'a', 0, plan.flicks[0].vx, plan.flicks[0].vy);
     await expect(game(page)).toHaveAttribute('data-event', 'goal', { timeout: 10000 });
-    await expect(page.locator('.say-words')).toContainText('↺ Replay. GOL!');
+    /* the goal's words put away at once: the table is to be seen */
+    await expect(page.locator('.say-words')).toHaveText('↺ Replay');
+    await expect(page.locator('.bt-gooool')).toHaveCount(0);
     await expect(game(page)).toHaveAttribute('data-phase', 'kickoff');
     await expect(game(page)).not.toHaveAttribute('data-replay', /.*/, { timeout: 10000 });
     /* and then the side that conceded kicks off */
@@ -522,14 +525,33 @@ test.describe('Partida', () => {
     await expect(page.locator('.bt-tag-text')).toHaveText('2 · Wesley');
     await page.mouse.up();
     await expect(page.locator('.bt-tag')).toBeHidden();
-    /* and when he scores, the note says so */
+    /* and when he scores, his name and his button under GOOOL!, and no note over the table */
     await page.getByRole('button', { name: '📣 Pro gol!' }).click();
     await page.getByRole('button', { name: '✋ Pronto' }).click();
     const keeper = Number(await page.locator('.bt-keeper.away').getAttribute('data-x'));
     const plan = oneTouch({ ball: { x: 32, y: 30 }, us: [{ x: 32, y: 42 }], them: parked('b'), keeper }, [0], false)!;
     await flick(page, 'a', 0, plan.flicks[0].vx, plan.flicks[0].vy);
     await expect(game(page)).toHaveAttribute('data-event', 'goal', { timeout: 10000 });
-    await expect(page.locator('.say-words')).toContainText('GOL! Wesley (2),');
+    await expect(page.locator('.gol-who')).toHaveText('Wesley');
+    await expect(page.locator('.gol-button .bt-number')).toHaveText('2');
+    /* the words are there for a screen reader, not on the screen, and without the score, which is beside them */
+    await expect(page.locator('.say-words')).toHaveText('GOL! Wesley (2), 🇧🇷 Brazil!');
+    expect(await page.locator('.bt-say').evaluate((n) => [getComputedStyle(n).backgroundImage, getComputedStyle(n).boxShadow, n.querySelector<HTMLElement>('.say-words')!.offsetWidth])).toEqual(['none', 'none', 1]);
+    /* and back for the kick-off */
+    await expect(page.locator('.say-words')).toContainText('Kick-off:', { timeout: 10000 });
+    expect(await page.locator('.bt-say').evaluate((n) => [getComputedStyle(n).backgroundImage === 'none', n.querySelector<HTMLElement>('.say-words')!.offsetWidth > 50])).toEqual([false, true]);
+    noProblems(watch);
+  });
+
+  test('an own goal: GOL CONTRA!, and who it is a goal for', async ({ page }) => {
+    const watch = watchPage(page);
+    await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', 'match-setup': chance({ attack: false, ball: { x: 32, y: 88 }, a: [{ x: 32, y: 76 }, ...parked('a').slice(1)], keepers: { a: 24, b: 32 } }) });
+    await page.goto('/#/partida');
+    await flick(page, 'a', 0, 0, 80);
+    await expect(page.locator('.gol-cry')).toHaveText('GOL CONTRA!', { timeout: 10000 });
+    await expect(page.locator('.gol-who')).toHaveText('Goal for Argentina');
+    await expect(page.locator('.gol-button')).toHaveCount(0);
+    await expect(game(page)).toHaveAttribute('data-score', '0-1');
     noProblems(watch);
   });
 

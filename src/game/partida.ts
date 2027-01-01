@@ -46,7 +46,7 @@ import { handOn, lineupCard, pausedLineups, showLineups } from './lineups';
 import { onPhonePause } from './orientation';
 import { CUP_CLOCK, cupShout, levelAfterExtraTime, recordResult, tieKicksOff, tieNow } from './cup';
 import { callTeam, ifHeard, narrate, narrationChoice, shoutCall } from './narration';
-import { celebrate } from './moment';
+import { celebrate, hushGoal } from './moment';
 import { PACE } from './pace';
 import { scoreboard } from './score';
 import { buttonsOf, onTheTable, type Player } from './squads';
@@ -369,7 +369,8 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     if (replaying || goalMove.length === 0) return replaying ?? Promise.resolve();
     const said = words.textContent ?? '';
     node.dataset.replay = '';
-    words.textContent = `↺ Replay. ${said}`;
+    words.textContent = '↺ Replay';
+    hushGoal(stage);
     replaying = (async () => {
       for (const c of goalMove) await board.play(c.frames, c.bumps, c.keepers, c.benched, 0.5);
       await wait(PACE.afterReplay);
@@ -386,14 +387,16 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     switch (event.kind) {
       case 'goal': {
         sfx.roar();
-        celebrate(stage, teams[event.side], life, event.own ? 'GOL CONTRA!' : 'GOOOL!');
+        celebrate(stage, teams[event.side], life, scorer, event.own);
         /* a goal chipped over the goleiro gets its own cry first */
         const goalCry = (): void => narrate(event.own ? 'own-goal' : great ? 'golaco' : 'goal', teams[event.side], () => undefined, life.later, scorer?.name ?? '');
         if (chipped && !event.own) narrate('chip', teams[event.side], ifHeard(goalCry), life.later); else goalCry();
         node.dataset.goal = event.side;
         showScore();
+        /* the goal itself says who scored, and the score is beside it: these
+           words are for a screen reader only (app.css, data-goal) */
         const by = scorer ? ` ${scorer.name ? `${scorer.name} (${scorer.n})` : `Number ${scorer.n}`},` : '';
-        words.textContent = `${event.own ? 'Own goal! ' : ''}GOL!${by} ${name(event.side)}! ${m.score.a} – ${m.score.b}`;
+        words.textContent = `${event.own ? 'Own goal! ' : ''}GOL!${by} ${name(event.side)}!`;
         actions.replaceChildren(replayBtn);
         sayEl.classList.remove('flip');
         await wait(PACE.goal);

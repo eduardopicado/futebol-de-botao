@@ -40,9 +40,11 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
 - A portrait match has one row for Back, the note and the score. The first
   shooting reminder for each player shares the note's space; it waits while
   the note says why the whistle went (a foul, a parked ball, a goal that did
-  not count), not for how the last turn ended. On a phone ↺ Replay hangs in
-  the corner beside the net, so a goal never costs the table a row. In
-  landscape on iPad, the scoreboard beside the table adds team names, rules
+  not count), not for how the last turn ended. A goal says it all on the
+  table (GOOOL!, the scorer's name and his button), so the note is put away
+  while it does, its words left for a screen reader, and nothing repeats the
+  score; on a phone ↺ Replay hangs in the corner beside the net. In landscape
+  on iPad, the scoreboard beside the table adds team names, rules
   and the goal target or clock. The turn and touches and each side's own
   buttons ("Pro gol!", Pronto, Cobertura) stay beside the nets.
 - iPhone play is portrait only. The rotation prompt keeps the current
@@ -248,7 +250,7 @@ src/game/squads.ts        the players: each real team's twelve (six of its men's
 src/game/narration.ts     the commentator ("Goooool do Brasil!", "Na trave!")
 src/game/confetti.ts      confetti in the winners' colours, over a win
 src/game/moment.ts        a goal felt: a flash, the table shaking, GOOOL! in the
-                          scorer's colours
+                          scorer's colours, his name and his button under it
 src/game/camera.ts        the TV camera for a called shot: its states (above, shot,
                           holding, returning), the tilt, and the goals,
                           goleiros and ball standing where it puts them

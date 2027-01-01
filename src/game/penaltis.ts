@@ -173,6 +173,7 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
   /** the kick settled: someone to act, said after the news */
   const settle = (said = ''): void => {
     news = said;
+    delete node.dataset.goal;
     turn.go(cpuActs() ? { kind: 'thinking' } : { kind: 'ready', chip: false, clock: null });
   };
   /** Cobertura armed for the kick about to be taken */
@@ -363,7 +364,7 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
       /* the kick over: the camera holds on it a moment, then turns back by itself */
       board.tv(false);
     }
-    if (scored) celebrate(stage, teams[taker], life);
+    if (scored) { celebrate(stage, teams[taker], life, who); node.dataset.goal = taker; }
     const saved = !scored && play.bumps.some((b) => b.what === 'keeper');
     s = kicked(s, scored);
     node.dataset.kick = scored ? 'goal' : saved ? 'saved' : 'missed';
@@ -379,13 +380,15 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
       : `${miss === 'post' ? 'Off the post! ' : miss === 'over' ? 'Over the bar! ' : ''}${onTheLine(play.frames.at(-1)!.ball) ? `${ON_THE_LINE} ` : ''}${by} misses for ${name(taker)}!`;
     tell(said, 'a');
     if (!s.winner) void called.then(ifHeard(() => speak(said)));
-    await wait(PACE.kick);
+    /* a goal has the table to itself until its words are gone */
+    await wait(scored ? PACE.goal : PACE.kick);
     if (s.winner) { await called; champion(s.winner); turn.go({ kind: 'over' }); return; }
     /* the next kick waits for the table to be flat again, where a finger can land */
     await board.flat();
     m = penaltyFor(s.turn, rule);
     setUpKick();
-    settle(said);
+    /* a goal has said it already, big on the table */
+    settle(scored ? '' : said);
   }
 
   /* ── arcade: the dive ───────────────────────────────────────────────── */
@@ -503,6 +506,7 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
   }
 
   function champion(side: Side): void {
+    delete node.dataset.goal;
     board.zoom(null);
     sfx.cheer();
     narrate('champion', teams[side], () => undefined, life.later);
