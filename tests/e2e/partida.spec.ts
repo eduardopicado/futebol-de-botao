@@ -534,6 +534,7 @@ test.describe('Partida', () => {
     await expect(game(page)).toHaveAttribute('data-event', 'goal', { timeout: 10000 });
     await expect(page.locator('.gol-who')).toHaveText('Wesley');
     await expect(page.locator('.gol-button .bt-number')).toHaveText('2');
+    await expect(page.locator('.gol-for')).toHaveCount(0);
     /* the words are there for a screen reader, not on the screen, and without the score, which is beside them */
     await expect(page.locator('.say-words')).toHaveText('GOL! Wesley (2), 🇧🇷 Brazil!');
     expect(await page.locator('.bt-say').evaluate((n) => [getComputedStyle(n).backgroundImage, getComputedStyle(n).boxShadow, n.querySelector<HTMLElement>('.say-words')!.offsetWidth])).toEqual(['none', 'none', 1]);
@@ -543,7 +544,7 @@ test.describe('Partida', () => {
     noProblems(watch);
   });
 
-  test('an own goal: GOL CONTRA!, and who put it in, with his button; at full time too', async ({ page }) => {
+  test('an own goal: GOL CONTRA!, who put it in, with his button, and whose goal it is; at full time too', async ({ page }) => {
     const watch = watchPage(page);
     await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', 'match-setup': chance({ attack: false, ball: { x: 32, y: 88 }, a: [{ x: 32, y: 76 }, ...parked('a').slice(1)], keepers: { a: 24, b: 32 } }) });
     await page.goto('/#/partida');
@@ -553,6 +554,7 @@ test.describe('Partida', () => {
     await expect(page.locator('.gol-who')).toHaveText('Wesley');
     await expect(page.locator('.gol-button .bt-number')).toHaveText('2');
     await expect(page.locator('.gol-button .bt-flag')).toHaveText('🇧🇷');
+    await expect(page.locator('.gol-for')).toHaveText('Goal for Argentina');
     await expect(page.locator('.say-words')).toHaveText('Own goal! Wesley (2). GOL! 🇦🇷 Argentina!');
     await expect(game(page)).toHaveAttribute('data-score', '0-1');
     /* the same again, and it wins Argentina the match */
