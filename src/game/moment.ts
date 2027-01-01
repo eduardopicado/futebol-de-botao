@@ -15,16 +15,18 @@ import type { Team } from './teams';
 /** how long the words stay, in ms (the flash and the shake are over sooner) */
 export const CELEBRATION = 1800;
 
-/** `team`'s goal, by `scorer`; or an own goal, put in by the other side */
-export function celebrate(stage: HTMLElement, team: Team, life: Life, scorer: Player | null, own = false): void {
+/** `team`'s goal, by `scorer`: one of theirs or, for an own goal, of `own`,
+    the team that put it in its own net */
+export function celebrate(stage: HTMLElement, team: Team, life: Life, scorer: Player | null, own?: Team): void {
   hushGoal(stage);
+  const his = own ?? team;
   const flash = el('div', { class: 'bt-flash', 'aria-hidden': 'true' });
   const banner = el('div', { class: 'bt-gooool', 'aria-hidden': 'true', vars: { '--fill': team.colours[0], '--edge': team.colours[1] } },
     el('div', { class: 'gol' },
       el('span', { class: `gol-cry${own ? ' own' : ''}`, text: own ? 'GOL CONTRA!' : 'GOOOL!' }),
-      el('span', { class: 'gol-who', text: scorer ? scorer.name || `Number ${scorer.n}` : own ? `Goal for ${team.name}` : team.name }),
+      el('span', { class: 'gol-who', text: scorer ? scorer.name || `Number ${scorer.n}` : his.name }),
       /* as it is on the table: its colours, its crest or flag, his number */
-      scorer && svg('svg', { class: 'gol-button', viewBox: `${-R - 1} ${-R - 1} ${2 * R + 2.8} ${2 * R + 3.4}` }, button(team, 'scorer', scorer.n))));
+      scorer && svg('svg', { class: 'gol-button', viewBox: `${-R - 1} ${-R - 1} ${2 * R + 2.8} ${2 * R + 3.4}` }, button(his, 'scorer', scorer.n))));
   stage.append(flash, banner);
   stage.classList.remove('shake');
   void stage.offsetWidth;

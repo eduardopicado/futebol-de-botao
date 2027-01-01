@@ -543,15 +543,25 @@ test.describe('Partida', () => {
     noProblems(watch);
   });
 
-  test('an own goal: GOL CONTRA!, and who it is a goal for', async ({ page }) => {
+  test('an own goal: GOL CONTRA!, and who put it in, with his button; at full time too', async ({ page }) => {
     const watch = watchPage(page);
     await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', 'match-setup': chance({ attack: false, ball: { x: 32, y: 88 }, a: [{ x: 32, y: 76 }, ...parked('a').slice(1)], keepers: { a: 24, b: 32 } }) });
     await page.goto('/#/partida');
     await flick(page, 'a', 0, 0, 80);
     await expect(page.locator('.gol-cry')).toHaveText('GOL CONTRA!', { timeout: 10000 });
-    await expect(page.locator('.gol-who')).toHaveText('Goal for Argentina');
-    await expect(page.locator('.gol-button')).toHaveCount(0);
+    /* Brazil's Wesley, in Brazil's green and yellow, and the goal is Argentina's */
+    await expect(page.locator('.gol-who')).toHaveText('Wesley');
+    await expect(page.locator('.gol-button .bt-number')).toHaveText('2');
+    await expect(page.locator('.gol-button .bt-flag')).toHaveText('🇧🇷');
+    await expect(page.locator('.say-words')).toHaveText('Own goal! Wesley (2). GOL! 🇦🇷 Argentina!');
     await expect(game(page)).toHaveAttribute('data-score', '0-1');
+    /* the same again, and it wins Argentina the match */
+    const last = chance({ attack: false, ball: { x: 32, y: 88 }, a: [{ x: 32, y: 76 }, ...parked('a').slice(1)], keepers: { a: 24, b: 32 }, score: { a: 0, b: 2 } });
+    await page.evaluate((set) => localStorage.setItem('fdb:match-setup', JSON.stringify(set)), last);
+    await page.reload();
+    await flick(page, 'a', 0, 0, 80);
+    await expect(page.locator('.win-team')).toContainText('Argentina', { timeout: 10000 });
+    await expect(page.locator('.win-scorer')).toHaveText('The winning goal: Wesley (2), own goal');
     noProblems(watch);
   });
 

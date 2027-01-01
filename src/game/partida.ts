@@ -359,8 +359,9 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   let move: Clip[] = [];
   let moveTurn = -1;
   let goalMove: Clip[] = [];
-  /* who scored the last goal */
+  /* who scored the last goal, in the right net or their own */
   let scorer: Player | null = null;
+  const playerName = (p: Player | null): string => (p ? (p.name ? `${p.name} (${p.n})` : `Number ${p.n}`) : 'Someone');
   let replaying: Promise<void> | null = null;
   const replayBtn = el('button', { class: 'btn on-paper ghost small', type: 'button', text: '↺ Replay' });
 
@@ -387,7 +388,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     switch (event.kind) {
       case 'goal': {
         sfx.roar();
-        celebrate(stage, teams[event.side], life, scorer, event.own);
+        celebrate(stage, teams[event.side], life, scorer, event.own ? teams[other(event.side)] : undefined);
         /* a goal chipped over the goleiro gets its own cry first */
         const goalCry = (): void => narrate(event.own ? 'own-goal' : great ? 'golaco' : 'goal', teams[event.side], () => undefined, life.later, scorer?.name ?? '');
         if (chipped && !event.own) narrate('chip', teams[event.side], ifHeard(goalCry), life.later); else goalCry();
@@ -395,8 +396,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
         showScore();
         /* the goal itself says who scored, and the score is beside it: these
            words are for a screen reader only (app.css, data-goal) */
-        const by = scorer ? ` ${scorer.name ? `${scorer.name} (${scorer.n})` : `Number ${scorer.n}`},` : '';
-        words.textContent = `${event.own ? 'Own goal! ' : ''}GOL!${by} ${name(event.side)}!`;
+        words.textContent = event.own ? `Own goal! ${playerName(scorer)}. GOL! ${name(event.side)}!` : `GOL! ${playerName(scorer)}, ${name(event.side)}!`;
         actions.replaceChildren(replayBtn);
         sayEl.classList.remove('flip');
         await wait(PACE.goal);
@@ -409,7 +409,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
         return;
       }
       case 'champion':
-        champion(event.side);
+        champion(event.side, event.own);
         return;
       case 'keeper-ball': {
         /* seen on the line first, then the goal kick */
@@ -495,8 +495,8 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     move.push({ frames: play.frames, bumps: play.bumps, keepers: keepersOf(before), benched: benchedOf(before) });
     if (play.event.kind === 'goal' || play.event.kind === 'champion') {
       goalMove = move;
-      /* the scorer: the button that made the scoring flick (no one, for an own goal) */
-      scorer = play.event.own ? null : buttonsOf(teams[before.turn], before.size)[index] ?? null;
+      /* the scorer, of an own goal too: the button that made the flick */
+      scorer = buttonsOf(teams[before.turn], before.size)[index] ?? null;
     }
     /* a called shot that did not go in: saved, off the post, or close */
     const miss = called ? missed(play, before.turn) : null;
@@ -660,7 +660,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     if (life.alive()) settle('');
   }
 
-  function champion(side: Side): void {
+  function champion(side: Side, own = false): void {
     sfx.roar();
     narrate('champion', teams[side], () => undefined, life.later);
     showScore();
@@ -696,7 +696,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
       el('p', { class: 'win-team', text: label(teams[side]) }),
       el('p', { class: 'win-score', text: `${label(teams.a, true)} ${m.score.a} – ${m.score.b} ${label(teams.b, true)}` }),
       /* against the clock, the last goal need not be the winning one */
-      ...(scorer && !m.clock ? [el('p', { class: 'win-scorer', text: `The winning goal: ${scorer.name ? `${scorer.name} (${scorer.n})` : `Number ${scorer.n}`}` })] : []),
+      ...(scorer && !m.clock ? [el('p', { class: 'win-scorer', text: `The winning goal: ${playerName(scorer)}${own ? ', own\u00a0goal' : ''}` })] : []),
       el('div', { class: 'row' }, ...(cup ? [copa, replayGoal] : [again, replayGoal, change]))));
     overlay.removeAttribute('hidden');
     node.append(confetti(teams[side]));
