@@ -634,8 +634,7 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 @media (prefers-reduced-motion: reduce) {
   .bt-net.bulge { animation: none; }
 }
-/* a goal (src/game/moment.ts): a flash, the table shaking, and GOOOL! in the
-   scorer's colours, all gone again in under two seconds */
+/* a goal (src/game/moment.ts): a flash, the table shaking, and GOOOL! in gold, all gone again in under two seconds */
 .bt-stage.shake .bt-wrap { animation: bt-shake .5s ease-out; }
 @keyframes bt-shake {
   0%, 100% { transform: translate(0, 0); }
@@ -654,9 +653,11 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 [data-goal="b"] .bt-gooool { padding: 0 0 10cqh; }
 .shootout[data-goal="b"] .bt-gooool { padding: 0 0 22cqh; }
 .gol { display: grid; justify-items: center; text-align: center; transform: rotate(-4deg); animation: bt-gooool 1.8s ease-out forwards; }
+/* gold for every team, edged dark: in a team's own colours it was lost on the
+   felt for many (navy, red on green, pale blue). His button says whose it is */
 .gol-cry {
   font: 800 clamp(44px, 17cqw, 150px) / 1 var(--display); letter-spacing: .02em;
-  color: var(--fill); -webkit-text-stroke: max(4px, 1.2cqw) var(--edge); paint-order: stroke fill;
+  color: #FFD21F; -webkit-text-stroke: max(5px, 1.6cqw) var(--deep-3); paint-order: stroke fill;
   text-shadow: 0 .05em 0 rgba(0, 0, 0, .35), 0 0 .3em rgba(0, 0, 0, .45);
 }
 /* who scored, as big as a long name leaves room for, and his button under it */
@@ -665,9 +666,8 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
   color: var(--paper); -webkit-text-stroke: max(4px, 1.1cqw) var(--deep-3); paint-order: stroke fill;
 }
 .gol-button { width: clamp(72px, 26cqw, 210px); margin-top: 2cqw; overflow: visible; }
-/* an own goal: no side's colours, which would read as its celebration (and can
-   be lost on the felt), but white edged in red over the table dimmed; whose
-   goal it is close under it, and who put it in below, apart */
+/* an own goal is no celebration: not gold, but white edged in red over the
+   table dimmed; whose goal it is close under it, and who put it in below, apart */
 .bt-gooool.own { background: radial-gradient(closest-side, rgba(4, 20, 18, .86) 50%, rgba(4, 20, 18, .45) 80%, rgba(4, 20, 18, 0) 100%); animation: bt-fade 1.8s ease-out forwards; }
 .own .gol-cry { font-size: clamp(36px, 13.5cqw, 124px); color: #fff; -webkit-text-stroke: max(6px, 2cqw) #C4231C; }
 .gol-for {

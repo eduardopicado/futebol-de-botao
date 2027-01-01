@@ -1,6 +1,6 @@
-/* A goal, felt: the screen flashes, the table shakes, and "GOOOL!" in the
- * scorer's colours bursts over it with his name and his button under it, then
- * all of it clears, so nothing is left on the table (app.css draws it). Under
+/* A goal, felt: the screen flashes, the table shakes, and "GOOOL!" in
+ * gold bursts over it with his name and his button under it, then all of it
+ * clears, so nothing is left on the table (app.css draws it). Under
  * Reduce Motion, the words and the button alone, fading in and out. It says it
  * all, so the note above the table is put away meanwhile (data-goal, app.css):
  * only a screen reader still gets its words, and this is hidden from it. */
@@ -21,7 +21,7 @@ export function celebrate(stage: HTMLElement, team: Team, life: Life, scorer: Pl
   hushGoal(stage);
   const his = own ?? team;
   const flash = el('div', { class: 'bt-flash', 'aria-hidden': 'true' });
-  const banner = el('div', { class: own ? 'bt-gooool own' : 'bt-gooool', 'aria-hidden': 'true', vars: { '--fill': team.colours[0], '--edge': team.colours[1] } },
+  const banner = el('div', { class: own ? 'bt-gooool own' : 'bt-gooool', 'aria-hidden': 'true' },
     el('div', { class: 'gol' },
       el('span', { class: 'gol-cry', text: own ? 'GOL CONTRA!' : 'GOOOL!' }),
       /* an own goal says whose goal it is first, then who put it in */

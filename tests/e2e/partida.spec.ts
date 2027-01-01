@@ -255,10 +255,10 @@ test.describe('Partida', () => {
   });
 
   for (const reduced of [false, true]) {
-    test(`a goal: slowed right down as it goes in, then GOOOL! in the scorer's colours${reduced ? ' (Reduce Motion: no flash, no shake)' : ' over a flash and a shaking table'}, all gone again`, async ({ page }) => {
+    test(`a goal: slowed right down as it goes in, then GOOOL! in gold, whatever the scorer's colours${reduced ? ' (Reduce Motion: no flash, no shake)' : ' over a flash and a shaking table'}, all gone again`, async ({ page }) => {
       const watch = watchPage(page);
       if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
-      await open(page, chance());
+      await open(page, chance(), { 'team-a': 'barcelona' });
       await page.getByRole('button', { name: '📣 Pro gol!' }).click();
       /* their goleiro slid to its left post, and a's shot past him */
       const from = await screen(page, { x: 32, y: (G3.y[0] + G3.y[1]) / 2 });
@@ -288,17 +288,12 @@ test.describe('Partida', () => {
       const banner = page.locator('.bt-gooool');
       await expect(banner.locator('.gol-cry')).toHaveText('GOOOL!');
       const look = await banner.evaluate((b) => {
-        const span = b.querySelector('span')!;
-        const probe = document.createElement('i');
-        probe.style.color = getComputedStyle(b).getPropertyValue('--fill');
-        document.body.append(probe);
-        const want = getComputedStyle(probe).color;
-        probe.remove();
         const w = window as unknown as { __shook: string[]; __flashed: string[]; __slowed: boolean };
-        return { colour: getComputedStyle(span).color, want, shook: w.__shook, flashed: w.__flashed, slowed: w.__slowed };
+        return { colour: getComputedStyle(b.querySelector('.gol-cry')!).color, shook: w.__shook, flashed: w.__flashed, slowed: w.__slowed };
       });
       expect(look.slowed).toBe(!reduced);
-      expect(look.colour).toBe(look.want);
+      /* gold, though Barcelona's red and blue would be lost on the felt */
+      expect(look.colour).toBe('rgb(255, 210, 31)');
       expect(look.shook.length).toBeGreaterThan(0);
       expect(look.flashed.length).toBeGreaterThan(0);
       if (reduced) {
