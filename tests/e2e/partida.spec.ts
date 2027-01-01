@@ -378,10 +378,13 @@ test.describe('Partida', () => {
     noProblems(watch);
   });
 
-  test('a goal on a phone: the table keeps its size as it goes in, ↺ Replay in the corner beside the net', async ({ page }) => {
+  test('a goal on a phone: the table keeps its size as it goes in, ↺ Replay in the corner beside the net, and a long name of one word is all there', async ({ page }) => {
     const watch = watchPage(page);
     await page.setViewportSize({ width: 375, height: 667 });
-    await open(page, chance({ keepers: { a: 32, b: 23 } }));
+    /* Brazil's first button given a name with nowhere to break it */
+    const long = 'SuperCampeaoDoMundo2026';
+    await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', players: { brazil: [{}, { n: 2, name: long }] }, 'match-setup': chance({ keepers: { a: 32, b: 23 } }) });
+    await page.goto('/#/partida');
     await page.getByRole('button', { name: '📣 Pro gol!' }).click();
     await page.getByRole('button', { name: '✋ Pronto' }).click();
     const height = (): Promise<number> => page.locator('.bt-wrap').evaluate((n) => (n as HTMLElement).offsetHeight);
@@ -393,11 +396,13 @@ test.describe('Partida', () => {
         const replay = document.querySelector<HTMLElement>('.say-actions button');
         if (!replay) return;
         seen.disconnect();
+        const who = document.querySelector<HTMLElement>('.gol-who')!;
         const [r, net] = [replay, document.querySelector<HTMLElement>('.bt-wrap')!].map((n) => n.getBoundingClientRect());
         (window as unknown as { __goal: unknown }).__goal = {
           height: document.querySelector<HTMLElement>('.bt-wrap')!.offsetHeight,
           left: r.left, clear: net.left + net.width * 0.33 - r.right,
           below: r.top - document.querySelector('.icon-btn')!.getBoundingClientRect().bottom,
+          name: who.textContent, cut: who.scrollWidth - who.clientWidth,
         };
       }).observe(document.body, { childList: true, subtree: true });
     });
@@ -406,15 +411,32 @@ test.describe('Partida', () => {
     await flick(page, 'a', 0, plan.flicks[0].vx, plan.flicks[0].vy);
     await expect(game(page)).toHaveAttribute('data-event', 'goal', { timeout: 10000 });
     await expect.poll(() => page.evaluate(() => !!(window as unknown as { __goal?: unknown }).__goal)).toBe(true);
-    const goal = await page.evaluate(() => (window as unknown as { __goal: { height: number; left: number; clear: number; below: number } }).__goal);
+    const goal = await page.evaluate(() => (window as unknown as { __goal: { height: number; left: number; clear: number; below: number; name: string; cut: number } }).__goal);
     /* the note put away, and Replay never in a row of its own */
     expect(goal.height).toBe(before);
     expect(goal.left).toBeGreaterThanOrEqual(0);
     expect(goal.clear).toBeGreaterThanOrEqual(0);
     expect(goal.below).toBeGreaterThanOrEqual(0);
+    expect(goal.name).toBe(long);
+    expect(goal.cut).toBeLessThanOrEqual(0);
     await expect(page.locator('.say-words')).toContainText('Kick-off:', { timeout: 10000 });
     /* at most one more line on the kick-off's note */
     expect(before - await height()).toBeLessThanOrEqual(18);
+    noProblems(watch);
+  });
+
+  test('full time on a phone: the longest name of one word stays inside the card, and the card on the screen', async ({ page }) => {
+    const watch = watchPage(page);
+    await page.setViewportSize({ width: 375, height: 667 });
+    const long = 'WM'.repeat(15);
+    await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', players: { brazil: [{}, { n: 2, name: long }] }, 'match-setup': chance({ attack: false, ball: { x: 32, y: 88 }, a: [{ x: 32, y: 76 }, ...parked('a').slice(1)], keepers: { a: 24, b: 32 }, score: { a: 0, b: 2 } }) });
+    await page.goto('/#/partida');
+    await flick(page, 'a', 0, 0, 80);
+    await expect(page.locator('.win-scorer')).toHaveText(`The winning goal: ${long} (2), own goal`, { timeout: 10000 });
+    const card = (await page.locator('.win').boundingBox())!;
+    expect(card.x).toBeGreaterThanOrEqual(0);
+    expect(card.x + card.width).toBeLessThanOrEqual(375);
+    expect(await page.locator('.win').evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(0);
     noProblems(watch);
   });
 

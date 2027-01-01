@@ -421,6 +421,8 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 .win-shout { font: 800 clamp(34px, 9vw, 52px) / 1 var(--display); color: var(--mustard); }
 .win-team { font: 800 26px var(--display); }
 .win-score { font: 700 20px var(--reading); }
+/* a name can be one long word */
+.win-scorer { overflow-wrap: anywhere; }
 .win .row { justify-content: center; margin-top: 6px; }
 /* the line-ups, before the coin toss, as television shows them: a tap
    anywhere goes on (partida.ts), so the whole overlay takes it meanwhile */
@@ -659,7 +661,7 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 }
 /* who scored, as big as a long name leaves room for, and his button under it */
 .gol-who {
-  max-width: 94cqw; font: 800 clamp(28px, 10cqw, 88px) / 1.05 var(--display); text-wrap: balance;
+  max-width: 94cqw; font: 800 clamp(28px, 10cqw, 88px) / 1.05 var(--display); text-wrap: balance; overflow-wrap: anywhere;
   color: var(--paper); -webkit-text-stroke: max(4px, 1.1cqw) var(--deep-3); paint-order: stroke fill;
 }
 .gol-button { width: clamp(72px, 26cqw, 210px); margin-top: 2cqw; overflow: visible; }
