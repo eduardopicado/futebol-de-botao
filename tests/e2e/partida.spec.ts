@@ -113,6 +113,8 @@ test.describe('Partida', () => {
     await expect(card.locator('.lu-title')).toHaveText('PartidaLine-ups');
     await expect(card.locator('.lu-team.a h2')).toHaveText('🇧🇷 Brazil');
     await expect(card.locator('.lu-team.b h2')).toHaveText('🇦🇷 Argentina');
+    await expect(card.locator('.lu-team.a .pk-shorts')).toHaveAttribute('fill', '#1F3FA8');
+    await expect(card.locator('.lu-team.b .pk-shorts')).toHaveAttribute('fill', '#1B1B3A');
     await expect(card.locator('.lu-team.a .lu-name')).toHaveText(['Bento', 'Wesley', 'Gabriel Magalhães', 'Bruno Guimarães', 'João Gomes', 'Vinícius Júnior']);
     await expect(card.locator('.lu-team.b .lu-name')).toHaveText(['Emiliano Martínez', 'Lisandro Martínez', 'Nicolás Tagliafico', 'Alexis Mac Allister', 'Enzo Fernández', 'Julián Álvarez']);
     /* the goleiro's number, then each button's, as painted on its rim on the table */
@@ -253,10 +255,10 @@ test.describe('Partida', () => {
   });
 
   for (const reduced of [false, true]) {
-    test(`a goal: slowed right down as it goes in, then GOOOL! in the scorer's colours${reduced ? ' (Reduce Motion: no flash, no shake)' : ' over a flash and a shaking table'}, all gone again`, async ({ page }) => {
+    test(`a goal: slowed right down as it goes in, then GOOOL! in gold, whatever the scorer's colours${reduced ? ' (Reduce Motion: no flash, no shake)' : ' over a flash and a shaking table'}, all gone again`, async ({ page }) => {
       const watch = watchPage(page);
       if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
-      await open(page, chance());
+      await open(page, chance(), { 'team-a': 'barcelona' });
       await page.getByRole('button', { name: '📣 Pro gol!' }).click();
       /* their goleiro slid to its left post, and a's shot past him */
       const from = await screen(page, { x: 32, y: (G3.y[0] + G3.y[1]) / 2 });
@@ -284,19 +286,14 @@ test.describe('Partida', () => {
       /* slowed only under the TV camera, which never turns under Reduce Motion */
       if (!reduced) await expect(page.locator('.bt-table')).toHaveAttribute('data-slow', '');
       const banner = page.locator('.bt-gooool');
-      await expect(banner).toHaveText('GOOOL!');
+      await expect(banner.locator('.gol-cry')).toHaveText('GOOOL!');
       const look = await banner.evaluate((b) => {
-        const span = b.querySelector('span')!;
-        const probe = document.createElement('i');
-        probe.style.color = getComputedStyle(b).getPropertyValue('--fill');
-        document.body.append(probe);
-        const want = getComputedStyle(probe).color;
-        probe.remove();
         const w = window as unknown as { __shook: string[]; __flashed: string[]; __slowed: boolean };
-        return { colour: getComputedStyle(span).color, want, shook: w.__shook, flashed: w.__flashed, slowed: w.__slowed };
+        return { colour: getComputedStyle(b.querySelector('.gol-cry')!).color, shook: w.__shook, flashed: w.__flashed, slowed: w.__slowed };
       });
       expect(look.slowed).toBe(!reduced);
-      expect(look.colour).toBe(look.want);
+      /* gold, though Barcelona's red and blue would be lost on the felt */
+      expect(look.colour).toBe('rgb(255, 210, 31)');
       expect(look.shook.length).toBeGreaterThan(0);
       expect(look.flashed.length).toBeGreaterThan(0);
       if (reduced) {
@@ -352,6 +349,92 @@ test.describe('Partida', () => {
     noProblems(watch);
   });
 
+  test('a turn that starts where it may shoot: the tip to call it first is there, whatever the turn before came to', async ({ page }) => {
+    const watch = watchPage(page);
+    /* a's last touch misses the ball, which is by its own goal: b's to shoot with */
+    await open(page, { ...chance(), touches: 2, attack: false, ball: { x: 32, y: 70 }, a: [{ x: 32, y: 50 }, ...parked('a').slice(1)] });
+    await flick(page, 'a', 0, 0, -12);
+    await expect(game(page)).toHaveAttribute('data-turn', 'b', { timeout: 10000 });
+    await expect(page.locator('.say-words')).toContainText('The ball did not move.');
+    await expect(page.locator('.btn.call')).toBeVisible();
+    await expect(page.locator('.call-tip')).toBeVisible();
+    noProblems(watch);
+  });
+
+  test('a free kick where it may shoot: the foul is not covered by the tip', async ({ page }) => {
+    const watch = watchPage(page);
+    /* a knocks b's button, and never the ball */
+    await open(page, { ...chance(), attack: false, ball: { x: 50, y: 70 }, a: [{ x: 32, y: 72 }, ...parked('a').slice(1)], b: [{ x: 32, y: 62 }, ...parked('b').slice(1)] });
+    await flick(page, 'a', 0, 0, -60);
+    await expect(page.locator('.say-words')).toContainText('Foul! Free kick', { timeout: 10000 });
+    await expect(page.locator('.btn.call')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.say-words')).toContainText('Foul! Free kick');
+    await expect(page.locator('.call-tip')).toBeHidden();
+    noProblems(watch);
+  });
+
+  test('a goal on a phone: the table keeps its size as it goes in, ↺ Replay in the corner beside the net, and a long name of one word is all there', async ({ page }) => {
+    const watch = watchPage(page);
+    await page.setViewportSize({ width: 375, height: 667 });
+    /* Brazil's first button given a name with nowhere to break it */
+    const long = 'SuperCampeaoDoMundo2026';
+    await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', players: { brazil: [{}, { n: 2, name: long }] }, 'match-setup': chance({ keepers: { a: 32, b: 23 } }) });
+    await page.goto('/#/partida');
+    await page.getByRole('button', { name: '📣 Pro gol!' }).click();
+    await page.getByRole('button', { name: '✋ Pronto' }).click();
+    const height = (): Promise<number> => page.locator('.bt-wrap').evaluate((n) => (n as HTMLElement).offsetHeight);
+    await expect(page.locator('.say-words')).toContainText('take your shot!');
+    const before = await height();
+    /* ↺ Replay is there for under two seconds: looked at the moment it appears, in the page */
+    await page.evaluate(() => {
+      new MutationObserver((_, seen) => {
+        const replay = document.querySelector<HTMLElement>('.say-actions button');
+        if (!replay) return;
+        seen.disconnect();
+        const who = document.querySelector<HTMLElement>('.gol-who')!;
+        const [r, net] = [replay, document.querySelector<HTMLElement>('.bt-wrap')!].map((n) => n.getBoundingClientRect());
+        (window as unknown as { __goal: unknown }).__goal = {
+          height: document.querySelector<HTMLElement>('.bt-wrap')!.offsetHeight,
+          left: r.left, clear: net.left + net.width * 0.33 - r.right,
+          below: r.top - document.querySelector('.icon-btn')!.getBoundingClientRect().bottom,
+          name: who.textContent, cut: who.scrollWidth - who.clientWidth,
+        };
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const keeper = Number(await page.locator('.bt-keeper.away').getAttribute('data-x'));
+    const plan = oneTouch({ ball: { x: 32, y: 30 }, us: [{ x: 32, y: 42 }], them: parked('b'), keeper }, [0], false)!;
+    await flick(page, 'a', 0, plan.flicks[0].vx, plan.flicks[0].vy);
+    await expect(game(page)).toHaveAttribute('data-event', 'goal', { timeout: 10000 });
+    await expect.poll(() => page.evaluate(() => !!(window as unknown as { __goal?: unknown }).__goal)).toBe(true);
+    const goal = await page.evaluate(() => (window as unknown as { __goal: { height: number; left: number; clear: number; below: number; name: string; cut: number } }).__goal);
+    /* the note put away, and Replay never in a row of its own */
+    expect(goal.height).toBe(before);
+    expect(goal.left).toBeGreaterThanOrEqual(0);
+    expect(goal.clear).toBeGreaterThanOrEqual(0);
+    expect(goal.below).toBeGreaterThanOrEqual(0);
+    expect(goal.name).toBe(long);
+    expect(goal.cut).toBeLessThanOrEqual(0);
+    await expect(page.locator('.say-words')).toContainText('Kick-off:', { timeout: 10000 });
+    /* at most one more line on the kick-off's note */
+    expect(before - await height()).toBeLessThanOrEqual(18);
+    noProblems(watch);
+  });
+
+  test('full time on a phone: the longest name of one word stays inside the card, and the card on the screen', async ({ page }) => {
+    const watch = watchPage(page);
+    await page.setViewportSize({ width: 375, height: 667 });
+    const long = 'WM'.repeat(15);
+    await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', players: { brazil: [{}, { n: 2, name: long }] }, 'match-setup': chance({ attack: false, ball: { x: 32, y: 88 }, a: [{ x: 32, y: 76 }, ...parked('a').slice(1)], keepers: { a: 24, b: 32 }, score: { a: 0, b: 2 } }) });
+    await page.goto('/#/partida');
+    await flick(page, 'a', 0, 0, 80);
+    await expect(page.locator('.win-scorer')).toHaveText(`The winning goal: ${long} (2), own goal`, { timeout: 10000 });
+    const card = (await page.locator('.win').boundingBox())!;
+    expect(card.x).toBeGreaterThanOrEqual(0);
+    expect(card.x + card.width).toBeLessThanOrEqual(375);
+    expect(await page.locator('.win').evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(0);
+    noProblems(watch);
+  });
+
   test('full time: ↺ Replay the goal plays the winning goal again, the table uncovered while it plays', async ({ page }) => {
     const watch = watchPage(page);
     await open(page, chance({ score: { a: 2, b: 0 }, keepers: { a: 32, b: 23 } }));
@@ -387,7 +470,9 @@ test.describe('Partida', () => {
     });
     await flick(page, 'a', 0, plan.flicks[0].vx, plan.flicks[0].vy);
     await expect(game(page)).toHaveAttribute('data-event', 'goal', { timeout: 10000 });
-    await expect(page.locator('.say-words')).toContainText('↺ Replay. GOL!');
+    /* the goal's words put away at once: the table is to be seen */
+    await expect(page.locator('.say-words')).toHaveText('↺ Replay');
+    await expect(page.locator('.bt-gooool')).toHaveCount(0);
     await expect(game(page)).toHaveAttribute('data-phase', 'kickoff');
     await expect(game(page)).not.toHaveAttribute('data-replay', /.*/, { timeout: 10000 });
     /* and then the side that conceded kicks off */
@@ -457,14 +542,48 @@ test.describe('Partida', () => {
     await expect(page.locator('.bt-tag-text')).toHaveText('2 · Wesley');
     await page.mouse.up();
     await expect(page.locator('.bt-tag')).toBeHidden();
-    /* and when he scores, the note says so */
+    /* and when he scores, his name and his button under GOOOL!, and no note over the table */
     await page.getByRole('button', { name: '📣 Pro gol!' }).click();
     await page.getByRole('button', { name: '✋ Pronto' }).click();
     const keeper = Number(await page.locator('.bt-keeper.away').getAttribute('data-x'));
     const plan = oneTouch({ ball: { x: 32, y: 30 }, us: [{ x: 32, y: 42 }], them: parked('b'), keeper }, [0], false)!;
     await flick(page, 'a', 0, plan.flicks[0].vx, plan.flicks[0].vy);
     await expect(game(page)).toHaveAttribute('data-event', 'goal', { timeout: 10000 });
-    await expect(page.locator('.say-words')).toContainText('GOL! Wesley (2),');
+    await expect(page.locator('.gol-who')).toHaveText('Wesley');
+    await expect(page.locator('.gol-button .bt-number')).toHaveText('2');
+    await expect(page.locator('.gol-for')).toHaveCount(0);
+    /* the words are there for a screen reader, not on the screen, and without the score, which is beside them */
+    await expect(page.locator('.say-words')).toHaveText('GOL! Wesley (2), 🇧🇷 Brazil!');
+    expect(await page.locator('.bt-say').evaluate((n) => [getComputedStyle(n).backgroundImage, getComputedStyle(n).boxShadow, n.querySelector<HTMLElement>('.say-words')!.offsetWidth])).toEqual(['none', 'none', 1]);
+    /* and back for the kick-off */
+    await expect(page.locator('.say-words')).toContainText('Kick-off:', { timeout: 10000 });
+    expect(await page.locator('.bt-say').evaluate((n) => [getComputedStyle(n).backgroundImage === 'none', n.querySelector<HTMLElement>('.say-words')!.offsetWidth > 50])).toEqual([false, true]);
+    noProblems(watch);
+  });
+
+  test('an own goal: GOL CONTRA!, whose goal it is, then who put it in, with his button; at full time too', async ({ page }) => {
+    const watch = watchPage(page);
+    await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', 'match-setup': chance({ attack: false, ball: { x: 32, y: 88 }, a: [{ x: 32, y: 76 }, ...parked('a').slice(1)], keepers: { a: 24, b: 32 } }) });
+    await page.goto('/#/partida');
+    await flick(page, 'a', 0, 0, 80);
+    await expect(page.locator('.gol-cry')).toHaveText('GOL CONTRA!', { timeout: 10000 });
+    /* Brazil's Wesley, in Brazil's green and yellow, and the goal is Argentina's */
+    await expect(page.locator('.gol-who')).toHaveText('Wesley');
+    await expect(page.locator('.gol-button .bt-number')).toHaveText('2');
+    await expect(page.locator('.gol-button .bt-flag')).toHaveText('🇧🇷');
+    await expect(page.locator('.gol-for')).toHaveText('For Argentina');
+    expect(await page.locator('.gol').evaluate((g) => [...g.children].map((c) => c.classList[0]))).toEqual(['gol-cry', 'gol-for', 'gol-who', 'gol-button']);
+    /* white on the table dimmed, whatever the sides' colours are */
+    expect(await page.locator('.gol-cry').evaluate((n) => getComputedStyle(n).color)).toBe('rgb(255, 255, 255)');
+    await expect(page.locator('.say-words')).toHaveText('Own goal! Wesley (2). GOL! 🇦🇷 Argentina!');
+    await expect(game(page)).toHaveAttribute('data-score', '0-1');
+    /* the same again, and it wins Argentina the match */
+    const last = chance({ attack: false, ball: { x: 32, y: 88 }, a: [{ x: 32, y: 76 }, ...parked('a').slice(1)], keepers: { a: 24, b: 32 }, score: { a: 0, b: 2 } });
+    await page.evaluate((set) => localStorage.setItem('fdb:match-setup', JSON.stringify(set)), last);
+    await page.reload();
+    await flick(page, 'a', 0, 0, 80);
+    await expect(page.locator('.win-team')).toContainText('Argentina', { timeout: 10000 });
+    await expect(page.locator('.win-scorer')).toHaveText('The winning goal: Wesley (2), own goal');
     noProblems(watch);
   });
 

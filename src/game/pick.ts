@@ -136,15 +136,16 @@ function picker(players: Players, purpose: For = 'match'): (root: HTMLElement) =
       setPick('b', b);
       go(purpose === 'penalties' ? (players === 1 ? 'penaltis-1' : 'penaltis-2') : players === 1 ? 'computador' : 'partida');
     });
+    const choices = el('div', { class: 'pick-list' },
+      el('section', { class: 'panel' }, el('h2', { class: 'lbl', text: sides.a }), el('div', { class: 'teams', role: 'group', 'aria-label': sides.a }, ...shirts.a), crests.a.node),
+      ...(purpose === 'cup' ? [] : [el('section', { class: 'panel' }, el('h2', { class: 'lbl', text: sides.b }), el('div', { class: 'teams', role: 'group', 'aria-label': sides.b }, ...shirts.b), crests.b.node)]),
+      ...(purpose === 'penalties' ? [modeChoice()] : []),
+      ending, said);
     page.append(
       el('header', { class: 'topbar' }, back, el('div', { class: 'titles' },
         el('h1', {}, title(players)),
         ...(purpose === 'penalties' ? [playersSwitch(players)] : []))),
-      el('section', { class: 'panel' }, el('h2', { class: 'lbl', text: sides.a }), el('div', { class: 'teams', role: 'group', 'aria-label': sides.a }, ...shirts.a), crests.a.node),
-      ...(purpose === 'cup' ? [] : [el('section', { class: 'panel' }, el('h2', { class: 'lbl', text: sides.b }), el('div', { class: 'teams', role: 'group', 'aria-label': sides.b }, ...shirts.b), crests.b.node)]),
-      ...(purpose === 'penalties' ? [modeChoice()] : []),
-      ...(ending ? [ending] : []), warn, said,
-      el('div', { class: 'kick-row' }, kick));
+      choices, el('div', { class: 'kick-row' }, warn, kick));
     root.append(page);
     draw();
   };

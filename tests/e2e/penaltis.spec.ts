@@ -411,6 +411,49 @@ test.describe('Pênaltis', () => {
     noProblems(watch);
   });
 
+  test('a goal: the taker\'s name and his button under GOOOL!, no note over it, and the next kick\'s note does not say it again', async ({ page }) => {
+    const watch = watchPage(page);
+    await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', 'shot-clock': false, 'shootout-setup': partWay('a', []) });
+    await page.goto('/#/penaltis-2');
+    await closedIn(page);
+    const from = await screen(page, { x: 32, y: (G3.y[0] + G3.y[1]) / 2 });
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 8 * from.scale, from.y, { steps: 6 });
+    await page.mouse.up();
+    await page.getByRole('button', { name: '✋ Pronto' }).click();
+    const f = await aimed(page, 'a');
+    await kick(page, 'a', f.vx, f.vy);
+    await expect(page.locator('.gol-who')).toHaveText('Vinícius Júnior', { timeout: 10000 });
+    await expect(page.locator('.gol-button .bt-number')).toHaveText('7');
+    expect(await page.locator('.bt-say').evaluate((n) => [getComputedStyle(n).backgroundImage, n.querySelector<HTMLElement>('.say-words')!.offsetWidth])).toEqual(['none', 1]);
+    await expect(game(page)).toHaveAttribute('data-turn', 'b', { timeout: 6000 });
+    await expect(page.locator('.say-words')).toHaveText(/^Kick 1 for/);
+    await expect(page.locator('.bt-gooool')).toHaveCount(0);
+    expect(await page.locator('.bt-say').evaluate((n) => getComputedStyle(n).backgroundImage)).not.toBe('none');
+    noProblems(watch);
+  });
+
+  test('the scoreboard: a tenth kick that settles it is not sudden death; five each and level is', async ({ page }) => {
+    const watch = watchPage(page);
+    const info = page.locator('.score-info');
+    /* a has all five, b four of four: b's fifth goes back towards the middle */
+    await seed(page, { 'shot-clock': false, 'shootout-setup': partWay('a', Array<boolean>(9).fill(true)) });
+    await page.goto('/#/penaltis-2');
+    await expect(info).toContainText('5 kicks each');
+    await closedIn(page);
+    await page.getByRole('button', { name: '✋ Pronto' }).click();
+    await kick(page, 'b', 0, -30);
+    await expect(game(page)).toHaveAttribute('data-winner', 'a', { timeout: 10000 });
+    await expect(info).toContainText('5 kicks each');
+    await expect(info).not.toContainText('Sudden death');
+    await page.evaluate((s) => localStorage.setItem('fdb:shootout-setup', JSON.stringify(s)), partWay('a', Array<boolean>(10).fill(true)));
+    await page.reload();
+    await expect(game(page)).toHaveAttribute('data-score', '5-5');
+    await expect(info).toContainText('Sudden death');
+    noProblems(watch);
+  });
+
   test('against the computer: it takes its own kick', async ({ page }) => {
     const watch = watchPage(page);
     await seed(page, { 'shootout-setup': partWay('a', [true]) });

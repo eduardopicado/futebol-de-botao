@@ -226,6 +226,22 @@ test.describe('Copa', () => {
     noProblems(watch);
   });
 
+  test('on a small phone, the button to go on is on the screen without scrolling, whatever came of the cup', async ({ page }) => {
+    const watch = watchPage(page);
+    await page.goto('/');
+    for (const results of [[], [{ us: 2, them: 1 }, { us: 0, them: 1 }], [{ us: 2, them: 1 }, { us: 2, them: 1 }, { us: 2, them: 1 }]]) {
+      await page.evaluate((c) => localStorage.setItem('fdb:cup', JSON.stringify(c)), cup(results));
+      for (const height of [667, 568]) {
+        await page.setViewportSize({ width: height === 568 ? 320 : 375, height });
+        await page.goto('/#/home');
+        await page.goto('/#/copa');
+        const button = (await page.locator('.copa .kick-row .btn').boundingBox())!;
+        expect(button.y + button.height, `${results.length} played, ${height} high`).toBeLessThanOrEqual(height);
+      }
+    }
+    noProblems(watch);
+  });
+
   test('with no tie to play, the match screen sends you to the Copa instead', async ({ page }) => {
     const watch = watchPage(page);
     await seed(page, { cup: cup([{ us: 3, them: 1 }, { us: 0, them: 3 }]) });

@@ -8,19 +8,22 @@ import { crestFromFile, crestOf, setCrest } from '../lib/crests';
 import { el } from '../lib/dom';
 import { kit, type Team } from './teams';
 
-/** a team's shirt with its name under it, or Anyone's die; data-team is its id */
+/** The same kit when picking a team and after adding a crest. */
+const tileKit = (t: Team): SVGSVGElement => kit(t, 52, 'full');
+
+/** a team's kit with its name under it, or Anyone's die; data-team is its id */
 export function shirtTile(t: Team | null): HTMLButtonElement {
   /* the name as shown first, then in full where it is shortened: PSG, Paris Saint-Germain */
   const named = !t ? 'Anyone, a different team each time' : t.short === t.name ? t.name : `${t.short}, ${t.name}`;
   return el('button', { class: 'team', type: 'button', 'data-team': t ? t.id : 'any', 'aria-label': named },
-    t ? kit(t, 44) : el('span', { class: 'any', 'aria-hidden': 'true', text: '🎲' }),
+    t ? tileKit(t) : el('span', { class: 'any', 'aria-hidden': 'true', text: '🎲' }),
     el('span', { class: 'team-name', 'aria-hidden': 'true', text: t ? `${t.flag ? `${t.flag} ` : ''}${t.short}` : 'Anyone' })) as HTMLButtonElement;
 }
 
 /** the shirts of this team on the screen, drawn again (with its crest, or without) */
 export function redrawShirts(within: ParentNode, t: Team): void {
   for (const tile of within.querySelectorAll<HTMLElement>(`.team[data-team="${t.id}"]`)) {
-    tile.querySelector('.pk-kit')?.replaceWith(kit(t, 44));
+    tile.querySelector('.pk-kit')?.replaceWith(tileKit(t));
   }
 }
 

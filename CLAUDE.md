@@ -37,10 +37,20 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   screen's buttons. A touch takes over at once.
 - Nothing guide-like stays on the table when no button is held. Say what
   happened in words, above the table, or animate it and then clear it.
-- A match's screen is one row (←, the note, the score) and the table. The
-  match's name, whose turn and the touches, a tie's clock, and each side's
-  own buttons ("Pro gol!", Pronto, Cobertura, at its own end and only when
-  it has one to tap) sit in the table's corners beside the nets.
+- A portrait match has one row for Back, the note and the score. The first
+  shooting reminder for each player shares the note's space; it waits while
+  the note says why the whistle went (a foul, a parked ball, a goal that did
+  not count), not for how the last turn ended. A goal says it all on the
+  table (GOOOL!, the scorer's name and his button), so the note is put away
+  while it does, its words left for a screen reader, and nothing repeats the
+  score; on a phone ↺ Replay hangs in the corner beside the net. In landscape
+  on iPad, the scoreboard beside the table adds team names, rules
+  and the goal target or clock. The turn and touches and each side's own
+  buttons ("Pro gol!", Pronto, Cobertura) stay beside the nets.
+- iPhone play is portrait only. The rotation prompt keeps the current
+  screen mounted and pauses game time. Matches and shootouts show the
+  score and both line-ups above the prompt. Use `life.later` for game
+  timers and `playTime()` for elapsed time across frames.
 - A goal or a near miss is slowed only under the TV camera.
 - A penalty (a shootout's kicks, or one in a match) is played with the camera
   closed in on its goal (`board.zoom`): the table only scaled, so a finger
@@ -71,7 +81,9 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   photos (`src/lib/crests.ts`). Until then a club wears a plain crest, the
   app's own: its initials (RM, PSG) on a shield, the same plain shape for
   every club (`plainCrest` in `teams.ts`), on its shirt, its buttons and its
-  goleiro.
+  goleiro. The picker and pre-match line-ups show the shirt with matching
+  shorts. The score, shootout rows and rotation prompt use a country's flag
+  or a club or custom team's saved crest, falling back to a shirt.
 - Andika for anything a player reads (its single-storey a and g read well at
   any age); Baloo 2 for the big titles.
 - Speech: every call wrapped in try/catch; unlocked on the first tap for iOS.
@@ -183,12 +195,15 @@ src/game/board.ts         the table on the screen, shared: both sides, both
                           its shadow), the finger (and a chip's lift, held for)
 src/game/hold.ts          who holds what on the table, finger or controller, as
                           states, and the pure parts of it (the unit tests')
+src/game/orientation.ts   the iPhone rotation prompt and pause
+src/game/score.ts         the match and shootout scoreboard in either orientation
+src/game/flags.ts         small flags drawn locally for the score and pause screen
 src/game/partida.ts       a match on the screen, two players or one against the
                           computer (a round of the Copa too): the line-ups, the
                           toss, the note that turns to face whoever has to act,
                           "Pro gol!" and Pronto, the goal replayed, full time
-src/game/lineups.ts       the line-ups before a match or a shootout, as television
-                          shows them: each team's shirt and name, and its goleiro
+src/game/lineups.ts       the line-ups before a match or shootout and when paused
+                          on iPhone, with each team's name and its goleiro
                           and buttons (onTheTable in squads.ts), or its goleiro
                           and takers in order (theTakers), with the numbers on
                           their rims; a match's penalties go without
@@ -234,8 +249,9 @@ src/game/squads.ts        the players: each real team's twelve (six of its men's
                           on the device, and who of them is on the table
 src/game/narration.ts     the commentator ("Goooool do Brasil!", "Na trave!")
 src/game/confetti.ts      confetti in the winners' colours, over a win
-src/game/moment.ts        a goal felt: a flash, the table shaking, GOOOL! in the
-                          scorer's colours
+src/game/moment.ts        a goal felt: a flash, the table shaking, GOOOL! in gold
+                          for every team, his name and his button under it;
+                          GOL CONTRA! in white and red, and whose goal it is
 src/game/camera.ts        the TV camera for a called shot: its states (above, shot,
                           holding, returning), the tilt, and the goals,
                           goleiros and ball standing where it puts them

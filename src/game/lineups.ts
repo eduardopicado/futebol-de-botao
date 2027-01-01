@@ -9,6 +9,7 @@
 
 import { el } from '../lib/dom';
 import { sfx } from '../lib/sfx';
+import { teamMark } from './score';
 import type { Side } from '../content/match';
 import type { Player } from './squads';
 import { kit, label, numberColour, type Team } from './teams';
@@ -31,13 +32,17 @@ export function fromAMatch(): boolean {
 export interface Listed { player: Player; plays: string }
 
 /** one side's column: its shirt and name, and its players */
-function column(side: Side, team: Team, listed: Listed[]): HTMLElement {
-  const rows = listed.map(({ player, plays }, i) =>
-    el('li', { class: `lu-row${i === 0 ? ' keeper' : ''}`, vars: { '--i': String(i) } },
+function column(side: Side, team: Team, listed: Listed[], paused = false): HTMLElement {
+  const rows = listed.map(({ player, plays }, i) => {
+    const role = paused && player.name ? plays : '';
+    const keeper = i === 0 && !paused ? ', goleiro' : '';
+    return el('li', { class: `lu-row${i === 0 ? ' keeper' : ''}`, vars: { '--i': String(i) } },
       el('span', { class: 'lu-n', 'aria-hidden': 'true', text: String(player.n) }),
       /* a made-up side's players have numbers only: where he plays, then */
       el('span', { class: `lu-name${player.name ? '' : ' none'}`, text: player.name || plays }),
-      el('span', { class: 'sr-only', text: `, number ${player.n}${i === 0 ? ', goleiro' : ''}` })));
+      el('span', { class: 'sr-only', text: `, number ${player.n}${role ? ', ' : keeper}` }),
+      role && el('span', { class: 'lu-role', text: role }));
+  });
   return el('section', {
     class: `lu-team ${side}`,
     'aria-label': team.name,
@@ -46,8 +51,20 @@ function column(side: Side, team: Team, listed: Listed[]): HTMLElement {
        face's; small here, so in a colour that stands out as text must */
     vars: { '--face': team.colours[0], '--rim': team.colours[1], '--num': numberColour(team, 4.5) },
   },
-  el('header', {}, kit(team, 44), el('h2', { text: label(team, true) })),
+  !paused && el('header', {}, kit(team, 52, 'full'), el('h2', { text: label(team, true) })),
   el('ol', {}, ...rows));
+}
+
+/** A read-only team sheet while the iPhone is sideways. It has no toss
+    button or countdown. The teams and score stay above the player lists. */
+export function pausedLineups(teams: Record<Side, Team>, who: (t: Team) => Listed[], a: number, b: number): HTMLElement {
+  const side = (team: Team): HTMLElement => el('div', { class: 'pause-team' },
+    teamMark(team), el('h3', { text: team.name }));
+  return el('section', { class: 'paused-lineups', 'aria-label': 'Line-ups' },
+    el('header', { class: 'pause-score' }, side(teams.a),
+      el('div', {}, el('small', { text: 'Line-ups' }), el('strong', { text: `${a} – ${b}` })),
+      side(teams.b)),
+    el('div', { class: 'lu-teams' }, column('a', teams.a, who(teams.a), true), column('b', teams.b, who(teams.b), true)));
 }
 
 /**
