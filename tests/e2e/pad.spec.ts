@@ -269,15 +269,35 @@ test.describe('A game controller', () => {
     const keeper = page.locator('.bt-keeper.away');
     const from = Number(await keeper.getAttribute('data-x'));
     await expect(table(page)).toHaveAttribute('data-pick', /^a/);
-    await flickWith(page, { button: 0, vx: 8, vy: -70 });
-    /* the ball coming: the stick held right, and he goes with it, no further than a dive */
-    await expect(page.locator('.game')).toHaveAttribute('data-dive', '', { timeout: 3000 });
-    await push(page, 1, 0);
+    await push(page, 8 / MAX_SPEED, -70 / MAX_SPEED);
+    /* flicked and the stick let go; then, the ball coming, held right until
+       it is over, and he goes with it, no further than a dive. In the page,
+       as in the next test: that slow part lasts 900 ms of the clock, and a
+       busy machine's round trips could take all of it */
+    const seen = await page.evaluate(async (south) => {
+      const w = window as unknown as { __pad: { axes: number[]; buttons: boolean[] }; __reads: number };
+      const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 4));
+      const reads = async (k: number): Promise<void> => { const until = w.__reads + k; while (w.__reads < until) await tick(); };
+      const game = document.querySelector('.game')!;
+      const keeper = document.querySelector('.bt-keeper.away')!;
+      w.__pad.buttons[south] = true; await reads(3);
+      w.__pad.buttons[south] = false; await reads(2);
+      w.__pad.axes[0] = 0; w.__pad.axes[1] = 0;
+      const by = performance.now() + 3000;
+      while (!game.hasAttribute('data-dive') && performance.now() < by) await tick();
+      const diving = game.hasAttribute('data-dive');
+      await reads(2);
+      w.__pad.axes[0] = 1;
+      const over = performance.now() + 10000;
+      while (game.hasAttribute('data-dive') && performance.now() < over) await tick();
+      const to = Number(keeper.getAttribute('data-x'));
+      w.__pad.axes[0] = 0;
+      return { diving, to };
+    }, BUTTONS.south);
+    expect(seen.diving).toBe(true);
+    expect(seen.to).toBeGreaterThan(from + 2);
+    expect(seen.to).toBeLessThanOrEqual(from + 8 + 0.01);
     await expect(page.locator('.game')).toHaveAttribute('data-kick', /goal|saved|missed/, { timeout: 10000 });
-    await push(page, 0, 0);
-    const to = Number(await keeper.getAttribute('data-x'));
-    expect(to).toBeGreaterThan(from + 2);
-    expect(to).toBeLessThanOrEqual(from + 8 + 0.01);
     noProblems(watch);
   });
 

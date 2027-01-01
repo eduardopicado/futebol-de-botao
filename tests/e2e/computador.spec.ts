@@ -73,24 +73,31 @@ test.describe('Against the computer', () => {
     const watch = watchPage(page);
     /* its last touch, in a turn that started in its own half: no "Pro gol!", a flick */
     await seed(page, { 'match-setup': { ...chance('b'), touches: 2, attack: false }, level: 'easy' });
-    /* every state the match screen passes through, in order */
+    /* every state the match screen passes through, in order, and whether your
+       buttons could be taken in it: noted in the page as it happens, as a busy
+       machine can look only once the computer has thought and played */
     await page.addInitScript(() => {
-      const w = window as unknown as { __states: string[] };
+      const w = window as unknown as { __states: string[]; __yours: Record<string, boolean> };
       w.__states = [];
+      w.__yours = {};
       new MutationObserver(() => {
         const s = document.querySelector('.game')?.getAttribute('data-state');
-        if (s && w.__states.at(-1) !== s) w.__states.push(s);
+        if (!s || w.__states.at(-1) === s) return;
+        w.__states.push(s);
+        w.__yours[s] ??= document.querySelector('.bt-table')!.classList.contains('turn-a');
       }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-state'] });
     });
     await page.goto('/#/computador');
-    await expect(game(page)).toHaveAttribute('data-state', 'thinking');
-    /* its turn: a finger on its buttons, or yours, does nothing */
-    await expect(page.locator('.bt-table')).not.toHaveClass(/turn-a/);
     /* its last touch, then yours */
     await expect(game(page)).toHaveAttribute('data-turn', 'a', { timeout: 20000 });
     await expect(game(page)).toHaveAttribute('data-state', 'ready');
-    const states = await page.evaluate(() => (window as unknown as { __states: string[] }).__states);
+    const { states, yours } = await page.evaluate(() => {
+      const w = window as unknown as { __states: string[]; __yours: Record<string, boolean> };
+      return { states: w.__states, yours: w.__yours };
+    });
     expect(states.slice(0, 4)).toEqual(['thinking', 'playing', 'after', 'ready']);
+    /* its turn: a finger on its buttons, or yours, does nothing */
+    expect(yours).toMatchObject({ thinking: false, playing: false, ready: true });
     noProblems(watch);
   });
 
