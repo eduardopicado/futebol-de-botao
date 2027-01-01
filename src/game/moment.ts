@@ -21,14 +21,14 @@ export function celebrate(stage: HTMLElement, team: Team, life: Life, scorer: Pl
   hushGoal(stage);
   const his = own ?? team;
   const flash = el('div', { class: 'bt-flash', 'aria-hidden': 'true' });
-  const banner = el('div', { class: 'bt-gooool', 'aria-hidden': 'true', vars: { '--fill': team.colours[0], '--edge': team.colours[1] } },
+  const banner = el('div', { class: own ? 'bt-gooool own' : 'bt-gooool', 'aria-hidden': 'true', vars: { '--fill': team.colours[0], '--edge': team.colours[1] } },
     el('div', { class: 'gol' },
-      el('span', { class: `gol-cry${own ? ' own' : ''}`, text: own ? 'GOL CONTRA!' : 'GOOOL!' }),
+      el('span', { class: 'gol-cry', text: own ? 'GOL CONTRA!' : 'GOOOL!' }),
+      /* an own goal says whose goal it is first, then who put it in */
+      own && el('span', { class: 'gol-for', text: `For ${team.name}` }),
       el('span', { class: 'gol-who', text: scorer ? scorer.name || `Number ${scorer.n}` : his.name }),
       /* as it is on the table: its colours, its crest or flag, his number */
-      scorer && svg('svg', { class: 'gol-button', viewBox: `${-R - 1} ${-R - 1} ${2 * R + 2.8} ${2 * R + 3.4}` }, button(his, 'scorer', scorer.n)),
-      /* his name alone would look like his goal: whose it is */
-      own && el('span', { class: 'gol-for', text: `Goal for ${team.name}` })));
+      scorer && svg('svg', { class: 'gol-button', viewBox: `${-R - 1} ${-R - 1} ${2 * R + 2.8} ${2 * R + 3.4}` }, button(his, 'scorer', scorer.n))));
   stage.append(flash, banner);
   stage.classList.remove('shake');
   void stage.offsetWidth;

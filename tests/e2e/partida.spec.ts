@@ -544,7 +544,7 @@ test.describe('Partida', () => {
     noProblems(watch);
   });
 
-  test('an own goal: GOL CONTRA!, who put it in, with his button, and whose goal it is; at full time too', async ({ page }) => {
+  test('an own goal: GOL CONTRA!, whose goal it is, then who put it in, with his button; at full time too', async ({ page }) => {
     const watch = watchPage(page);
     await seed(page, { 'team-a': 'brazil', 'team-b': 'argentina', 'match-setup': chance({ attack: false, ball: { x: 32, y: 88 }, a: [{ x: 32, y: 76 }, ...parked('a').slice(1)], keepers: { a: 24, b: 32 } }) });
     await page.goto('/#/partida');
@@ -554,7 +554,10 @@ test.describe('Partida', () => {
     await expect(page.locator('.gol-who')).toHaveText('Wesley');
     await expect(page.locator('.gol-button .bt-number')).toHaveText('2');
     await expect(page.locator('.gol-button .bt-flag')).toHaveText('🇧🇷');
-    await expect(page.locator('.gol-for')).toHaveText('Goal for Argentina');
+    await expect(page.locator('.gol-for')).toHaveText('For Argentina');
+    expect(await page.locator('.gol').evaluate((g) => [...g.children].map((c) => c.classList[0]))).toEqual(['gol-cry', 'gol-for', 'gol-who', 'gol-button']);
+    /* white on the table dimmed, whatever the sides' colours are */
+    expect(await page.locator('.gol-cry').evaluate((n) => getComputedStyle(n).color)).toBe('rgb(255, 255, 255)');
     await expect(page.locator('.say-words')).toHaveText('Own goal! Wesley (2). GOL! 🇦🇷 Argentina!');
     await expect(game(page)).toHaveAttribute('data-score', '0-1');
     /* the same again, and it wins Argentina the match */

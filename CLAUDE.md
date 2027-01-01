@@ -250,7 +250,8 @@ src/game/squads.ts        the players: each real team's twelve (six of its men's
 src/game/narration.ts     the commentator ("Goooool do Brasil!", "Na trave!")
 src/game/confetti.ts      confetti in the winners' colours, over a win
 src/game/moment.ts        a goal felt: a flash, the table shaking, GOOOL! in the
-                          scorer's colours, his name and his button under it
+                          scorer's colours, his name and his button under it;
+                          GOL CONTRA! in no side's colours, and whose goal it is
 src/game/camera.ts        the TV camera for a called shot: its states (above, shot,
                           holding, returning), the tilt, and the goals,
                           goleiros and ball standing where it puts them
