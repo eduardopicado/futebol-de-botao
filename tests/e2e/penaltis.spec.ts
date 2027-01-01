@@ -411,6 +411,26 @@ test.describe('Pênaltis', () => {
     noProblems(watch);
   });
 
+  test('the scoreboard: a tenth kick that settles it is not sudden death; five each and level is', async ({ page }) => {
+    const watch = watchPage(page);
+    const info = page.locator('.score-info');
+    /* a has all five, b four of four: b's fifth goes back towards the middle */
+    await seed(page, { 'shot-clock': false, 'shootout-setup': partWay('a', Array<boolean>(9).fill(true)) });
+    await page.goto('/#/penaltis-2');
+    await expect(info).toContainText('5 kicks each');
+    await closedIn(page);
+    await page.getByRole('button', { name: '✋ Pronto' }).click();
+    await kick(page, 'b', 0, -30);
+    await expect(game(page)).toHaveAttribute('data-winner', 'a', { timeout: 10000 });
+    await expect(info).toContainText('5 kicks each');
+    await expect(info).not.toContainText('Sudden death');
+    await page.evaluate((s) => localStorage.setItem('fdb:shootout-setup', JSON.stringify(s)), partWay('a', Array<boolean>(10).fill(true)));
+    await page.reload();
+    await expect(game(page)).toHaveAttribute('data-score', '5-5');
+    await expect(info).toContainText('Sudden death');
+    noProblems(watch);
+  });
+
   test('against the computer: it takes its own kick', async ({ page }) => {
     const watch = watchPage(page);
     await seed(page, { 'shootout-setup': partWay('a', [true]) });

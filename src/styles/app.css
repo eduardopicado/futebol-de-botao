@@ -756,10 +756,13 @@ label.btn input[type="file"] { position: absolute; top: 0; left: 0; width: 1px; 
 .pick { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .pick-list { overflow-y: auto; scroll-padding-block: 8px; }
 .pick-list .panel:first-child { margin-top: 0; }
-.kick-row { display: grid; justify-items: center; gap: 8px; padding-top: 10px; }
-.kick-row .btn.big { padding-block: 9px; min-height: 54px; }
+.kick-row { display: grid; justify-items: center; gap: 8px; }
+.pick .kick-row { padding-top: 10px; }
+.pick .kick-row .btn.big { padding-block: 9px; min-height: 54px; }
 .pick .said:empty { display: none; }
 .kick-row .pick-warn { margin: 0; font-size: 15px; }
+/* the Copa's page scrolls as a whole, its button in reach at the bottom */
+.copa .kick-row { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); margin-top: 8px; }
 .pick .teams, .settings .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .team {
   display: grid; justify-items: center; align-content: center; gap: 4px; padding: 4px; min-height: var(--tap); cursor: pointer;
@@ -859,14 +862,17 @@ body.pad-on :focus { outline: 3px solid var(--mustard); outline-offset: 2px; }
   .game { gap: 4px; }
   .game .topbar { margin-inline: 3px; gap: 5px; }
   .match-score { gap: 5px; padding-inline: 7px; border-radius: 12px; }
-  .game.match .topbar { display: grid; grid-template-columns: var(--tap) auto minmax(0, 1fr); }
+  .game.match .topbar { position: relative; display: grid; grid-template-columns: var(--tap) auto minmax(0, 1fr); }
   .game.match .topbar .bt-say {
     width: 100%; min-height: var(--tap); padding: 5px 7px; font-size: 14px;
     text-wrap: balance; overflow-wrap: anywhere; transform: none; border-radius: 12px;
   }
   .game.match .topbar .bt-say.flip { transform: rotate(180deg); }
-  .game.match .topbar .bt-say:has(.say-actions:not(:empty)) { grid-column: 1 / -1; }
-  .game.match .topbar:has(.say-actions:not(:empty)) .scoreboard { grid-column: 3; justify-self: end; }
+  /* Replay hangs below the header, in the corner beside the net: a row of
+     its own would shrink the table just as the goal goes in. */
+  .game.match .topbar .bt-say:has(.say-actions:not(:empty)) { position: static; }
+  .game.match .say-actions { position: absolute; z-index: 4; top: calc(100% + 6px); left: 0; }
+  .game.match .say-actions .btn { padding-inline: 10px; font-size: 14px; background: #FFF8EA; }
   .game.match .bt-corner.titles { height: 6%; justify-content: center; padding-right: 2px; }
   .game.match .bt-corner .bt-touches, .game.match .bt-corner .bt-clock {
     background: #082622; padding: 4px 6px; border-radius: 7px; line-height: 1.1;

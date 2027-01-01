@@ -354,6 +354,69 @@ test.describe('Partida', () => {
     noProblems(watch);
   });
 
+  test('a turn that starts where it may shoot: the tip to call it first is there, whatever the turn before came to', async ({ page }) => {
+    const watch = watchPage(page);
+    /* a's last touch misses the ball, which is by its own goal: b's to shoot with */
+    await open(page, { ...chance(), touches: 2, attack: false, ball: { x: 32, y: 70 }, a: [{ x: 32, y: 50 }, ...parked('a').slice(1)] });
+    await flick(page, 'a', 0, 0, -12);
+    await expect(game(page)).toHaveAttribute('data-turn', 'b', { timeout: 10000 });
+    await expect(page.locator('.say-words')).toContainText('The ball did not move.');
+    await expect(page.locator('.btn.call')).toBeVisible();
+    await expect(page.locator('.call-tip')).toBeVisible();
+    noProblems(watch);
+  });
+
+  test('a free kick where it may shoot: the foul is not covered by the tip', async ({ page }) => {
+    const watch = watchPage(page);
+    /* a knocks b's button, and never the ball */
+    await open(page, { ...chance(), attack: false, ball: { x: 50, y: 70 }, a: [{ x: 32, y: 72 }, ...parked('a').slice(1)], b: [{ x: 32, y: 62 }, ...parked('b').slice(1)] });
+    await flick(page, 'a', 0, 0, -60);
+    await expect(page.locator('.say-words')).toContainText('Foul! Free kick', { timeout: 10000 });
+    await expect(page.locator('.btn.call')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.say-words')).toContainText('Foul! Free kick');
+    await expect(page.locator('.call-tip')).toBeHidden();
+    noProblems(watch);
+  });
+
+  test('a goal on a phone: the table keeps its size as it goes in, ↺ Replay in the corner beside the net', async ({ page }) => {
+    const watch = watchPage(page);
+    await page.setViewportSize({ width: 375, height: 667 });
+    await open(page, chance({ keepers: { a: 32, b: 23 } }));
+    await page.getByRole('button', { name: '📣 Pro gol!' }).click();
+    await page.getByRole('button', { name: '✋ Pronto' }).click();
+    const height = (): Promise<number> => page.locator('.bt-wrap').evaluate((n) => (n as HTMLElement).offsetHeight);
+    await expect(page.locator('.say-words')).toContainText('take your shot!');
+    const before = await height();
+    /* ↺ Replay is there for under two seconds: looked at the moment it appears, in the page */
+    await page.evaluate(() => {
+      new MutationObserver((_, seen) => {
+        const replay = document.querySelector<HTMLElement>('.say-actions button');
+        if (!replay) return;
+        seen.disconnect();
+        const [r, net] = [replay, document.querySelector<HTMLElement>('.bt-wrap')!].map((n) => n.getBoundingClientRect());
+        (window as unknown as { __goal: unknown }).__goal = {
+          height: document.querySelector<HTMLElement>('.bt-wrap')!.offsetHeight,
+          left: r.left, clear: net.left + net.width * 0.33 - r.right,
+          below: r.top - document.querySelector('.icon-btn')!.getBoundingClientRect().bottom,
+        };
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const keeper = Number(await page.locator('.bt-keeper.away').getAttribute('data-x'));
+    const plan = oneTouch({ ball: { x: 32, y: 30 }, us: [{ x: 32, y: 42 }], them: parked('b'), keeper }, [0], false)!;
+    await flick(page, 'a', 0, plan.flicks[0].vx, plan.flicks[0].vy);
+    await expect(game(page)).toHaveAttribute('data-event', 'goal', { timeout: 10000 });
+    await expect.poll(() => page.evaluate(() => !!(window as unknown as { __goal?: unknown }).__goal)).toBe(true);
+    const goal = await page.evaluate(() => (window as unknown as { __goal: { height: number; left: number; clear: number; below: number } }).__goal);
+    /* at most one more line on the note, never a row of its own */
+    expect(before - goal.height).toBeLessThanOrEqual(18);
+    expect(goal.left).toBeGreaterThanOrEqual(0);
+    expect(goal.clear).toBeGreaterThanOrEqual(0);
+    expect(goal.below).toBeGreaterThanOrEqual(0);
+    await expect(page.locator('.say-words')).toContainText('Kick-off:', { timeout: 10000 });
+    expect(before - await height()).toBeLessThanOrEqual(18);
+    noProblems(watch);
+  });
+
   test('full time: ↺ Replay the goal plays the winning goal again, the table uncovered while it plays', async ({ page }) => {
     const watch = watchPage(page);
     await open(page, chance({ score: { a: 2, b: 0 }, keepers: { a: 32, b: 23 } }));

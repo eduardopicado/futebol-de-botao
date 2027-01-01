@@ -201,7 +201,10 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
   /** the score, and each side's kicks: scored, missed, or still to take of the five */
   function showKicks(): void {
     const [ga, gb] = [shootoutGoals(s, 'a'), shootoutGoals(s, 'b')];
-    score.show(ga, gb, s.kicks.length >= 2 * SHOOTOUT_KICKS ? 'Sudden death' : `${SHOOTOUT_KICKS} kicks each`);
+    /* five each and still level; a tenth kick that settles it was never sudden death */
+    const five = 2 * SHOOTOUT_KICKS;
+    const sudden = s.kicks.length > five || (s.kicks.length === five && !s.winner);
+    score.show(ga, gb, sudden ? 'Sudden death' : `${SHOOTOUT_KICKS} kicks each`);
     node.dataset.score = `${ga}-${gb}`;
     for (const side of ['a', 'b'] as const) {
       const mine = s.kicks.filter((k) => k.side === side);

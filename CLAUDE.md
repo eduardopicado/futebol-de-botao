@@ -38,8 +38,11 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
 - Nothing guide-like stays on the table when no button is held. Say what
   happened in words, above the table, or animate it and then clear it.
 - A portrait match has one row for Back, the note and the score. The first
-  shooting reminder for each player shares the note's space. In landscape
-  on iPad, the scoreboard beside the table adds team names, rules
+  shooting reminder for each player shares the note's space; it waits while
+  the note says why the whistle went (a foul, a parked ball, a goal that did
+  not count), not for how the last turn ended. On a phone ↺ Replay hangs in
+  the corner beside the net, so a goal never costs the table a row. In
+  landscape on iPad, the scoreboard beside the table adds team names, rules
   and the goal target or clock. The turn and touches and each side's own
   buttons ("Pro gol!", Pronto, Cobertura) stay beside the nets.
 - iPhone play is portrait only. The rotation prompt keeps the current

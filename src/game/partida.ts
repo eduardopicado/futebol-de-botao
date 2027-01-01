@@ -153,8 +153,12 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   if (tie) tieKicksOff(tie.cup);
   /* the goleiro being placed, where the finger has slid it so far */
   let sliding = { x: 0, out: 0 };
-  /* what just happened, said before what to do next */
+  /* what just happened, said before what to do next; and if it is more than
+     the turn passing (a foul, a parked ball, a goal that did not count), the
+     shooting tip must not cover it */
   let news = '';
+  let grave = false;
+  const hear = (said: string, routine = false): void => { news = said; grave = said !== '' && !routine; };
 
   /* Where the screen is in a turn; the rules' own phase is m.phase.
    *   new ─▶ line-ups ─▶ toss ─▶ ready ⇄ thinking ─▶ playing ─▶ after ─▶ ready | thinking | over ─▶ toss
@@ -208,7 +212,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   const cpuActs = (): boolean => !!cpu && m.phase !== 'over' && (m.phase === 'placing' ? other(m.turn) === cpu : m.turn === cpu);
   /** the turn settled: someone to act, said after the news if there is some */
   const settle = (said?: string): void => {
-    if (said !== undefined) news = said;
+    if (said !== undefined) hear(said);
     s.go(cpuActs() ? { kind: 'thinking' } : { kind: 'ready', chip: false });
   };
   /** Cobertura armed for the shot about to be taken */
@@ -244,9 +248,10 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
   const clearDocks = (): void => { docks.a.replaceChildren(); docks.b.replaceChildren(); };
 
   /** everything as it is now, and what the side to play may do, after the
-      news if there is some (given, or kept from the last time) */
-  function render(said?: string): void {
-    if (said !== undefined) news = said;
+      news if there is some (given, or kept from the last time); `routine`
+      when that news is only how the turn went */
+  function render(said?: string, routine = false): void {
+    if (said !== undefined) hear(said, routine);
     /* nobody may act: a flick, a pause or the toss is under way */
     const busy = !s.is('ready', 'thinking');
     const lead = news ? `${news} ` : '';
@@ -285,7 +290,7 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     }
     switch (m.phase) {
       case 'kickoff':
-        tell(`${lead}Kick-off: ${t}. Flick two different buttons. Move the ball forward.`, m.turn);
+        tell(`${lead}Kick-off: ${t}. Flick two buttons. Move the ball forward.`, m.turn);
         break;
       case 'play': {
         const left = touchesFor(m.rule) - m.touches;
@@ -296,8 +301,10 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
           : 'one flick, and you may move your goleiro first.';
         const showCall = mayCall(m) && !busy && m.turn !== cpu;
         tell(`${lead}${t}: ${count}`, m.turn, ...(showCall ? [callBtn] : []));
-        /* A foul, a parked ball or other news takes priority over the tip. */
-        if (showCall && !lead && !free && !reminded.has(m.turn)) {
+        /* A foul, a parked ball or a goal that did not count takes priority
+           over the tip. "Three touches." from the turn before does not: a
+           turn that starts where it may shoot is when the tip is needed. */
+        if (showCall && !grave && !free && !reminded.has(m.turn)) {
           reminded.add(m.turn);
           tip.hidden = false;
           cancelTip = life.later(hideTip, PACE.callTip);
@@ -449,13 +456,13 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
         return;
       case 'turn': {
         const shotWords = event.why === 'penalty' ? (saved ? 'Saved!' : 'Missed!') : called ? (saved ? 'Saved!' : 'No goal.') : event.why === 'touches' && m.rule === '1' ? '' : WHY[event.why];
-        render(shotWords);
+        render(shotWords, true);
         /* the handover: nothing can be flicked for a moment */
         await wait(PACE.handover);
         return;
       }
       case 'on':
-        render(called ? (saved ? 'Saved! Play on.' : 'No goal. Play on.') : '');
+        render(called ? (saved ? 'Saved! Play on.' : 'No goal. Play on.') : '', true);
         return;
     }
   }
