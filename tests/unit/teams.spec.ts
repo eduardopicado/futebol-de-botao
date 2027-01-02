@@ -140,6 +140,9 @@ describe('button colours', () => {
       if (yellows.includes(a.name) && yellows.includes(b.name)) expected = { a: red, b: red };
       else if (reds.includes(a.name) && reds.includes(b.name)) expected = { a: gold, b: gold };
       else if (yellows.includes(a.name) || reds.includes(b.name)) expected = { a: red, b: gold };
+      /* Only Brazil changes ring. The opponent keeps its colour on either side. */
+      if (a.name === 'brazil') expected.a = '#22FF66';
+      if (b.name === 'brazil') expected.b = '#22FF66';
       expect(turnRings(a.team, b.team), `${a.name} v ${b.name}`).toEqual(expected);
     }
   });

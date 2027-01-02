@@ -99,7 +99,8 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
 - Choose the turn rings once from the two worn shirts. Within a gap of
   less than 160, check gold first (red ring), then red (gold ring).
   An unforced side takes the other colour. With neither forced, side a
-  gets gold and b red. Two yellow rims both get red, two red rims gold.
+  gets gold and b red. Brazil alone uses bright green (#22FF66) in
+  place of red. Its opponent keeps the usual colour on either side.
   Touch dots, line-ups and score stripes follow the rings, including in
   the separate iPhone pause dialog. The stripes use a lighter red.
 - Andika for anything a player reads (its single-storey a and g read well at
@@ -206,7 +207,7 @@ src/content/commentary.ts what the commentator shouts, both languages
 src/game/table.ts         the table drawn: tray, felt, lines, goals, buttons (their
                           colours, a number painted on the rim, the modelled
                           light and shade over them, and the ring close round
-                          the side to play, gold or red against the rim,
+                          the side to play, green for Brazil, otherwise gold or red,
                           only round the held one while one is held)
 src/game/board.ts         the table on the screen, shared: both sides, both
                           goleiros, a flick played out (a chip's ball rising off

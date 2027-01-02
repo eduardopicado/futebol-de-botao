@@ -11,7 +11,7 @@ import { PT_CALL, PT_DANGER, PT_POSTS, PT_SHOTS } from '../../src/content/commen
 import { clipId } from '../../src/lib/clip-id';
 
 const [G3, G1] = [GOLEIROS['3'], GOLEIROS['1']];
-const RED = 'rgb(232, 65, 60)';
+const GREEN = 'rgb(34, 255, 102)';
 const GOLD = 'rgb(243, 178, 41)';
 
 const sel = (side: Side, i: number): string => (side === 'a' ? `.bt-btn.us.b${i}` : `.bt-btn.them.t${i}`);
@@ -117,7 +117,7 @@ test.describe('Partida', () => {
     await expect(card.locator('.lu-team.b h2')).toHaveText('🇦🇷 Argentina');
     await expect(card.locator('.lu-team.a .pk-shorts')).toHaveAttribute('fill', '#1F3FA8');
     await expect(card.locator('.lu-team.b .pk-shorts')).toHaveAttribute('fill', '#1B1B3A');
-    await expect(card.locator('.lu-team.a')).toHaveCSS('border-top-color', RED);
+    await expect(card.locator('.lu-team.a')).toHaveCSS('border-top-color', GREEN);
     await expect(card.locator('.lu-team.b')).toHaveCSS('border-top-color', GOLD);
     const number = card.locator('.lu-team.a .lu-n').nth(1);
     await expect(number).toHaveCSS('background-color', 'rgb(255, 213, 0)');
@@ -594,25 +594,25 @@ test.describe('Partida', () => {
     noProblems(watch);
   });
 
-  test('red rings for Brazil, gold for Spain, and only the held button keeps its ring', async ({ page }, info) => {
+  test('green rings for Brazil, gold for Spain, and only the held button keeps its ring', async ({ page }, info) => {
     const watch = watchPage(page);
     await open(page, chance({ touches: 1 }), { 'team-a': 'brazil', 'team-b': 'spain' });
     const ring = (side: Side, i: number) => page.locator(`${sel(side, i)} .bt-ring circle`).first();
-    await expect(ring('a', 0)).toHaveCSS('fill', RED);
-    await expect(ring('a', 1)).toHaveCSS('fill', RED);
+    await expect(ring('a', 0)).toHaveCSS('fill', GREEN);
+    await expect(ring('a', 1)).toHaveCSS('fill', GREEN);
     await expect(ring('b', 0)).toHaveCSS('fill', 'none');
-    await expect(page.locator('.bt-pip.used')).toHaveCSS('background-color', RED);
+    await expect(page.locator('.bt-pip.used')).toHaveCSS('background-color', GREEN);
     if (info.project.name === 'ipad-landscape') {
-      await expect(page.locator('.score-title')).toHaveCSS('border-image-source', /rgb\(255, 139, 117\).*rgb\(243, 178, 41\)/);
+      await expect(page.locator('.score-title')).toHaveCSS('border-image-source', /rgb\(34, 255, 102\).*rgb\(243, 178, 41\)/);
     }
     const at = await screen(page, await where(page, 'a', 0));
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
-    await expect(ring('a', 0)).toHaveCSS('fill', RED);
+    await expect(ring('a', 0)).toHaveCSS('fill', GREEN);
     await expect(ring('a', 1)).toHaveCSS('fill', 'none');
     /* let go without a pull: no flick, and the rings are back round them all */
     await page.mouse.up();
-    await expect(ring('a', 1)).toHaveCSS('fill', RED);
+    await expect(ring('a', 1)).toHaveCSS('fill', GREEN);
     /* miss the ball and the turn passes to Spain */
     await flick(page, 'a', 1, -15, 0);
     await expect(ring('b', 0)).toHaveCSS('fill', GOLD);

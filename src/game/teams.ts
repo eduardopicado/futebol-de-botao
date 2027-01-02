@@ -146,21 +146,21 @@ export function buttonTeam(team: Team): Team {
 const GOLD = '#F3B229';
 const RED = '#E8413C';
 
-/** Choose from the shirts actually worn, after any away change. A yellow
-    rim needs red (check first, as gold itself is close to both), a red
-    one needs gold. A side with no preference takes the other colour. */
+/** Brazil wears bright green around its yellow rim. Other yellow rims
+    get red, and red rims get gold. Check gold first since the shirt of
+    You is close to both. A neutral opponent gets gold against green. */
 export function turnRings(a: Team, b: Team): { a: string; b: string } {
-  const against = (shirt: string) => {
+  const against = (team: Team) => {
+    if (team.id === 'brazil') return '#22FF66';
+    const [shirt] = team.colours;
     if (gap(shirt, GOLD) < 160) return RED;
     if (gap(shirt, RED) < 160) return GOLD;
     return null;
   };
-  const left = against(a.colours[0]);
-  const right = against(b.colours[0]);
-  return {
-    a: left ?? (right === GOLD ? RED : GOLD),
-    b: right ?? (left === RED ? GOLD : RED),
-  };
+  const other = (ring: string) => ring === GOLD ? RED : GOLD;
+  const right = against(b);
+  const left = against(a) ?? (right ? other(right) : GOLD);
+  return { a: left, b: right ?? other(left) };
 }
 
 /** The same colours on the table and the team sheets, with the lighter
