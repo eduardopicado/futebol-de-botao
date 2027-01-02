@@ -60,6 +60,10 @@ test.describe('Launch images', () => {
         await page.reload({ waitUntil: 'networkidle' });
         await page.addStyleTag({ content: launchStyle(d, o) });
         await page.evaluate(() => document.fonts.ready);
+        /* Only the game knows the selected team and where the flick starts. */
+        await expect(page.locator('.home-title img')).toBeVisible();
+        await expect(page.locator('.home-disc')).toBeHidden();
+        await expect(page.locator('.home-ball')).toBeHidden();
         const now = await page.evaluate(drawn);
         await context.close();
         expect(differences(now, saved[launchFile(d, o)]), `${launchFile(d, o)} no longer shows the start screen as it is: npm run build && npm run make:launch`).toEqual([]);

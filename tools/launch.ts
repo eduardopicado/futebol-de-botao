@@ -4,7 +4,8 @@
  * iOS only uses one made for the device's exact screen and the way it is
  * held, so there is one for each, portrait and landscape. Each is the start
  * screen itself with nothing to tap on it (the title, the tagline, the board
- * and the desk), so when the app has loaded only the buttons appear.
+ * and the desk). The game adds the controls and the opening flick in the
+ * selected team's colours once it has loaded.
  * `npm run make:launch` renders them all from the built app into
  * public/launch/; the build puts a link to each in index.html. They are not
  * in the offline cache: iOS fetches the two for its own screen once, when the
@@ -107,6 +108,7 @@ export function launchStyle(d: Device, o: Orientation): string {
   /* an iPad keeps its status bar held sideways; an iPhone hides it, and its notch goes to the side */
   const iPad = d.w >= 744;
   const [top, side] = o === 'portrait' ? [d.top, 0] : [iPad ? d.top : 0, d.side];
-  return `.modes, .home-tools, .update, .sound-note { visibility: hidden !important; }
+  /* Leave the lettering and underline in place until the flick starts. */
+  return `.home-title svg, .modes, .home-tools, .update, .sound-note { visibility: hidden !important; }
     .app { padding-top: ${top + 12}px !important; padding-left: calc(${side}px + var(--gutter)) !important; padding-right: calc(${side}px + var(--gutter)) !important; }`;
 }

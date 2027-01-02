@@ -55,14 +55,6 @@
   "h1 | 123,164,499,319",
   "span.sr-only | 371,163,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 123,164,499,319 | wordmark-DuFkPnVU.svg",
-  "svg | 123,164,499,319",
-  "g.home-disc | 473,409,62,62",
-  "circle | 473,409,62,62",
-  "circle | 477,409,53,53",
-  "circle | 485,417,36,36",
-  "circle | 477,409,53,53",
-  "ellipse | 483,418,23,19",
-  "circle.home-ball | 541,418,27,27",
   "p | 191,487,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/744x1133@2-landscape.jpg": [
@@ -121,14 +113,6 @@
   "h1 | 37,207,502,321",
   "span.sr-only | 286,206,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 37,207,502,321 | wordmark-DuFkPnVU.svg",
-  "svg | 37,207,502,321",
-  "g.home-disc | 389,454,62,62",
-  "circle | 389,454,62,62",
-  "circle | 393,454,54,54",
-  "circle | 401,462,37,37",
-  "circle | 393,454,54,54",
-  "ellipse | 399,463,23,19",
-  "circle.home-ball | 457,463,27,27",
   "p | 106,532,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/810x1080@2-portrait.jpg": [
@@ -187,14 +171,6 @@
   "h1 | 167,142,475,304",
   "span.sr-only | 404,141,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 167,142,475,304 | wordmark-DuFkPnVU.svg",
-  "svg | 167,142,475,304",
-  "g.home-disc | 501,376,59,59",
-  "circle | 501,376,59,59",
-  "circle | 505,376,51,51",
-  "circle | 513,384,35,35",
-  "circle | 505,376,51,51",
-  "ellipse | 511,385,22,18",
-  "circle.home-ball | 566,385,25,25",
   "p | 224,451,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/810x1080@2-landscape.jpg": [
@@ -253,14 +229,6 @@
   "h1 | 16,240,497,318",
   "span.sr-only | 264,239,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 16,240,497,318 | wordmark-DuFkPnVU.svg",
-  "svg | 16,240,497,318",
-  "g.home-disc | 365,484,61,61",
-  "circle | 365,484,61,61",
-  "circle | 369,484,53,53",
-  "circle | 378,492,36,36",
-  "circle | 369,484,53,53",
-  "ellipse | 376,493,23,19",
-  "circle.home-ball | 433,493,27,27",
   "p | 83,562,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/820x1180@2-portrait.jpg": [
@@ -319,14 +287,6 @@
   "h1 | 150,180,519,333",
   "span.sr-only | 409,179,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 150,180,519,333 | wordmark-DuFkPnVU.svg",
-  "svg | 150,180,519,333",
-  "g.home-disc | 515,436,64,64",
-  "circle | 515,436,64,64",
-  "circle | 519,436,55,55",
-  "circle | 528,444,38,38",
-  "circle | 519,436,55,55",
-  "ellipse | 526,445,24,20",
-  "circle.home-ball | 586,445,28,28",
   "p | 229,517,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/820x1180@2-landscape.jpg": [
@@ -385,14 +345,6 @@
   "h1 | 60,245,501,321",
   "span.sr-only | 309,244,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 60,245,501,321 | wordmark-DuFkPnVU.svg",
-  "svg | 60,245,501,321",
-  "g.home-disc | 411,491,62,62",
-  "circle | 411,491,62,62",
-  "circle | 416,491,53,53",
-  "circle | 424,500,37,37",
-  "circle | 416,491,53,53",
-  "ellipse | 422,501,23,19",
-  "circle.home-ball | 480,501,27,27",
   "p | 129,570,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/834x1112@2-portrait.jpg": [
@@ -451,14 +403,6 @@
   "h1 | 172,154,489,313",
   "span.sr-only | 416,153,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 172,154,489,313 | wordmark-DuFkPnVU.svg",
-  "svg | 172,154,489,313",
-  "g.home-disc | 516,394,60,60",
-  "circle | 516,394,60,60",
-  "circle | 520,394,52,52",
-  "circle | 528,403,36,36",
-  "circle | 520,394,52,52",
-  "ellipse | 526,403,22,19",
-  "circle.home-ball | 583,403,26,26",
   "p | 236,471,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/834x1112@2-landscape.jpg": [
@@ -517,14 +461,6 @@
   "h1 | 26,250,502,322",
   "span.sr-only | 276,249,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 26,250,502,322 | wordmark-DuFkPnVU.svg",
-  "svg | 26,250,502,322",
-  "g.home-disc | 379,497,62,62",
-  "circle | 379,497,62,62",
-  "circle | 383,497,54,54",
-  "circle | 391,505,37,37",
-  "circle | 383,497,54,54",
-  "ellipse | 389,506,23,19",
-  "circle.home-ball | 447,506,27,27",
   "p | 96,575,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/834x1194@2-portrait.jpg": [
@@ -583,14 +519,6 @@
   "h1 | 157,187,520,333",
   "span.sr-only | 416,186,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 157,187,520,333 | wordmark-DuFkPnVU.svg",
-  "svg | 157,187,520,333",
-  "g.home-disc | 522,443,64,64",
-  "circle | 522,443,64,64",
-  "circle | 527,443,56,56",
-  "circle | 535,452,38,38",
-  "circle | 527,443,56,56",
-  "ellipse | 533,452,24,20",
-  "circle.home-ball | 593,452,28,28",
   "p | 236,524,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/834x1194@2-landscape.jpg": [
@@ -649,14 +577,6 @@
   "h1 | 67,253,500,320",
   "span.sr-only | 316,252,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 67,253,500,320 | wordmark-DuFkPnVU.svg",
-  "svg | 67,253,500,320",
-  "g.home-disc | 418,498,62,62",
-  "circle | 418,498,62,62",
-  "circle | 422,498,53,53",
-  "circle | 431,507,37,37",
-  "circle | 422,498,53,53",
-  "ellipse | 429,508,23,19",
-  "circle.home-ball | 486,507,27,27",
   "p | 136,577,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/834x1210@2-portrait.jpg": [
@@ -715,14 +635,6 @@
   "h1 | 157,195,520,333",
   "span.sr-only | 416,194,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 157,195,520,333 | wordmark-DuFkPnVU.svg",
-  "svg | 157,195,520,333",
-  "g.home-disc | 522,451,64,64",
-  "circle | 522,451,64,64",
-  "circle | 527,451,56,56",
-  "circle | 535,460,38,38",
-  "circle | 527,451,56,56",
-  "ellipse | 533,460,24,20",
-  "circle.home-ball | 593,460,28,28",
   "p | 236,532,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/834x1210@2-landscape.jpg": [
@@ -781,14 +693,6 @@
   "h1 | 75,253,500,320",
   "span.sr-only | 324,252,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 75,253,500,320 | wordmark-DuFkPnVU.svg",
-  "svg | 75,253,500,320",
-  "g.home-disc | 426,498,62,62",
-  "circle | 426,498,62,62",
-  "circle | 430,498,53,53",
-  "circle | 439,507,37,37",
-  "circle | 430,498,53,53",
-  "ellipse | 437,507,23,19",
-  "circle.home-ball | 494,507,27,27",
   "p | 144,577,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/1024x1366@2-portrait.jpg": [
@@ -847,14 +751,6 @@
   "h1 | 252,273,520,333",
   "span.sr-only | 511,272,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 252,273,520,333 | wordmark-DuFkPnVU.svg",
-  "svg | 252,273,520,333",
-  "g.home-disc | 617,529,64,64",
-  "circle | 617,529,64,64",
-  "circle | 622,529,56,56",
-  "circle | 630,538,38,38",
-  "circle | 622,529,56,56",
-  "ellipse | 628,538,24,20",
-  "circle.home-ball | 688,538,28,28",
   "p | 331,610,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/1024x1366@2-landscape.jpg": [
@@ -913,14 +809,6 @@
   "h1 | 153,348,500,320",
   "span.sr-only | 402,347,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 153,348,500,320 | wordmark-DuFkPnVU.svg",
-  "svg | 153,348,500,320",
-  "g.home-disc | 504,593,62,62",
-  "circle | 504,593,62,62",
-  "circle | 508,593,53,53",
-  "circle | 517,602,37,37",
-  "circle | 508,593,53,53",
-  "ellipse | 515,602,23,19",
-  "circle.home-ball | 572,602,27,27",
   "p | 222,672,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/1032x1376@2-portrait.jpg": [
@@ -979,14 +867,6 @@
   "h1 | 256,278,520,333",
   "span.sr-only | 515,277,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 256,278,520,333 | wordmark-DuFkPnVU.svg",
-  "svg | 256,278,520,333",
-  "g.home-disc | 621,534,64,64",
-  "circle | 621,534,64,64",
-  "circle | 626,534,56,56",
-  "circle | 634,543,38,38",
-  "circle | 626,534,56,56",
-  "ellipse | 632,543,24,20",
-  "circle.home-ball | 692,543,28,28",
   "p | 335,615,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/1032x1376@2-landscape.jpg": [
@@ -1045,14 +925,6 @@
   "h1 | 158,352,500,320",
   "span.sr-only | 407,351,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 158,352,500,320 | wordmark-DuFkPnVU.svg",
-  "svg | 158,352,500,320",
-  "g.home-disc | 509,597,62,62",
-  "circle | 509,597,62,62",
-  "circle | 513,597,53,53",
-  "circle | 522,606,37,37",
-  "circle | 513,597,53,53",
-  "ellipse | 520,606,23,19",
-  "circle.home-ball | 577,606,27,27",
   "p | 227,676,362,25 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 19px"
  ],
  "launch/375x667@2-portrait.jpg": [
@@ -1111,14 +983,6 @@
   "h1 | 41,91,293,188",
   "span.sr-only | 187,90,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 26px",
   "img | 41,91,293,188 | wordmark-DuFkPnVU.svg",
-  "svg | 41,91,293,188",
-  "g.home-disc | 247,236,36,36",
-  "circle | 247,236,36,36",
-  "circle | 249,236,31,31",
-  "circle | 254,240,21,21",
-  "circle | 249,236,31,31",
-  "ellipse | 253,241,13,11",
-  "circle.home-ball | 287,241,16,16",
   "p | 45,283,286,20 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 15px"
  ],
  "launch/375x667@2-landscape.jpg": [
@@ -1177,14 +1041,6 @@
   "h1 | 16,107,301,193",
   "span.sr-only | 165,106,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 16,107,301,193 | wordmark-DuFkPnVU.svg",
-  "svg | 16,107,301,193",
-  "g.home-disc | 227,255,37,37",
-  "circle | 227,255,37,37",
-  "circle | 230,255,32,32",
-  "circle | 235,260,22,22",
-  "circle | 230,255,32,32",
-  "ellipse | 234,260,14,12",
-  "circle.home-ball | 268,260,16,16",
   "p | 33,304,267,18 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 14px"
  ],
  "launch/360x780@3-portrait.jpg": [
@@ -1243,14 +1099,6 @@
   "h1 | 16,138,328,210",
   "span.sr-only | 179,137,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 26px",
   "img | 16,138,328,210 | wordmark-DuFkPnVU.svg",
-  "svg | 16,138,328,210",
-  "g.home-disc | 246,300,41,41",
-  "circle | 246,300,41,41",
-  "circle | 249,300,35,35",
-  "circle | 255,305,24,24",
-  "circle | 249,300,35,35",
-  "ellipse | 253,306,15,13",
-  "circle.home-ball | 291,306,18,18",
   "p | 37,352,286,20 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 15px"
  ],
  "launch/360x780@3-landscape.jpg": [
@@ -1309,14 +1157,6 @@
   "h1 | 66,98,305,195",
   "span.sr-only | 217,97,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 66,98,305,195 | wordmark-DuFkPnVU.svg",
-  "svg | 66,98,305,195",
-  "g.home-disc | 280,248,38,38",
-  "circle | 280,248,38,38",
-  "circle | 282,248,33,33",
-  "circle | 288,253,22,22",
-  "circle | 282,248,33,33",
-  "ellipse | 286,254,14,12",
-  "circle.home-ball | 321,254,16,16",
   "p | 85,297,267,18 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 14px"
  ],
  "launch/375x812@3-portrait.jpg": [
@@ -1375,14 +1215,6 @@
   "h1 | 16,142,343,220",
   "span.sr-only | 187,141,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 26px",
   "img | 16,142,343,220 | wordmark-DuFkPnVU.svg",
-  "svg | 16,142,343,220",
-  "g.home-disc | 257,311,42,42",
-  "circle | 257,311,42,42",
-  "circle | 260,311,37,37",
-  "circle | 266,317,25,25",
-  "circle | 260,311,37,37",
-  "ellipse | 264,317,16,13",
-  "circle.home-ball | 304,317,18,18",
   "p | 45,366,286,20 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 15px"
  ],
  "launch/375x812@3-landscape.jpg": [
@@ -1441,14 +1273,6 @@
   "h1 | 60,99,326,209",
   "span.sr-only | 222,98,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 60,99,326,209 | wordmark-DuFkPnVU.svg",
-  "svg | 60,99,326,209",
-  "g.home-disc | 289,259,40,40",
-  "circle | 289,259,40,40",
-  "circle | 291,259,35,35",
-  "circle | 297,265,24,24",
-  "circle | 291,259,35,35",
-  "ellipse | 296,265,15,12",
-  "circle.home-ball | 333,265,17,17",
   "p | 89,312,267,18 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 14px"
  ],
  "launch/390x844@3-portrait.jpg": [
@@ -1507,14 +1331,6 @@
   "h1 | 16,151,358,229",
   "span.sr-only | 194,150,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 26px",
   "img | 16,151,358,229 | wordmark-DuFkPnVU.svg",
-  "svg | 16,151,358,229",
-  "g.home-disc | 267,327,44,44",
-  "circle | 267,327,44,44",
-  "circle | 270,327,38,38",
-  "circle | 276,333,26,26",
-  "circle | 270,327,38,38",
-  "ellipse | 275,333,16,14",
-  "circle.home-ball | 316,333,19,19",
   "p | 52,384,286,20 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 15px"
  ],
  "launch/390x844@3-landscape.jpg": [
@@ -1573,14 +1389,6 @@
   "h1 | 63,103,338,216",
   "span.sr-only | 231,102,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 63,103,338,216 | wordmark-DuFkPnVU.svg",
-  "svg | 63,103,338,216",
-  "g.home-disc | 300,269,42,42",
-  "circle | 300,269,42,42",
-  "circle | 303,269,36,36",
-  "circle | 309,274,25,25",
-  "circle | 303,269,36,36",
-  "ellipse | 307,275,15,13",
-  "circle.home-ball | 346,275,18,18",
   "p | 99,323,267,18 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 14px"
  ],
  "launch/393x852@3-portrait.jpg": [
@@ -1639,14 +1447,6 @@
   "h1 | 16,159,361,231",
   "span.sr-only | 196,158,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 26px",
   "img | 16,159,361,231 | wordmark-DuFkPnVU.svg",
-  "svg | 16,159,361,231",
-  "g.home-disc | 270,336,45,45",
-  "circle | 270,336,45,45",
-  "circle | 273,336,39,39",
-  "circle | 279,342,26,26",
-  "circle | 273,336,39,39",
-  "ellipse | 277,343,16,14",
-  "circle.home-ball | 319,343,19,19",
   "p | 54,394,286,20 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 15px"
  ],
  "launch/393x852@3-landscape.jpg": [
@@ -1705,14 +1505,6 @@
   "h1 | 75,107,330,211",
   "span.sr-only | 239,106,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 75,107,330,211 | wordmark-DuFkPnVU.svg",
-  "svg | 75,107,330,211",
-  "g.home-disc | 307,269,41,41",
-  "circle | 307,269,41,41",
-  "circle | 309,269,35,35",
-  "circle | 315,274,24,24",
-  "circle | 309,269,35,35",
-  "ellipse | 314,275,15,13",
-  "circle.home-ball | 351,275,18,18",
   "p | 106,322,267,18 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 14px"
  ],
  "launch/402x874@3-portrait.jpg": [
@@ -1771,14 +1563,6 @@
   "h1 | 16,165,370,237",
   "span.sr-only | 200,164,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 26px",
   "img | 16,165,370,237 | wordmark-DuFkPnVU.svg",
-  "svg | 16,165,370,237",
-  "g.home-disc | 276,347,46,46",
-  "circle | 276,347,46,46",
-  "circle | 279,347,39,39",
-  "circle | 285,353,27,27",
-  "circle | 279,347,39,39",
-  "ellipse | 284,354,17,14",
-  "circle.home-ball | 326,354,20,20",
   "p | 58,406,286,20 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 15px"
  ],
  "launch/402x874@3-landscape.jpg": [
@@ -1837,14 +1621,6 @@
   "h1 | 78,109,337,216",
   "span.sr-only | 246,108,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 78,109,337,216 | wordmark-DuFkPnVU.svg",
-  "svg | 78,109,337,216",
-  "g.home-disc | 315,275,42,42",
-  "circle | 315,275,42,42",
-  "circle | 318,275,36,36",
-  "circle | 323,280,25,25",
-  "circle | 318,275,36,36",
-  "ellipse | 322,281,15,13",
-  "circle.home-ball | 361,281,18,18",
   "p | 113,329,267,18 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 14px"
  ],
  "launch/414x896@2-portrait.jpg": [
@@ -1903,14 +1679,6 @@
   "h1 | 16,162,382,245",
   "span.sr-only | 206,161,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 26.496px",
   "img | 16,162,382,245 | wordmark-DuFkPnVU.svg",
-  "svg | 16,162,382,245",
-  "g.home-disc | 284,350,47,47",
-  "circle | 284,350,47,47",
-  "circle | 287,350,41,41",
-  "circle | 294,357,28,28",
-  "circle | 287,350,41,41",
-  "ellipse | 292,357,17,15",
-  "circle.home-ball | 336,357,20,20",
   "p | 64,411,286,20 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 15px"
  ],
  "launch/414x896@2-landscape.jpg": [
@@ -1969,14 +1737,6 @@
   "h1 | 64,107,362,232",
   "span.sr-only | 244,106,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 64,107,362,232 | wordmark-DuFkPnVU.svg",
-  "svg | 64,107,362,232",
-  "g.home-disc | 318,285,45,45",
-  "circle | 318,285,45,45",
-  "circle | 321,285,39,39",
-  "circle | 327,291,26,26",
-  "circle | 321,285,39,39",
-  "ellipse | 326,291,16,14",
-  "circle.home-ball | 367,291,19,19",
   "p | 111,343,267,18 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 14px"
  ],
  "launch/414x896@3-portrait.jpg": [
@@ -2035,14 +1795,6 @@
   "h1 | 16,160,382,245",
   "span.sr-only | 206,159,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 26.496px",
   "img | 16,160,382,245 | wordmark-DuFkPnVU.svg",
-  "svg | 16,160,382,245",
-  "g.home-disc | 284,348,47,47",
-  "circle | 284,348,47,47",
-  "circle | 287,348,41,41",
-  "circle | 294,355,28,28",
-  "circle | 287,348,41,41",
-  "ellipse | 292,355,17,15",
-  "circle.home-ball | 336,355,20,20",
   "p | 64,409,286,20 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 15px"
  ],
  "launch/414x896@3-landscape.jpg": [
@@ -2101,14 +1853,6 @@
   "h1 | 60,106,366,234",
   "span.sr-only | 242,105,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 60,106,366,234 | wordmark-DuFkPnVU.svg",
-  "svg | 60,106,366,234",
-  "g.home-disc | 317,286,45,45",
-  "circle | 317,286,45,45",
-  "circle | 320,286,39,39",
-  "circle | 326,292,27,27",
-  "circle | 320,286,39,39",
-  "ellipse | 324,292,17,14",
-  "circle.home-ball | 367,292,20,20",
   "p | 109,344,267,18 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 14px"
  ],
  "launch/420x912@3-portrait.jpg": [
@@ -2167,14 +1911,6 @@
   "h1 | 16,173,388,248",
   "span.sr-only | 209,172,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 26.88px",
   "img | 16,173,388,248 | wordmark-DuFkPnVU.svg",
-  "svg | 16,173,388,248",
-  "g.home-disc | 288,364,48,48",
-  "circle | 288,364,48,48",
-  "circle | 292,364,41,41",
-  "circle | 298,371,28,28",
-  "circle | 292,364,41,41",
-  "ellipse | 297,371,18,15",
-  "circle.home-ball | 341,371,21,21",
   "p | 67,426,286,20 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 15px"
  ],
  "launch/420x912@3-landscape.jpg": [
@@ -2233,14 +1969,6 @@
   "h1 | 78,112,355,227",
   "span.sr-only | 255,111,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 78,112,355,227 | wordmark-DuFkPnVU.svg",
-  "svg | 78,112,355,227",
-  "g.home-disc | 327,287,44,44",
-  "circle | 327,287,44,44",
-  "circle | 330,287,38,38",
-  "circle | 336,293,26,26",
-  "circle | 330,287,38,38",
-  "ellipse | 335,293,16,14",
-  "circle.home-ball | 376,293,19,19",
   "p | 122,344,267,18 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 14px"
  ],
  "launch/428x926@3-portrait.jpg": [
@@ -2299,14 +2027,6 @@
   "h1 | 16,168,396,254",
   "span.sr-only | 213,167,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 27.392px",
   "img | 16,168,396,254 | wordmark-DuFkPnVU.svg",
-  "svg | 16,168,396,254",
-  "g.home-disc | 294,363,49,49",
-  "circle | 294,363,49,49",
-  "circle | 297,363,42,42",
-  "circle | 304,370,29,29",
-  "circle | 297,363,42,42",
-  "ellipse | 302,370,18,15",
-  "circle.home-ball | 348,370,21,21",
   "p | 71,426,286,20 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 15px"
  ],
  "launch/428x926@3-landscape.jpg": [
@@ -2365,14 +2085,6 @@
   "h1 | 63,109,377,241",
   "span.sr-only | 250,108,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 63,109,377,241 | wordmark-DuFkPnVU.svg",
-  "svg | 63,109,377,241",
-  "g.home-disc | 328,294,47,47",
-  "circle | 328,294,47,47",
-  "circle | 331,294,40,40",
-  "circle | 337,301,28,28",
-  "circle | 331,294,40,40",
-  "ellipse | 336,301,17,14",
-  "circle.home-ball | 379,301,20,20",
   "p | 118,355,267,18 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 14px"
  ],
  "launch/430x932@3-portrait.jpg": [
@@ -2431,14 +2143,6 @@
   "h1 | 16,176,398,255",
   "span.sr-only | 214,175,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 27.52px",
   "img | 16,176,398,255 | wordmark-DuFkPnVU.svg",
-  "svg | 16,176,398,255",
-  "g.home-disc | 295,372,49,49",
-  "circle | 295,372,49,49",
-  "circle | 299,372,42,42",
-  "circle | 306,378,29,29",
-  "circle | 299,372,42,42",
-  "ellipse | 304,379,18,15",
-  "circle.home-ball | 350,379,21,21",
   "p | 72,435,286,20 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 15px"
  ],
  "launch/430x932@3-landscape.jpg": [
@@ -2497,14 +2201,6 @@
   "h1 | 75,113,368,235",
   "span.sr-only | 258,112,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 75,113,368,235 | wordmark-DuFkPnVU.svg",
-  "svg | 75,113,368,235",
-  "g.home-disc | 333,294,45,45",
-  "circle | 333,294,45,45",
-  "circle | 336,294,39,39",
-  "circle | 343,300,27,27",
-  "circle | 336,294,39,39",
-  "ellipse | 341,301,17,14",
-  "circle.home-ball | 383,301,20,20",
   "p | 125,353,267,18 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 14px"
  ],
  "launch/440x956@3-portrait.jpg": [
@@ -2563,14 +2259,6 @@
   "h1 | 16,183,408,261",
   "span.sr-only | 219,182,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 28.16px",
   "img | 16,183,408,261 | wordmark-DuFkPnVU.svg",
-  "svg | 16,183,408,261",
-  "g.home-disc | 303,384,50,50",
-  "circle | 303,384,50,50",
-  "circle | 306,384,44,44",
-  "circle | 313,390,30,30",
-  "circle | 306,384,44,44",
-  "ellipse | 311,391,18,16",
-  "circle.home-ball | 358,391,22,22",
   "p | 77,448,286,20 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 15px"
  ],
  "launch/440x956@3-landscape.jpg": [
@@ -2629,14 +2317,6 @@
   "h1 | 78,115,376,241",
   "span.sr-only | 265,114,1,1 | \"Futebol de Botão\" rgb(255, 246, 231) \"Baloo 2\" 800 40px",
   "img | 78,115,376,241 | wordmark-DuFkPnVU.svg",
-  "svg | 78,115,376,241",
-  "g.home-disc | 342,300,46,46",
-  "circle | 342,300,46,46",
-  "circle | 345,300,40,40",
-  "circle | 352,307,27,27",
-  "circle | 345,300,40,40",
-  "ellipse | 350,307,17,14",
-  "circle.home-ball | 393,307,20,20",
   "p | 133,360,267,18 | \"Flick a button. Call “Pro gol!” to shoot.\" rgb(255, 246, 231) Andika 700 14px"
  ]
 }
