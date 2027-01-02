@@ -1,5 +1,13 @@
 # Button colours and turn rings
 
+## Brazil’s ring
+
+The two images show the same turn. Only the ring colour changes in this close-up.
+
+![Brazil’s red and flash green rings side by side](brazil-green.png)
+
+## Both teams
+
 Brazil and Spain each have one touch showing. Compare the ring around the active buttons with the dot beside the team name.
 
 ![Brazil and Spain taking turns before and after the change](turns.png)
