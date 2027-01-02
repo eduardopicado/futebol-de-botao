@@ -15,7 +15,7 @@ import { LEVEL_NAMES } from './choices';
 import { confetti } from './confetti';
 import { ROUNDS, cupNow, cupsWon, justWon, roundOf, stageOf, waitingForPenalties, won, type Cup } from './cup';
 import { narrate } from './narration';
-import { kit, label, teamById } from './teams';
+import { awayKitFor, kit, label, teamById } from './teams';
 
 export function mount(root: HTMLElement): () => void {
   const life = lifetime();
@@ -80,9 +80,10 @@ export function mount(root: HTMLElement): () => void {
 
 /** the three rounds: who, how hard, and how it went */
 function bracket(cup: Cup): HTMLElement {
+  const us = teamById(cup.team)!;
   const next = stageOf(cup) === 'playing' ? roundOf(cup) : -1;
   return el('ol', { class: 'copa-rounds' }, ...ROUNDS.map((r, i) => {
-    const them = teamById(cup.opponents[i])!;
+    const them = awayKitFor(us, teamById(cup.opponents[i])!);
     const result = cup.results[i];
     const pens = i === next ? waitingForPenalties() : null;
     const how = result

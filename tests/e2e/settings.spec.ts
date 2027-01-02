@@ -256,20 +256,41 @@ test.describe('Picking teams', () => {
     noProblems(watch);
   });
 
-  test('says so when the two picked look alike on the table, and not when their flags tell them apart', async ({ page }) => {
+  test('only the top card changes kits, and the visiting team wears it on the table', async ({ page }) => {
+    const watch = watchPage(page);
     await page.goto('/#/teams-2');
     const [bottom, top] = [page.getByRole('group', { name: 'Bottom player' }), page.getByRole('group', { name: 'Top player' })];
     await bottom.getByRole('button', { name: 'Liverpool' }).click();
     await page.getByRole('button', { name: /^Top player/ }).click();
     await top.getByRole('button', { name: 'Manchester United' }).click();
-    await expect(page.locator('.pick-warn')).toContainText('look alike');
-    await expect(page.locator('.pick-warn .bt-btn')).toHaveCount(2);
-    /* both yellow, but 🇧🇷 and 🇦🇺 are on the buttons */
+    const visiting = page.locator('.pick-side').last();
+    const shirt = '.pk-kit g[clip-path] > rect:first-child';
+    await expect(visiting.locator(shirt)).toHaveAttribute('fill', '#FFFFFF');
+    await expect(visiting.locator('.pk-shorts')).toHaveAttribute('fill', '#111111');
+    await expect(top.locator('[data-team="man-united"]').locator(shirt)).toHaveAttribute('fill', '#DA291C');
     await page.getByRole('button', { name: /^Bottom player/ }).click();
+    await expect(bottom.getByRole('button', { name: 'Manchester United' })).toBeDisabled();
     await bottom.getByRole('button', { name: 'Brazil' }).click();
+    await expect(visiting.locator(shirt)).toHaveAttribute('fill', '#DA291C');
+    await bottom.getByRole('button', { name: 'Liverpool' }).click();
+    await page.getByRole('button', { name: 'Kick off' }).click();
+    await expect(page.locator('.bt-btn.us .bt-face').first()).toHaveAttribute('fill', '#C8102E');
+    await expect(page.locator('.bt-btn.them .bt-face').first()).toHaveAttribute('fill', '#FFFFFF');
+    await expect(page.locator('.score-side').last().locator(shirt)).toHaveAttribute('fill', '#FFFFFF');
+    noProblems(watch);
+  });
+
+  test('the flags distinguish Brazil and Australia so both keep their yellow shirts', async ({ page }) => {
+    await seed(page, { 'team-a': 'brazil' });
+    await page.goto('/#/teams-2');
     await page.getByRole('button', { name: /^Top player/ }).click();
-    await top.getByRole('button', { name: 'Australia' }).click();
-    await expect(page.locator('.pick-warn')).toHaveText('');
+    await page.getByRole('button', { name: 'Australia' }).click();
+    const shirts = page.locator('.pick-side .pk-kit g[clip-path] > rect:first-child');
+    await expect(shirts.first()).toHaveAttribute('fill', '#FFD500');
+    await expect(shirts.last()).toHaveAttribute('fill', '#FFCD00');
+    await page.getByRole('button', { name: 'Kick off' }).click();
+    await expect(page.locator('.bt-btn.us .bt-face').first()).toHaveAttribute('fill', '#FFD500');
+    await expect(page.locator('.bt-btn.them .bt-face').first()).toHaveAttribute('fill', '#FFCD00');
   });
 
   test('"Change teams" at full time goes back to picking them', async ({ page }) => {
@@ -328,9 +349,11 @@ test.describe('Picking teams', () => {
     noProblems(watch);
   });
 
-  test('has no accessibility violations', async ({ page }) => {
+  test('includes the opponent badge in the accessible kit name and has no accessibility violations', async ({ page }) => {
+    await seed(page, { 'team-b': 'psg' });
     await page.goto('/#/teams-1');
     await expect(page.getByRole('button', { name: 'Kick off' })).toBeVisible();
+    await expect(page.locator('[data-team="psg"]')).toHaveAccessibleName('PSG CPU, Paris Saint-Germain');
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });

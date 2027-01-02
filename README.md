@@ -65,7 +65,9 @@ to the Home Screen again: iOS keeps the picture it was given then.
   a kit from **Countries** or **Clubs**. **All** also includes the two
   made-up teams and the **Anyone** option for your opponent. Tap the
   camera to add a crest from your photos to the selected team's shirts
-  and buttons. Starting a game saves your picks for next time.
+  and buttons. If the buttons look too similar, the top player or
+  computer automatically wears an away kit. You can see it on their
+  team card. Starting a game saves your picks for next time.
 - **Settings (⚙):** goals to win (3, 5 or 10), the rule (3 toques or
   1 toque), four or five buttons a side, how well the computer plays, the
   commentator (Português, English or none), sound effects, reading the words

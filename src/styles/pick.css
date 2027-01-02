@@ -32,6 +32,15 @@ body:has(> .update) .app:has(> .pick) { padding-bottom: 12px; }
 }
 .pick-top .icon-btn { font: 700 24px/1 var(--reading); }
 .pick-top .crest-btn:not([hidden]) { color: var(--ice); }
+.pick-top .crest-label { display: none; }
+@container picker (width >= 42rem) and (height >= 36rem) {
+  .pick-top { grid-template-columns: 92px minmax(0, 1fr) 92px; }
+  .pick-top .crest-btn:not([hidden]) {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;
+    font: 700 1rem/1 var(--reading);
+  }
+  .pick-top .crest-label { display: inline; }
+}
 .pick-setup {
   grid-area: setup; display: flex; flex-direction: column; gap: 8px;
   min-height: 0; overflow-y: auto; padding: 5px; margin: -5px; scroll-padding-block: 5px;
@@ -64,14 +73,13 @@ body:has(> .update) .app:has(> .pick) { padding-bottom: 12px; }
   font: italic 800 15px/1 var(--display); background: #061e1d;
   border: 1px solid #609287; border-radius: 50%; box-shadow: 0 2px 4px #021612aa;
 }
-.pick-said, .pick-warn, .copa-ending, .pick-tip { margin: 0; font: 700 .875rem/1.3 var(--reading); }
-.pick-said:empty, .pick-warn:empty { display: none; }
+.pick-said, .copa-ending, .pick-tip { margin: 0; font: 700 .875rem/1.3 var(--reading); }
+.pick-said:empty { display: none; }
 .pick-said { color: var(--ice); }
-.pick-warn, .copa-ending {
+.copa-ending {
   background: #362e1f; color: #ffdf96; border-radius: 12px; padding: 4px 8px;
-  display: flex; gap: 8px; align-items: center; justify-content: center; text-wrap: balance;
+  text-wrap: balance;
 }
-.pick-warn svg { flex: none; }
 
 /* Player count and keeper rules are separate choices. */
 .pick-rules { display: grid; gap: 6px; }
@@ -189,8 +197,6 @@ body:has(> .update) .app:has(> .pick) { padding-bottom: 12px; }
   .pick-side { padding-block: 4px; }
   .pick-choice { flex-direction: row; }
   .pick-tip { font-size: .8125rem; }
-  .pick-warn { font-size: .8125rem; padding-block: 2px; }
-  .pick-warn svg { width: 28px; height: 30px; }
   .pick-setup, .pick-rules { gap: 5px; }
 }
 @media (min-aspect-ratio: 5/4) and (min-height: 680px) {

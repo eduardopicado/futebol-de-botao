@@ -13,11 +13,16 @@ import { kit, type Team } from './teams';
 /** The same kit when picking a team and after adding a crest. */
 const tileKit = (t: Team): SVGSVGElement => kit(t, 52, 'full');
 
+/** Keep the full visible label together, including the player badge, before expanding a short name. */
+export function shirtName(t: Team | null, badge = ''): string {
+  if (!t) return 'Anyone, a different team each time';
+  const shown = t.short + badge;
+  return t.short === t.name ? shown : `${shown}, ${t.name}`;
+}
+
 /** a team's kit with its name under it, or Anyone's die; data-team is its id */
 export function shirtTile(t: Team | null, picker = false): HTMLButtonElement {
-  /* the name as shown first, then in full where it is shortened: PSG, Paris Saint-Germain */
-  const named = !t ? 'Anyone, a different team each time' : t.short === t.name ? t.name : `${t.short}, ${t.name}`;
-  return el('button', { class: 'team', type: 'button', 'data-team': t ? t.id : 'any', 'aria-label': named },
+  return el('button', { class: 'team', type: 'button', 'data-team': t ? t.id : 'any', 'aria-label': shirtName(t) },
     picker && t?.kind === 'country' && el('span', { class: 'pick-flag', 'aria-hidden': 'true' }, flag(t.id)),
     t ? tileKit(t) : icon('dice', 38),
     el('span', { class: 'team-name', 'aria-hidden': 'true', text: t ? `${!picker && t.flag ? `${t.flag} ` : ''}${t.short}` : 'Anyone' }));
@@ -38,7 +43,8 @@ export function redrawShirts(within: ParentNode, t: Team): void {
 export function crestButton(team: () => Team | null, done: (t: Team, words: string) => void, compact = false): { node: HTMLLabelElement; update: () => void } {
   const file = el('input', { type: 'file', accept: 'image/*' });
   const words = el('span', { class: compact ? 'sr-only' : undefined });
-  const node = el('label', { class: compact ? 'btn crest-btn' : 'btn ghost small crest-btn' }, compact && icon('camera'), words, file);
+  const node = el('label', { class: compact ? 'btn crest-btn' : 'btn ghost small crest-btn' },
+    compact && icon('camera'), compact && el('span', { class: 'crest-label', 'aria-hidden': 'true', text: 'Crest' }), words, file);
   const update = (): void => {
     const t = team();
     node.hidden = !t;

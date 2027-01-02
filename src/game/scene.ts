@@ -16,7 +16,7 @@ import sunlight from '../assets/sunlight.webp';
 import chalkMarks from '../assets/chalk.webp';
 import { svg } from '../lib/dom';
 import { button, shading } from './table';
-import { RIVALS, ourTeam, rivalChoice, teamById, type Team } from './teams';
+import { RIVALS, awayKitFor, ourTeam, rivalChoice, teamById, type Team } from './teams';
 
 const CHALK = { fill: 'none', stroke: 'rgba(255, 246, 231, .32)', 'stroke-width': 3.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
 
@@ -83,7 +83,7 @@ export function mountScene(): void {
     const wall = document.createElement('div');
     wall.className = 'wall-marks';
     wall.append(doodles());
-    scene.replaceChildren(leaves(), wall, clipboard(), pouch(us, them === us ? RIVALS : them), plant());
+    scene.replaceChildren(leaves(), wall, clipboard(), pouch(us, them === us ? RIVALS : awayKitFor(us, them)), plant());
   };
   draw();
   document.body.prepend(scene);

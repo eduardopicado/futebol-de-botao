@@ -41,6 +41,8 @@ export interface Team {
   pattern: Pattern;
   /** not always either shirt colour: Brazil play in royal blue shorts, Palmeiras in white */
   shorts: string;
+  /** Plain change strip for a club whose buttons can clash with another club. */
+  away?: { colours: [string, string]; shorts: string };
   /** the team as a Brazilian commentator says it, with its article: "do
       Brasil", "da Argentina" — for "Goooool do Brasil!" */
   pt?: string;
@@ -66,18 +68,28 @@ export const TEAMS: Team[] = [
   { id: 'uruguay', name: 'Uruguay', short: 'Uruguay', kind: 'country', flag: '🇺🇾', colours: ['#6CACE4', '#FFFFFF'], pattern: 'plain', shorts: '#111111', pt: 'do Uruguai' },
   { id: 'portugal', name: 'Portugal', short: 'Portugal', kind: 'country', flag: '🇵🇹', colours: ['#C8102E', '#006600'], pattern: 'plain', shorts: '#006600', pt: 'de Portugal' },
   { id: 'australia', name: 'Australia', short: 'Australia', kind: 'country', flag: '🇦🇺', colours: ['#FFCD00', '#00843D'], pattern: 'plain', shorts: '#00843D', pt: 'da Austrália' },
-  { id: 'palmeiras', name: 'Palmeiras', short: 'Palmeiras', kind: 'club', colours: ['#006437', '#FFFFFF'], pattern: 'plain', shorts: '#FFFFFF', pt: 'do Palmeiras' },
-  { id: 'flamengo', name: 'Flamengo', short: 'Flamengo', kind: 'club', colours: ['#C8102E', '#111111'], pattern: 'hoops', shorts: '#FFFFFF', pt: 'do Flamengo' },
+  { id: 'palmeiras', name: 'Palmeiras', short: 'Palmeiras', kind: 'club', colours: ['#006437', '#FFFFFF'], pattern: 'plain', shorts: '#FFFFFF', pt: 'do Palmeiras',
+    away: { colours: ['#FFFFFF', '#006437'], shorts: '#006437' } },
+  { id: 'flamengo', name: 'Flamengo', short: 'Flamengo', kind: 'club', colours: ['#C8102E', '#111111'], pattern: 'hoops', shorts: '#FFFFFF', pt: 'do Flamengo',
+    away: { colours: ['#FFFFFF', '#C8102E'], shorts: '#FFFFFF' } },
   { id: 'real-madrid', name: 'Real Madrid', short: 'Real Madrid', kind: 'club', colours: ['#FFFFFF', '#1B3A6B'], pattern: 'plain', shorts: '#FFFFFF', pt: 'do Real Madrid' },
-  { id: 'barcelona', name: 'Barcelona', short: 'Barcelona', kind: 'club', colours: ['#A50044', '#004D98'], pattern: 'stripes', shorts: '#004D98', pt: 'do Barcelona' },
-  { id: 'bayern', name: 'Bayern Munich', short: 'Bayern', kind: 'club', colours: ['#DC052D', '#FFFFFF'], pattern: 'plain', shorts: '#DC052D', pt: 'do Bayern' },
-  { id: 'psg', name: 'Paris Saint-Germain', short: 'PSG', kind: 'club', colours: ['#0B2A5B', '#DA291C'], pattern: 'band', shorts: '#0B2A5B', pt: 'do PSG' },
-  { id: 'man-united', name: 'Manchester United', short: 'Man United', kind: 'club', colours: ['#DA291C', '#FFFFFF'], pattern: 'plain', shorts: '#FFFFFF', pt: 'do Manchester United' },
+  { id: 'barcelona', name: 'Barcelona', short: 'Barcelona', kind: 'club', colours: ['#A50044', '#004D98'], pattern: 'stripes', shorts: '#004D98', pt: 'do Barcelona',
+    away: { colours: ['#FFD100', '#A50044'], shorts: '#004D98' } },
+  { id: 'bayern', name: 'Bayern Munich', short: 'Bayern', kind: 'club', colours: ['#DC052D', '#FFFFFF'], pattern: 'plain', shorts: '#DC052D', pt: 'do Bayern',
+    away: { colours: ['#FFFFFF', '#DC052D'], shorts: '#FFFFFF' } },
+  { id: 'psg', name: 'Paris Saint-Germain', short: 'PSG', kind: 'club', colours: ['#0B2A5B', '#DA291C'], pattern: 'band', shorts: '#0B2A5B', pt: 'do PSG',
+    away: { colours: ['#FFFFFF', '#DA291C'], shorts: '#0B2A5B' } },
+  { id: 'man-united', name: 'Manchester United', short: 'Man United', kind: 'club', colours: ['#DA291C', '#FFFFFF'], pattern: 'plain', shorts: '#FFFFFF', pt: 'do Manchester United',
+    away: { colours: ['#FFFFFF', '#DA291C'], shorts: '#111111' } },
   { id: 'man-city', name: 'Manchester City', short: 'Man City', kind: 'club', colours: ['#6CABDD', '#FFFFFF'], pattern: 'plain', shorts: '#FFFFFF', pt: 'do Manchester City' },
-  { id: 'liverpool', name: 'Liverpool', short: 'Liverpool', kind: 'club', colours: ['#C8102E', '#FFFFFF'], pattern: 'plain', shorts: '#C8102E', pt: 'do Liverpool' },
-  { id: 'chelsea', name: 'Chelsea', short: 'Chelsea', kind: 'club', colours: ['#034694', '#FFFFFF'], pattern: 'plain', shorts: '#034694', pt: 'do Chelsea' },
-  { id: 'arsenal', name: 'Arsenal', short: 'Arsenal', kind: 'club', colours: ['#EF0107', '#FFFFFF'], pattern: 'sleeves', shorts: '#FFFFFF', pt: 'do Arsenal' },
-  { id: 'juventus', name: 'Juventus', short: 'Juventus', kind: 'club', colours: ['#111111', '#FFFFFF'], pattern: 'stripes', shorts: '#FFFFFF', pt: 'da Juventus' },
+  { id: 'liverpool', name: 'Liverpool', short: 'Liverpool', kind: 'club', colours: ['#C8102E', '#FFFFFF'], pattern: 'plain', shorts: '#C8102E', pt: 'do Liverpool',
+    away: { colours: ['#FFFFFF', '#C8102E'], shorts: '#111111' } },
+  { id: 'chelsea', name: 'Chelsea', short: 'Chelsea', kind: 'club', colours: ['#034694', '#FFFFFF'], pattern: 'plain', shorts: '#034694', pt: 'do Chelsea',
+    away: { colours: ['#FFFFFF', '#034694'], shorts: '#FFFFFF' } },
+  { id: 'arsenal', name: 'Arsenal', short: 'Arsenal', kind: 'club', colours: ['#EF0107', '#FFFFFF'], pattern: 'sleeves', shorts: '#FFFFFF', pt: 'do Arsenal',
+    away: { colours: ['#FFD100', '#1B2A5C'], shorts: '#1B2A5C' } },
+  { id: 'juventus', name: 'Juventus', short: 'Juventus', kind: 'club', colours: ['#111111', '#FFFFFF'], pattern: 'stripes', shorts: '#FFFFFF', pt: 'da Juventus',
+    away: { colours: ['#F5A9C4', '#111111'], shorts: '#111111' } },
 ];
 
 export const teamById = (id: string | null | undefined): Team | undefined => TEAMS.find((t) => t.id === id);
@@ -96,15 +108,22 @@ export const rivalChoice = (): string => read<string>('team-b', 'any');
 /** keep a side's pick for next time */
 export const setPick = (side: 'a' | 'b', id: string): void => write(`team-${side}`, id);
 
-/** who you play: the opponent chosen, unless that is your own side, or else
-    any real team but yours and the one just played */
+/** Only the opponent changes. Store the club's id and decide what to wear
+    again each time, since a player may have added a crest in the meantime. */
+export function awayKitFor(us: Team, them: Team): Team {
+  if (!them.away || !clash(us, them)) return them;
+  return { ...them, ...them.away, pattern: 'plain' };
+}
+
+/** Treino passes the previous opponent, which may be wearing its away kit. */
 export function rivalFor(us: Team, last?: Team): Team {
   const chosen = teamById(rivalChoice());
-  if (chosen && chosen !== us) return chosen;
-  const others = TEAMS.filter((t) => real(t) && t !== us && t !== last);
+  const available = (t: Team) => t.id !== us.id && t.id !== last?.id;
+  if (chosen && available(chosen)) return awayKitFor(us, chosen);
+  const others = TEAMS.filter((t) => real(t) && available(t));
   /* buttons whose faces would look alike on the table are no match */
   const apart = others.filter((t) => !clash(t, us));
-  return pick(apart.length ? apart : others);
+  return apart.length ? pick(apart) : awayKitFor(us, pick(others));
 }
 
 const rgb = (hex: string): number[] => { const n = parseInt(hex.replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };

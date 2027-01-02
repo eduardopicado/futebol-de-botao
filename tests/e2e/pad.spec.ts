@@ -148,6 +148,31 @@ test.describe('A game controller', () => {
     await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
   });
 
+  test('right at the end of a kit row stays on the kit, and up returns to the filters', async ({ page }) => {
+    await plugIn(page);
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.goto('/#/teams-2');
+    const clubs = page.getByRole('button', { name: 'Clubs' });
+    await expect(clubs).toBeVisible();
+    /* Camera, both sides, then the three filters. */
+    for (let i = 0; i < 6; i++) await press(page, 'l1');
+    await expect(clubs).toBeFocused();
+    for (const [width, height, rows, team] of [[393, 852, 2, 'germany'], [820, 1180, 1, 'france']] as const) {
+      await page.setViewportSize({ width, height });
+      for (let i = 0; i < rows; i++) await press(page, 'down');
+      const last = page.locator(`[data-team="${team}"]`);
+      await expect(last).toBeFocused();
+      await press(page, 'left');
+      await expect(last).not.toBeFocused();
+      await press(page, 'right');
+      await expect(last).toBeFocused();
+      await press(page, 'right');
+      await expect(last).toBeFocused();
+      for (let i = 0; i < rows; i++) await press(page, 'up');
+      await expect(clubs).toBeFocused();
+    }
+  });
+
   test('Treino: a button picked, aimed with the stick, the aim kept when it is let go, east drops it, and three touches score', async ({ page }) => {
     const watch = watchPage(page);
     await plugIn(page);

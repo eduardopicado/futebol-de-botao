@@ -68,14 +68,35 @@ test('full kits and names fit their tiles, the last team and Start stay reachabl
   }
 });
 
-test('a clash warning stays in sight when rotating a small phone', async ({ page }) => {
+test('the kits stay put when double tapping a team that needs an away shirt', async ({ page }) => {
+  await seed(page, { 'team-a': 'liverpool' });
+  for (const [width, height] of [[375, 667], [393, 852]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/#/teams-2');
+    await page.getByRole('button', { name: 'Top player Anyone' }).tap();
+    await page.getByRole('button', { name: 'Clubs' }).tap();
+    await page.evaluate(() => document.fonts.ready);
+    const united = page.locator('[data-team="man-united"]');
+    await expect(united).toBeInViewport({ ratio: 1 });
+    const box = (await united.boundingBox())!;
+    /* Keep both taps at the same point, even if the first one moves the grid. */
+    for (let i = 0; i < 2; i++) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(united).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Top player Man United' })).toBeVisible();
+    expect((await united.boundingBox())!.y).toBeCloseTo(box.y);
+    await page.getByRole('button', { name: 'Back to the start' }).tap();
+    await expect(page.getByRole('link', { name: '2 players' })).toBeVisible();
+  }
+});
+
+test('the shootout controls stay in sight when rotating a small phone', async ({ page }) => {
   await seed(page, { 'team-a': 'liverpool', 'team-b': 'man-united' });
   await page.goto('/#/pen-teams-2');
-  await expect(page.locator('.pick-warn')).toContainText('look alike');
+  await expect(page.locator('.pick-side').last().locator('.pk-shorts')).toHaveAttribute('fill', '#111111');
   await page.evaluate(() => document.fonts.ready);
   for (const [width, height] of [[320, 568], [680, 339]]) {
     await page.setViewportSize({ width, height });
-    for (const selector of ['.pick-warn', '.pick-pair', '.pick-rules', '.btn.kick']) {
+    for (const selector of ['.pick-pair', '.pick-rules', '.btn.kick']) {
       await expect(page.locator(selector)).toBeInViewport({ ratio: 1 });
     }
   }

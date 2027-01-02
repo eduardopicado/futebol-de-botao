@@ -1,15 +1,14 @@
 /* A single rack of kits for both players. Changing the active side never
  * commits a team. Only starting the match or cup does that. */
-import { el, svg } from '../lib/dom';
+import { el } from '../lib/dom';
 import { write } from '../lib/storage';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sfx';
 import { penArcade } from './choices';
 import { ROUNDS, cupNow, newCup, roundOf, stageOf } from './cup';
 import { icon } from './icons';
-import { crestButton, redrawShirts, shirtTile } from './shirts';
-import { button as piece } from './table';
-import { TEAMS, clash, kit, ourTeam, rivalChoice, setPick, teamById, type Team } from './teams';
+import { crestButton, redrawShirts, shirtName, shirtTile } from './shirts';
+import { TEAMS, awayKitFor, kit, ourTeam, rivalChoice, setPick, teamById, type Team } from './teams';
 
 type Players = 1 | 2;
 type Side = 'a' | 'b';
@@ -23,7 +22,7 @@ const PURPOSES = {
 };
 
 const sides = (players: Players) => players === 1
-  ? { a: { label: 'Your team', tag: 'You' }, b: { label: 'Computer', tag: 'CPU' } }
+  ? { a: { label: 'Your team', tag: 'P1' }, b: { label: 'Computer', tag: 'CPU' } }
   : { a: { label: 'Bottom player', tag: 'P1' }, b: { label: 'Top player', tag: 'P2' } };
 
 /** Keep unsaved choices while switching between the two shootout routes. */
@@ -56,11 +55,6 @@ function penaltyOptions(players: Players, start: HTMLElement): HTMLElement {
     el('div', { class: 'pick-switch', role: 'group', 'aria-label': 'How it plays' }, classic, arcade), tip);
 }
 
-/** Show the same two pieces the players would have to distinguish on the table. */
-function preview(team: Team): SVGSVGElement {
-  return svg('svg', { viewBox: '-6 -6 12 13', width: 36, height: 39, 'aria-hidden': 'true' }, piece(team, 'spare'));
-}
-
 function picker(players: Players, purpose: Purpose = 'match') {
   return (root: HTMLElement) => {
     const cup = purpose === 'cup';
@@ -74,7 +68,6 @@ function picker(players: Players, purpose: Purpose = 'match') {
     shootout = undefined;
     const roles = sides(players);
     const grid = el('div', { class: 'pick-list', role: 'group', id: 'kit-grid' });
-    const warn = el('div', { class: 'pick-warn', role: 'status' });
     const said = el('p', { class: 'pick-said', role: 'status' });
     const crest = crestButton(() => picks[picks.side], (t, words) => {
       redrawShirts(grid, t);
@@ -152,7 +145,8 @@ function picker(players: Players, purpose: Purpose = 'match') {
       for (const key of ['a', 'b'] as const) {
         const card = key === 'a' ? a : b;
         if (!card) continue;
-        const team = picks[key];
+        /* Only the card changes. Selection and disabled tiles use the original teams. */
+        const team = key === 'a' ? picks.a : picks.b && awayKitFor(picks.a, picks.b);
         if (!cup) card.setAttribute('aria-pressed', String(side === key));
         card.replaceChildren(el('span', { class: 'pick-label', text: roles[key].label }),
           el('span', { class: 'pick-choice' }, team ? kit(team, 48, 'full') : icon('dice', 34),
@@ -164,16 +158,14 @@ function picker(players: Players, purpose: Purpose = 'match') {
         const selected = team === picks[side];
         button.hidden = (!team && side === 'a') || (filter !== 'all' && team?.kind !== filter);
         button.disabled = team !== null && team === picks[other];
+        const badge = button.disabled ? ` ${roles[other].tag}` : '';
+        button.setAttribute('aria-label', shirtName(team, badge));
         button.setAttribute('aria-pressed', String(selected));
         if (button.disabled) button.setAttribute('aria-description', `Picked by ${roles[other].label}`);
         else button.removeAttribute('aria-description');
-        marker.replaceChildren(selected ? icon('check', 16) : button.disabled ? roles[other].tag : '');
+        marker.replaceChildren(selected ? icon('check', 16) : badge);
       }
       crest.update();
-      warn.replaceChildren();
-      if (picks.b && clash(picks.a, picks.b)) {
-        warn.append(preview(picks.a), el('span', { text: 'These buttons look alike on the table.' }), preview(picks.b));
-      }
     }
 
     const active = cup && cupNow();
@@ -181,7 +173,7 @@ function picker(players: Players, purpose: Purpose = 'match') {
       ? el('p', { class: 'copa-ending', text: `Starting a new Copa ends your current ${ROUNDS[roundOf(active)].name.toLowerCase()} run.` })
       : null;
     const setup = el('div', { class: 'pick-setup' }, penalties && penaltyOptions(players, action), pair);
-    const controls = el('div', { class: 'pick-controls' }, warn, ending, said, tabs);
+    const controls = el('div', { class: 'pick-controls' }, ending, said, tabs);
     root.append(el('div', { class: 'pick' }, bar, setup, el('div', { class: 'pick-catalog' }, controls, grid),
       el('div', { class: 'kick-row' }, kick)));
     draw();

@@ -142,7 +142,14 @@ function moveFocus(dir: Point): void {
   if (!list.length) return;
   const now = document.activeElement as HTMLElement | null;
   if (!now || now !== mine || !list.includes(now)) { focus(list[0]!); return; }
-  const i = towards(middle(now), dir, list.map((e) => (e === now ? null : middle(e))));
+  /* Left and right follow the kit row. The crest camera can be a little
+     farther right than the last kit, several rows above it. */
+  const row = dir.x && now.closest('.pick-list') ? now.getBoundingClientRect() : null;
+  const i = towards(middle(now), dir, list.map((e) => {
+    if (e === now) return null;
+    const p = middle(e);
+    return row && (p.y < row.top || p.y > row.bottom) ? null : p;
+  }));
   if (i >= 0) focus(list[i]!);
 }
 
