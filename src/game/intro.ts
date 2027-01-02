@@ -5,10 +5,10 @@ import lettering from '../assets/wordmark.svg?no-inline';
 import { el, prefersReducedMotion, svg } from '../lib/dom';
 import type { Life } from '../lib/life';
 import { sfx } from '../lib/sfx';
-import { ourTeam } from './teams';
+import { buttonTeam, ourTeam } from './teams';
 
 export function wordmark(opening: boolean, life: Life): HTMLHeadingElement {
-  const [face, rim] = ourTeam().colours;
+  const [face, rim] = buttonTeam(ourTeam()).colours;
   const gloss = svg('linearGradient', { id: 'home-gloss', x2: '.2', y2: '1' },
     svg('stop', { 'stop-color': '#fff', 'stop-opacity': '.55' }),
     svg('stop', { offset: '.5', 'stop-color': '#fff', 'stop-opacity': '0' }),

@@ -21,7 +21,7 @@ import { type Board, type Keepers, makeBoard, SHAPE } from './board';
 import { goalsToWin, matchRule, speak } from './choices';
 import { GUIDE_SEEN } from './home';
 import { PACE } from './pace';
-import { ourTeam, rivalFor } from './teams';
+import { ourTeam, ringVars, rivalFor } from './teams';
 
 const sceneOf = (m: Match): Scene => ({ ball: m.ball, a: m.a, b: m.b });
 const keepersOf = (m: Match): Keepers => ({ top: m.keepers.b, bottom: m.keepers.a, topOut: m.keepersOut.b, bottomOut: m.keepersOut.a });
@@ -46,7 +46,7 @@ export function mount(root: HTMLElement): () => void {
   const again = el('button', { class: 'btn on-paper ghost small', type: 'button', text: '↺ Again' });
   const next = el('button', { class: 'btn small', type: 'button' });
   const stage = el('div', { class: 'bt-stage' });
-  const node = el('div', { class: 'game guide', vars: SHAPE },
+  const node = el('div', { class: 'game guide', vars: { ...SHAPE, ...ringVars(us, them) } },
     el('header', { class: 'topbar' }, back, el('div', { class: 'titles' }, el('h1', {}, 'How to play'), count)),
     el('section', { class: 'bt-say guide-note', 'aria-label': 'The step' }, title, words, now, el('div', { class: 'guide-nav' }, prev, again, next)),
     stage);

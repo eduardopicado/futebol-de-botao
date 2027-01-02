@@ -13,7 +13,7 @@ import model from '../assets/botao.webp';
 import { crestOf } from '../lib/crests';
 import { svg } from '../lib/dom';
 import { L, LINE, MARKS, MOUTH, NET, POST, R, TRAY_AT, W, type Point } from '../content/botao';
-import { numberColour, plainCrest, shield, type Team } from './teams';
+import { buttonTeam, numberColour, plainCrest, shield, type Team } from './teams';
 
 export const at = (g: SVGGraphicsElement, p: Point): void => g.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`);
 
@@ -68,16 +68,16 @@ const RING = 0.65;
 const MODEL = { x: -R - 0.15, y: -R - 0.15, w: 2 * R + 0.3, h: 2 * R + DEPTH + 0.3 } as const;
 
 /** a button, raised off the felt: its shadow, the ring round it when its
-    side is to play (gold or red, by side; only the held one's while one is
-    held), its side showing below it,
-    the rim in a team's second colour with its number painted round the foot
-    of it, in the team's colours, the face in its first, the crest added for
+    side is to play (only the held one's while one is held), the rim and
+    side in the shirt colour, the number round the foot of the rim,
+    the face in the shorts or trim colour, the crest added for
     the team (src/lib/crests.ts), its flag, or a club's plain crest (its
     initials on a shield, teams.ts), and over all of them the light
     and shade of a modelled botão: the lacquer's shine, the rim's rounding,
     the face sunk inside it, the side in its own shade. Its top is where the
     physics has it */
-export function button(team: Team, cls: string, number?: number): SVGGElement {
+export function button(worn: Team, cls: string, number?: number): SVGGElement {
+  const team = buttonTeam(worn);
   const crest = crestOf(team.id);
   let painted: SVGElement | null = null;
   if (number !== undefined) {

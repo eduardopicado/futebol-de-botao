@@ -52,7 +52,7 @@ import { cupShout, recordResult, tieNow, waitingForPenalties } from './cup';
 import { fromAMatch, lineupCard, pausedLineups, showLineups } from './lineups';
 import { onPhonePause } from './orientation';
 import { takerOf, theTakers } from './squads';
-import { label, ourTeam, rivalFor, type Team } from './teams';
+import { label, ourTeam, ringVars, rivalFor, type Team } from './teams';
 
 /** two players on one iPad */
 export const mount = (root: HTMLElement): (() => void) => shootout(root, false);
@@ -101,7 +101,8 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
   const stage = el('div', { class: 'bt-stage' }, board.node);
   const overlay = el('div', { class: 'bt-overlay', hidden: '' });
   stage.append(overlay);
-  const node = el('div', { class: 'game shootout', vars: SHAPE },
+  const rings = ringVars(teams.a, teams.b);
+  const node = el('div', { class: 'game shootout', vars: { ...SHAPE, ...rings } },
     el('header', { class: 'topbar' }, back, el('div', { class: 'titles' }, el('h1', {}, title), el('p', { class: 'pen-kicks' }, rows.a, rows.b)), score.node),
     sayEl, stage);
   root.append(node);
@@ -550,6 +551,6 @@ function shootout(root: HTMLElement, computer: boolean, forCup = false): () => v
     if (afterAMatch || tie) void toss();
     else turn.go({ kind: 'lineups' });
   }
-  const clearPause = onPhonePause(life, () => pausedLineups(teams, theTakers, shootoutGoals(s, 'a'), shootoutGoals(s, 'b')));
+  const clearPause = onPhonePause(life, () => pausedLineups(teams, theTakers, shootoutGoals(s, 'a'), shootoutGoals(s, 'b'), rings));
   return () => { clearPause(); document.body.classList.remove('night'); life.end(); };
 }

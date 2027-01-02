@@ -53,6 +53,8 @@ test.describe('iPhone', () => {
     const prompt = page.getByRole('dialog', { name: 'Turn your iPhone upright to resume play' });
     await expect(prompt).toBeVisible();
     await expect(prompt.locator('.pause-score strong')).toHaveText('2 – 1');
+    /* The dialog sits outside the game. It still needs Brazil's red and Argentina's gold. */
+    await expect(prompt.locator('.pause-score')).toHaveCSS('background-image', /rgb\(255, 139, 117\).*rgb\(243, 178, 41\)/);
     await expect(prompt.locator('.team-flag[data-country="brazil"]')).toBeVisible();
     await expect(prompt.locator('.team-flag[data-country="argentina"]')).toBeVisible();
     await expect(prompt.locator('.pk-kit')).toHaveCount(0);

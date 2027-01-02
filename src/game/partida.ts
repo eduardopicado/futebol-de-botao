@@ -50,7 +50,7 @@ import { celebrate, hushGoal } from './moment';
 import { PACE } from './pace';
 import { scoreboard } from './score';
 import { buttonsOf, onTheTable, type Player } from './squads';
-import { label, ourTeam, rivalFor, type Team } from './teams';
+import { label, ourTeam, ringVars, rivalFor, type Team } from './teams';
 
 
 /** two players on one iPad */
@@ -118,7 +118,8 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     el('div', { class: 'bt-corner titles' }, el('h1', {}, occasion.title), el('p', { class: 'bt-touches' }, whose, pips)),
     el('div', { class: 'bt-corner clock' }, clockEl),
     docks.b, docks.a);
-  const node = el('div', { class: 'game match', vars: SHAPE },
+  const rings = ringVars(teams.a, teams.b);
+  const node = el('div', { class: 'game match', vars: { ...SHAPE, ...rings } },
     el('header', { class: 'topbar' }, back, sayEl, score.node), stage);
   root.append(node);
 
@@ -712,6 +713,6 @@ function match(root: HTMLElement, computer: boolean, forCup = false): () => void
     render();
     s.go({ kind: 'lineups' });
   }
-  const clearPause = onPhonePause(life, () => pausedLineups(teams, lineup, m.score.a, m.score.b));
+  const clearPause = onPhonePause(life, () => pausedLineups(teams, lineup, m.score.a, m.score.b, rings));
   return () => { clearPause(); document.body.classList.remove('night'); life.end(); };
 }

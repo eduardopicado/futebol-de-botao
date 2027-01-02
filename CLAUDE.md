@@ -91,6 +91,17 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   Treino keeps a chosen opponent between drills. With Anyone, the next
   draw skips the previous opponent. Random opponents and Copa draws
   still avoid clashes.
+- Draw the button from the kit being worn. `buttonTeam` puts the shirt
+  on the rim and side and the shorts in the centre. Use the trim in the
+  centre if the shirt and shorts are less than 160 apart by `gap`. Use
+  this copy for the table, goal, desk, title and line-up numbers. Keep
+  the actual kit for the goleiro, shirts and clash checks.
+- Choose the turn rings once from the two worn shirts. Within a gap of
+  less than 160, check gold first (red ring), then red (gold ring).
+  An unforced side takes the other colour. With neither forced, side a
+  gets gold and b red. Two yellow rims both get red, two red rims gold.
+  Touch dots, line-ups and score stripes follow the rings, including in
+  the separate iPhone pause dialog. The stripes use a lighter red.
 - Andika for anything a player reads (its single-storey a and g read well at
   any age); Baloo 2 for the big titles.
 - Speech: every call wrapped in try/catch; unlocked on the first tap for iOS.
@@ -195,7 +206,7 @@ src/content/commentary.ts what the commentator shouts, both languages
 src/game/table.ts         the table drawn: tray, felt, lines, goals, buttons (their
                           colours, a number painted on the rim, the modelled
                           light and shade over them, and the ring close round
-                          the side to play: gold for side a, red for side b,
+                          the side to play, gold or red against the rim,
                           only round the held one while one is held)
 src/game/board.ts         the table on the screen, shared: both sides, both
                           goleiros, a flick played out (a chip's ball rising off
@@ -248,7 +259,8 @@ src/game/shirts.ts        a team as a shirt to tap, and the button that gives a
 src/game/settings.ts      the settings: goals to win or halves on the clock, the rule, buttons a side,
                           computer level, commentator, sound effects, reading
                           aloud, crests and players
-src/game/teams.ts         home and away kits, flags and opponent selection
+src/game/teams.ts         home and away kits, flags, opponent selection,
+                          buttonTeam for button colours, turnRings for each side,
                           numberColour, a kit colour that stands out on the rim;
                           plainCrest, a club's initials on a shield until a crest
                           is added for it

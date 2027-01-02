@@ -27,7 +27,7 @@ import { type Keepers, makeBoard, SHAPE } from './board';
 import { speak } from './choices';
 import { narrate } from './narration';
 import { PACE } from './pace';
-import { label, ourTeam, rivalFor } from './teams';
+import { label, ourTeam, ringVars, rivalFor } from './teams';
 
 /** how far along its way the ball is shown while you aim */
 const GUIDE = 16;
@@ -131,6 +131,8 @@ export function mount(root: HTMLElement): () => void {
     table = { ...d.table, us: [...d.table.us], them: [...d.table.them] };
     touches = 0;
     if (!turn.is('ready')) turn.go({ kind: 'ready', chip: false });
+    /* A new drill can bring a different opponent. The touch dots live outside the board. */
+    for (const [key, colour] of Object.entries(ringVars(us, rival))) node.style.setProperty(key, colour);
     board.setUp(us, rival, { a: table.us.length, b: table.them.length });
     draw(table);
     board.clearAim();
