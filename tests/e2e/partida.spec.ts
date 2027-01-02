@@ -74,7 +74,7 @@ test.describe('Partida', () => {
     const watch = watchPage(page);
     await page.goto('/');
     await page.getByRole('link', { name: '2 players' }).click();
-    await page.getByRole('button', { name: '▶ Kick off' }).click();
+    await page.getByRole('button', { name: 'Kick off' }).click();
     /* the line-ups first (their own test below), and on to the toss */
     await pastLineups(page);
     await expect(game(page)).toHaveAttribute('data-phase', 'toss');

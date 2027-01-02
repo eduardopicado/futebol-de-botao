@@ -84,6 +84,13 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   goleiro. The picker and pre-match line-ups show the shirt with matching
   shorts. The score, shootout rows and rotation prompt use a country's flag
   or a club or custom team's saved crest, falling back to a shirt.
+- Keep the home kits in `TEAMS` and the picker grid. When `clash` finds
+  two similar unmarked buttons, `awayKitFor` gives side b a plain away
+  kit on its card and throughout play. Side a keeps its home kit. Store
+  only the ids and compare rivals by id, since an away kit is a copy.
+  Treino keeps a chosen opponent between drills. With Anyone, the next
+  draw skips the previous opponent. Random opponents and Copa draws
+  still avoid clashes.
 - Andika for anything a player reads (its single-storey a and g read well at
   any age); Baloo 2 for the big titles.
 - Speech: every call wrapped in try/catch; unlocked on the first tap for iOS.
@@ -233,14 +240,15 @@ src/game/home.ts          the start screen: 1 player, 2 players, Copa, Pênaltis
 src/game/icons.ts         the menu’s symbols, drawn on a 24-unit grid
 src/game/intro.ts         draws the title and the selected team's button, with
                           one opening flick unless Reduce Motion is on
-src/game/pick.ts          picking the teams before a match (or your team for a
-                          Copa), kept for next time, and a crest for the team picked
+src/game/pick.ts          one kit grid for matches, Pênaltis and Copa. Tap a
+                          side to edit it. Starting saves the teams.
+src/styles/pick.css       picker layout, with separate space for the start button
 src/game/shirts.ts        a team as a shirt to tap, and the button that gives a
                           team its crest (the picker and the settings share them)
 src/game/settings.ts      the settings: goals to win or halves on the clock, the rule, buttons a side,
                           computer level, commentator, sound effects, reading
                           aloud, crests and players
-src/game/teams.ts         the teams, their flags and kits; rivalFor picks the opponent;
+src/game/teams.ts         home and away kits, flags and opponent selection
                           numberColour, a kit colour that stands out on the rim;
                           plainCrest, a club's initials on a shield until a crest
                           is added for it

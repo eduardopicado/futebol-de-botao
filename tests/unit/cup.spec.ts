@@ -143,6 +143,18 @@ describe('the Copa', () => {
     expect(tieNow()!.name).toBe('Quarter-final');
   });
 
+  it('chooses an away kit for a saved tie with a clash and keeps only team ids in the draw', async () => {
+    const cup = { team: 'liverpool', opponents: ['man-united', 'france', 'italy'], results: [] };
+    const { tieNow, teamById, levelAfterExtraTime } = await load({ cup });
+    const tie = tieNow()!;
+    expect(tie.us).toEqual(teamById('liverpool'));
+    expect(tie.them).toMatchObject({ id: 'man-united', colours: ['#FFFFFF', '#DA291C'], shorts: '#111111' });
+    levelAfterExtraTime(tie.cup, { us: 1, them: 1 });
+    expect(kept('cup')).toEqual({ cup });
+    const again = await load(kept('cup', 'cup-tie'));
+    expect(again.tieNow()!.them).toEqual(tie.them);
+  });
+
   it('full time says how the cup stands: through, out, or won', async () => {
     const { cupShout } = await load();
     const cup = (results: { us: number; them: number }[]) => ({ team: 'brazil', opponents: ['spain', 'italy', 'france'], results });

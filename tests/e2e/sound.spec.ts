@@ -82,6 +82,12 @@ test.describe('Sound, when iOS stops it', () => {
     await awayAndBack(page);
     await expect(page.locator('html')).toHaveAttribute('data-sound', 'silenced');
     await expect(note(page)).toBeVisible();
+    /* The notice already clears the notch. Don't pay that inset a second time. */
+    await page.addStyleTag({ content: ':root { --safe-top: 59px }' });
+    const prompt = (await note(page).boundingBox())!;
+    const tools = (await page.locator('.home-tools').boundingBox())!;
+    expect(prompt.y).toBeGreaterThanOrEqual(59);
+    expect(tools.y - prompt.y - prompt.height).toBeCloseTo(10);
     /* the tap, on the note or anywhere: a new context, and the note gone */
     await note(page).click();
     await expect(note(page)).toBeHidden();

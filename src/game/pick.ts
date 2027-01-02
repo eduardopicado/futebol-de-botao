@@ -1,153 +1,186 @@
-/* Picking teams before a match: yours and the computer's, or the two players'.
- *
- * Every team is a shirt to tap, in its colours (and with its crest, if one
- * was added). The side at the top may also be "Anyone", a different team
- * each time, never one whose buttons look like yours. Both sides cannot be
- * the same team; two that look alike are allowed, with a word of warning.
- * Under each side, a button gives its team a crest from the device's photos,
- * or changes it. The picks are kept for the next match, and Kick off starts
- * it. */
-
+/* A single rack of kits for both players. Changing the active side never
+ * commits a team. Only starting the match or cup does that. */
 import { el } from '../lib/dom';
 import { write } from '../lib/storage';
-import { penArcade } from './choices';
 import { go } from '../lib/router';
 import { sfx } from '../lib/sfx';
+import { penArcade } from './choices';
 import { ROUNDS, cupNow, newCup, roundOf, stageOf } from './cup';
-import { crestButton, redrawShirts, shirtTile } from './shirts';
-import { TEAMS, clash, ourTeam, rivalChoice, setPick, teamById, type Team } from './teams';
+import { icon } from './icons';
+import { crestButton, redrawShirts, shirtName, shirtTile } from './shirts';
+import { TEAMS, awayKitFor, kit, ourTeam, rivalChoice, setPick, teamById, type Team } from './teams';
 
 type Players = 1 | 2;
-/** what the teams are picked for: a match, a penalty shootout, or a Copa (only your own team: the cup draws the rest) */
-type For = 'match' | 'penalties' | 'cup';
+type Side = 'a' | 'b';
+type Purpose = 'match' | 'penalties' | 'cup';
+type Filter = 'all' | 'club' | 'country';
 
-/** what each picker is called, what starts it, and where ← goes */
-const PURPOSES: Record<For, { title: (players: Players) => string; start: string; back: { to: string; label: string } }> = {
-  match: { title: (n) => (n === 1 ? '1 player' : '2 players'), start: '▶ Kick off', back: { to: 'home', label: 'Back to the start' } },
-  penalties: { title: () => 'Pênaltis', start: '▶ Start', back: { to: 'home', label: 'Back to the start' } },
-  cup: { title: () => '🏆 Copa', start: '▶ Start the Copa', back: { to: 'copa', label: 'Back to the Copa' } },
+const PURPOSES = {
+  match: { title: 'Pick teams', start: 'Kick off' },
+  penalties: { title: 'Pênaltis', start: 'Start' },
+  cup: { title: 'Copa', start: 'Start the Copa' },
 };
 
-/** the shootout's way: classic (the goleiro set before the kick, hidden from
-    the taker) or arcade (seen, and moved as the ball comes), kept for next time */
-function modeChoice(): HTMLElement {
-  const said = el('p', { class: 'tag pen-mode-said' });
-  const options = [
-    { arcade: false, text: '🎯 Classic', words: 'The goleiro is set before the kick and hidden from the taker: guess where he stands.' },
-    { arcade: true, text: '🕹️ Arcade', words: 'The goleiro is seen, and as the ball comes the one defending drags him to save it.' },
-  ];
-  const buttons = options.map((o) => {
-    const b = el('button', { class: 'chip', type: 'button', text: o.text, 'aria-pressed': String(o.arcade === penArcade()) });
-    b.addEventListener('click', () => {
+const sides = (players: Players) => players === 1
+  ? { a: { label: 'Your team', tag: 'P1' }, b: { label: 'Computer', tag: 'CPU' } }
+  : { a: { label: 'Bottom player', tag: 'P1' }, b: { label: 'Top player', tag: 'P2' } };
+
+/** Keep unsaved choices while switching between the two shootout routes. */
+type Picks = { a: Team; b: Team | null; side: Side; filter: Filter };
+let shootout: Picks | undefined;
+
+function penaltyOptions(players: Players, start: HTMLElement): HTMLElement {
+  const link = (n: Players, text: string) => el('a', {
+    href: `#/pen-teams-${n}`, 'aria-current': n === players ? 'page' : undefined,
+  }, icon(n === 1 ? 'solo' : 'pair', 19), text);
+  const people = el('nav', { class: 'pick-switch', 'aria-label': 'Players' }, link(1, '1 player'), link(2, '2 players'));
+  const tip = el('p', { class: 'pick-tip', 'aria-live': 'polite' });
+  const classic = el('button', { type: 'button' }, icon('hidden', 21), 'Classic');
+  const arcade = el('button', { type: 'button' }, icon('dive', 22), 'Arcade');
+  const show = (live: boolean) => {
+    classic.setAttribute('aria-pressed', String(!live));
+    arcade.setAttribute('aria-pressed', String(live));
+    tip.textContent = live ? 'Drag the keeper as the ball comes.' : 'Set the keeper in secret before the kick.';
+    start.textContent = live ? 'Start Arcade' : 'Start Classic';
+  };
+  for (const mode of [classic, arcade]) {
+    mode.addEventListener('click', () => {
       sfx.tap();
-      write('pen-arcade', o.arcade);
-      for (const [i, x] of buttons.entries()) x.setAttribute('aria-pressed', String(options[i].arcade === o.arcade));
-      said.textContent = o.words;
+      write('pen-arcade', mode === arcade);
+      show(mode === arcade);
     });
-    return b;
-  });
-  said.textContent = options.find((o) => o.arcade === penArcade())!.words;
-  return el('section', { class: 'panel' }, el('h2', { class: 'lbl', text: 'How it plays' }), el('div', { class: 'chips', role: 'group', 'aria-label': 'How it plays' }, ...buttons), said);
+  }
+  show(penArcade());
+  return el('div', { class: 'pick-rules' }, people,
+    el('div', { class: 'pick-switch', role: 'group', 'aria-label': 'How it plays' }, classic, arcade), tip);
 }
 
-/** the shootout's picker starts with how many play: 1 player or 2, a switch like Treino's */
-function playersSwitch(players: Players): HTMLElement {
-  const link = (n: Players, text: string): HTMLElement =>
-    el('a', { class: 'kind-btn', href: `#/pen-teams-${n}`, text, ...(n === players ? { 'aria-current': 'page' } : {}) });
-  return el('nav', { class: 'kind-switch', 'aria-label': 'Players' }, link(1, '🤖 1 player'), link(2, '👥 2 players'));
-}
-
-function picker(players: Players, purpose: For = 'match'): (root: HTMLElement) => void {
-  return (root) => {
-    let a = ourTeam().id;
-    let b = rivalChoice();
-    /* in the Copa the other side is drawn, not picked */
-    if (b === a || purpose === 'cup') b = 'any';
-    const sides = players === 1
-      ? { a: 'Your team', b: 'The computer plays' }
-      : { a: 'Player at the bottom', b: 'Player at the top' };
-
-    const warn = el('p', { class: 'said pick-warn', 'aria-live': 'polite' });
-
-    /** a team's shirt to tap, or Anyone's die */
-    const shirt = (t: Team | null, side: 'a' | 'b'): HTMLButtonElement => {
-      const id = t ? t.id : 'any';
-      const button = shirtTile(t);
-      button.addEventListener('click', () => {
-        sfx.tap();
-        if (side === 'a') a = id; else b = id;
-        draw();
-      });
-      return button;
+function picker(players: Players, purpose: Purpose = 'match') {
+  return (root: HTMLElement) => {
+    const cup = purpose === 'cup';
+    const penalties = purpose === 'penalties';
+    const { title, start } = PURPOSES[purpose];
+    const us = ourTeam();
+    const them = teamById(rivalChoice());
+    const picks: Picks = (penalties && shootout) || {
+      a: us, b: !cup && them && them !== us ? them : null, side: 'a', filter: 'all',
     };
-    const shirts = {
-      a: TEAMS.map((t) => shirt(t, 'a')),
-      b: [shirt(null, 'b'), ...TEAMS.map((t) => shirt(t, 'b'))],
-    };
-    /* a crest for each side's team, or a new one; none for Anyone */
-    const said = el('p', { class: 'said pick-said', 'aria-live': 'polite' });
-    const page = el('div', { class: 'wrap pick' });
-    const saved = (t: Team, words: string): void => {
-      redrawShirts(page, t);
-      crests.a.update();
-      crests.b.update();
+    shootout = undefined;
+    const roles = sides(players);
+    const grid = el('div', { class: 'pick-list', role: 'group', id: 'kit-grid' });
+    const said = el('p', { class: 'pick-said', role: 'status' });
+    const crest = crestButton(() => picks[picks.side], (t, words) => {
+      redrawShirts(grid, t);
+      draw();
       said.textContent = words;
-    };
-    const crests = {
-      a: crestButton(() => teamById(a) ?? null, saved),
-      b: crestButton(() => teamById(b) ?? null, saved),
-    };
+    }, true);
 
-    /** which is picked on each side, and which may not be */
-    function draw(): void {
-      for (const side of ['a', 'b'] as const) {
-        const chosen = side === 'a' ? a : b;
-        const otherPick = side === 'a' ? b : a;
-        for (const button of shirts[side]) {
-          const id = button.dataset.team!;
-          button.setAttribute('aria-pressed', String(id === chosen));
-          /* not the team the other side has */
-          button.disabled = id !== 'any' && id === otherPick;
-        }
-      }
-      crests.a.update();
-      crests.b.update();
-      const [ta, tb] = [teamById(a), teamById(b)];
-      warn.textContent = ta && tb && clash(ta, tb) ? 'Those two look alike on the table: their buttons may be hard to tell apart.' : '';
-    }
-
-    const { title, start, back: home } = PURPOSES[purpose];
-    const back = el('button', { class: 'icon-btn', type: 'button', 'aria-label': home.label, text: '←' });
-    back.addEventListener('click', () => go(home.to));
-    const kick = el('button', { class: 'btn big kick', type: 'button', text: start });
-    /* a new Copa ends the one under way: say so, if a round of it has been won */
-    const cup = purpose === 'cup' ? cupNow() : null;
-    const ending = cup && stageOf(cup) === 'playing' && cup.results.length > 0
-      ? el('p', { class: 'said pick-warn copa-ending', text: `You are through to the ${ROUNDS[roundOf(cup)].name.toLowerCase()}: a new Copa ends that one.` })
-      : null;
+    const back = el('button', { class: 'icon-btn', type: 'button', 'aria-label': cup ? 'Back to the Copa' : 'Back to the start', text: '←' });
+    back.addEventListener('click', () => go(cup ? 'copa' : 'home'));
+    const bar = el('header', { class: 'pick-top' }, back,
+      el('h1', {}, cup && icon('cup'), title), crest.node);
+    const action = el('span', { text: start });
+    const kick = el('button', { class: 'btn kick', type: 'button' }, icon('play', 24), action);
     kick.addEventListener('click', () => {
-      setPick('a', a);
+      setPick('a', picks.a.id);
       sfx.tap();
-      if (purpose === 'cup') {
-        newCup(teamById(a) ?? ourTeam());
+      if (cup) {
+        newCup(picks.a);
         go('copa');
         return;
       }
-      setPick('b', b);
-      go(purpose === 'penalties' ? (players === 1 ? 'penaltis-1' : 'penaltis-2') : players === 1 ? 'computador' : 'partida');
+      setPick('b', picks.b?.id ?? 'any');
+      go(penalties ? `penaltis-${players}` : players === 1 ? 'computador' : 'partida');
     });
-    const choices = el('div', { class: 'pick-list' },
-      el('section', { class: 'panel' }, el('h2', { class: 'lbl', text: sides.a }), el('div', { class: 'teams', role: 'group', 'aria-label': sides.a }, ...shirts.a), crests.a.node),
-      ...(purpose === 'cup' ? [] : [el('section', { class: 'panel' }, el('h2', { class: 'lbl', text: sides.b }), el('div', { class: 'teams', role: 'group', 'aria-label': sides.b }, ...shirts.b), crests.b.node)]),
-      ...(purpose === 'penalties' ? [modeChoice()] : []),
-      ending, said);
-    page.append(
-      el('header', { class: 'topbar' }, back, el('div', { class: 'titles' },
-        el('h1', {}, title(players)),
-        ...(purpose === 'penalties' ? [playersSwitch(players)] : []))),
-      choices, el('div', { class: 'kick-row' }, warn, kick));
-    root.append(page);
+
+    const sideButton = (side: Side) => {
+      const card = el('button', { class: 'pick-side', type: 'button', 'aria-controls': 'kit-grid' });
+      card.addEventListener('click', () => {
+        sfx.tap();
+        picks.side = side;
+        said.textContent = '';
+        draw();
+      });
+      return card;
+    };
+    const a = cup ? el('div', { class: 'pick-side' }) : sideButton('a');
+    const b = cup ? null : sideButton('b');
+    const pair = el('div', { class: 'pick-pair' }, a, b && el('span', { class: 'pick-vs', 'aria-hidden': 'true', text: 'VS' }), b);
+    const filter = (kind: Filter, label: string) => {
+      const button = el('button', { type: 'button', text: label, 'aria-controls': 'kit-grid' });
+      button.addEventListener('click', () => {
+        sfx.tap();
+        picks.filter = kind;
+        grid.scrollTop = 0;
+        draw();
+      });
+      return { kind, button };
+    };
+    const filters = [filter('all', 'All'), filter('country', 'Countries'), filter('club', 'Clubs')];
+    const tabs = el('div', { class: 'pick-filters', role: 'group', 'aria-label': 'Show teams' }, ...filters.map((f) => f.button));
+
+    const tiles = [null, ...TEAMS].map((team) => {
+      const button = shirtTile(team, true);
+      const marker = el('span', { class: 'pick-owner', 'aria-hidden': 'true' });
+      button.append(marker);
+      button.addEventListener('click', () => {
+        sfx.tap();
+        if (picks.side === 'b') picks.b = team;
+        else if (team) picks.a = team;
+        /* Keep the crest receipt until the side changes. Removing a line above
+           the kits between two taps would move a different team under the finger. */
+        draw();
+      });
+      button.addEventListener('focus', () => {
+        if (button.matches(':focus-visible') || document.body.classList.contains('pad-on')) {
+          button.scrollIntoView({ block: 'nearest' });
+        }
+      });
+      grid.append(button);
+      return { team, button, marker };
+    });
+
+    function draw(): void {
+      const { side, filter } = picks;
+      const other = side === 'a' ? 'b' : 'a';
+      for (const key of ['a', 'b'] as const) {
+        const card = key === 'a' ? a : b;
+        if (!card) continue;
+        /* Only the card changes. Selection and disabled tiles use the original teams. */
+        const team = key === 'a' ? picks.a : picks.b && awayKitFor(picks.a, picks.b);
+        if (!cup) card.setAttribute('aria-pressed', String(side === key));
+        card.replaceChildren(el('span', { class: 'pick-label', text: roles[key].label }),
+          el('span', { class: 'pick-choice' }, team ? kit(team, 48, 'full') : icon('dice', 34),
+            el('strong', { text: team?.short ?? 'Anyone' })));
+      }
+      grid.setAttribute('aria-label', roles[side].label);
+      for (const f of filters) f.button.setAttribute('aria-pressed', String(filter === f.kind));
+      for (const { team, button, marker } of tiles) {
+        const selected = team === picks[side];
+        button.hidden = (!team && side === 'a') || (filter !== 'all' && team?.kind !== filter);
+        button.disabled = team !== null && team === picks[other];
+        const badge = button.disabled ? ` ${roles[other].tag}` : '';
+        button.setAttribute('aria-label', shirtName(team, badge));
+        button.setAttribute('aria-pressed', String(selected));
+        if (button.disabled) button.setAttribute('aria-description', `Picked by ${roles[other].label}`);
+        else button.removeAttribute('aria-description');
+        marker.replaceChildren(selected ? icon('check', 16) : badge);
+      }
+      crest.update();
+    }
+
+    const active = cup && cupNow();
+    const ending = active && stageOf(active) === 'playing' && active.results.length > 0
+      ? el('p', { class: 'copa-ending', text: `Starting a new Copa ends your current ${ROUNDS[roundOf(active)].name.toLowerCase()} run.` })
+      : null;
+    const setup = el('div', { class: 'pick-setup' }, penalties && penaltyOptions(players, action), pair);
+    const controls = el('div', { class: 'pick-controls' }, ending, said, tabs);
+    root.append(el('div', { class: 'pick' }, bar, setup, el('div', { class: 'pick-catalog' }, controls, grid),
+      el('div', { class: 'kick-row' }, kick)));
     draw();
+    return () => {
+      if (penalties && location.hash === `#/pen-teams-${players === 1 ? 2 : 1}`) shootout = picks;
+    };
   };
 }
 

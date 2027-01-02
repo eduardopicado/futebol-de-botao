@@ -1,35 +1,88 @@
 /* The teams: an opponent picked at random never looks like your side on the table. */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RIVALS, TEAMS, YOU, clash, contrast, initials, numberColour, plainCrest, real, rivalFor, teamById } from '../../src/game/teams';
+import { RIVALS, TEAMS, YOU, awayKitFor, clash, contrast, initials, numberColour, plainCrest, real, rivalFor, teamById, type Team } from '../../src/game/teams';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 describe('the opponent', () => {
-  afterEach(() => { vi.unstubAllGlobals(); });
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   it('tells apart faces that look alike, and ones that do not', () => {
     expect(clash(teamById('liverpool')!, teamById('man-united')!)).toBe(true);
     expect(clash(YOU, teamById('argentina')!)).toBe(false);
   });
 
+  it('changes only the visiting kit for every club pairing that clashes, leaving the team list untouched', () => {
+    const original = structuredClone(TEAMS);
+    const clubs = TEAMS.filter((t) => t.kind === 'club');
+    let changes = 0;
+    for (const us of clubs) for (const them of clubs) {
+      if (us.id === them.id) continue;
+      const match = `${us.id} v ${them.id}`;
+      const clashes = clash(us, them);
+      const visitor = awayKitFor(us, them);
+      if (clashes) {
+        changes++;
+        expect(them.away, match).toBeDefined();
+        expect(visitor, match).toEqual({ ...them, ...them.away, pattern: 'plain' });
+      } else {
+        expect(visitor, match).toEqual(them);
+      }
+      expect(clash(us, visitor), match).toBe(false);
+    }
+    expect(changes).toBe(40);
+    expect(TEAMS).toEqual(original);
+  });
+
   it('tells apart faces of one colour by the flag on them, or a crest added', async () => {
     /* both yellow, but 🇧🇷 and 🇦🇺 (and YOU's ⭐) are nothing alike */
     expect(clash(teamById('brazil')!, teamById('australia')!)).toBe(false);
     expect(clash(YOU, teamById('brazil')!)).toBe(false);
+    expect(awayKitFor(teamById('spain')!, teamById('liverpool')!)).toEqual(teamById('liverpool'));
     /* two red clubs, until one has a crest */
     vi.resetModules();
     const items = new Map([['fdb:crests', JSON.stringify({ liverpool: PNG })]]);
     vi.stubGlobal('window', { localStorage: { getItem: (k: string) => items.get(k) ?? null, setItem: () => undefined } });
     const fresh = await import('../../src/game/teams');
-    expect(fresh.clash(fresh.teamById('liverpool')!, fresh.teamById('man-united')!)).toBe(false);
+    const liverpool = fresh.teamById('liverpool')!;
+    const united = fresh.teamById('man-united')!;
+    expect(fresh.clash(liverpool, united)).toBe(false);
+    expect(fresh.awayKitFor(liverpool, united)).toEqual(united);
+    expect(fresh.awayKitFor(united, liverpool)).toEqual(liverpool);
+  });
+
+  it.each([
+    { side: 'brazil', colours: ['#DA291C', '#FFFFFF'], shorts: '#FFFFFF' },
+    { side: 'liverpool', colours: ['#FFFFFF', '#DA291C'], shorts: '#111111' },
+  ])('keeps the picked opponent and its match kit across Treino drills against $side', ({ side, colours, shorts }) => {
+    vi.stubGlobal('window', { localStorage: { getItem: (key: string) => key === 'fdb:team-b' ? '"man-united"' : null } });
+    const us = teamById(side)!;
+    let opponent: Team | undefined;
+    for (let drill = 1; drill <= 6; drill++) {
+      opponent = rivalFor(us, opponent);
+      expect(opponent, `drill ${drill}`).toMatchObject({ id: 'man-united', colours, shorts });
+    }
+  });
+
+  it('skips the last club by id in a random draw where its home kit would be eligible', () => {
+    const last = awayKitFor(teamById('liverpool')!, teamById('man-united')!);
+    /* Sample the entire draw deterministically, including the slot that could repeat Man United. */
+    const random = vi.spyOn(Math, 'random');
+    for (let i = 0; i < TEAMS.length; i++) {
+      random.mockReturnValue((i + 0.5) / TEAMS.length);
+      expect(rivalFor(YOU, last).id).not.toBe(last.id);
+    }
   });
 
   it('picked at random, never clashes with your side when there is another to pick', () => {
     for (const us of TEAMS) {
       const choices = TEAMS.filter((t) => real(t) && t !== us && !clash(t, us));
       if (!choices.length) continue;
-      for (let i = 0; i < 30; i += 1) expect(clash(rivalFor(us), us)).toBe(false);
+      for (let i = 0; i < 30; i += 1) {
+        const them = rivalFor(us);
+        expect(choices).toContainEqual(them);
+      }
     }
   });
 });

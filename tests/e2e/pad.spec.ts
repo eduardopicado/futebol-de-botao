@@ -129,6 +129,70 @@ test.describe('A game controller', () => {
     noProblems(watch);
   });
 
+  test('L1 can switch sides and choose a team from the shared grid', async ({ page }) => {
+    await plugIn(page);
+    await page.goto('/#/teams-1');
+    const computer = page.getByRole('button', { name: 'Computer Anyone' });
+    await expect(computer).toBeVisible();
+    /* camera, your team, computer */
+    for (let i = 0; i < 3; i++) await press(page, 'l1');
+    await expect(computer).toBeFocused();
+    await press(page, 'south');
+    await expect(computer).toHaveAttribute('aria-pressed', 'true');
+    /* three filters, Anyone, then Rivals since You is taken */
+    for (let i = 0; i < 5; i++) await press(page, 'l1');
+    await expect(page.locator('[data-team="rivals"]')).toBeFocused();
+    await press(page, 'south');
+    await expect(page.getByRole('button', { name: 'Computer Rivals' })).toBeVisible();
+    await press(page, 'east');
+    await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
+  });
+
+  test('right at the end of a kit row stays on the kit, and up returns to the filters', async ({ page }) => {
+    await plugIn(page);
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.goto('/#/teams-2');
+    const clubs = page.getByRole('button', { name: 'Clubs' });
+    await expect(clubs).toBeVisible();
+    /* Camera, both sides, then the three filters. */
+    for (let i = 0; i < 6; i++) await press(page, 'l1');
+    await expect(clubs).toBeFocused();
+    for (const [width, height, rows, team] of [[393, 852, 2, 'germany'], [820, 1180, 1, 'france']] as const) {
+      await page.setViewportSize({ width, height });
+      for (let i = 0; i < rows; i++) await press(page, 'down');
+      const last = page.locator(`[data-team="${team}"]`);
+      await expect(last).toBeFocused();
+      await press(page, 'left');
+      await expect(last).not.toBeFocused();
+      await press(page, 'right');
+      await expect(last).toBeFocused();
+      await press(page, 'right');
+      await expect(last).toBeFocused();
+      for (let i = 0; i < rows; i++) await press(page, 'up');
+      await expect(clubs).toBeFocused();
+    }
+  });
+
+  test('left from any kit row reaches the controls beside the grid in landscape', async ({ page }) => {
+    await plugIn(page);
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.goto('/#/teams-1');
+    const first = page.locator('[data-team="you"]');
+    await expect(first).toBeVisible();
+    const rows = ['you', 'germany', 'portugal', 'barcelona', 'liverpool'];
+    for (const [row, team] of rows.entries()) {
+      /* L1 passes at most the camera, both sides and three filters to reach You. */
+      for (let i = 0; i < 7; i++) {
+        await press(page, 'l1');
+        if (await first.evaluate((el) => el.matches(':focus'))) break;
+      }
+      for (let i = 0; i < row; i++) await press(page, 'down');
+      await expect(page.locator(`[data-team="${team}"]`)).toBeFocused();
+      await press(page, 'left');
+      await expect(page.locator('.crest-btn input:focus, .pick-side:focus, .kick:focus')).toHaveCount(1);
+    }
+  });
+
   test('Treino: a button picked, aimed with the stick, the aim kept when it is let go, east drops it, and three touches score', async ({ page }) => {
     const watch = watchPage(page);
     await plugIn(page);

@@ -12,7 +12,7 @@
 
 import { read, write } from '../lib/storage';
 import type { Level } from '../content/computer';
-import { TEAMS, clash, real, teamById, type Team } from './teams';
+import { TEAMS, awayKitFor, clash, real, teamById, type Team } from './teams';
 
 export const ROUNDS: readonly { name: string; level: Level }[] = [
   { name: 'Quarter-final', level: 'easy' },
@@ -79,8 +79,10 @@ export interface Tie { cup: Cup; name: string; level: Level; us: Team; them: Tea
 export function tieNow(): Tie | null {
   const c = cupNow();
   if (!c || stageOf(c) !== 'playing') return null;
-  const round = ROUNDS[roundOf(c)];
-  return { cup: c, name: round.name, level: round.level, us: teamById(c.team)!, them: teamById(c.opponents[roundOf(c)])! };
+  const i = roundOf(c);
+  const round = ROUNDS[i];
+  const us = teamById(c.team)!;
+  return { cup: c, name: round.name, level: round.level, us, them: awayKitFor(us, teamById(c.opponents[i])!) };
 }
 
 /** a new cup for this team: three different real teams drawn against it, none whose buttons look like its */
