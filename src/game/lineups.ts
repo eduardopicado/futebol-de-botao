@@ -12,7 +12,7 @@ import { sfx } from '../lib/sfx';
 import { teamMark } from './score';
 import type { Side } from '../content/match';
 import type { Player } from './squads';
-import { kit, label, numberColour, type Team } from './teams';
+import { buttonTeam, kit, label, numberColour, type ringVars, type Team } from './teams';
 
 /* a match level after extra time goes on to Pênaltis between the same two
    (partida.ts): their line-ups were shown at its kick-off, so the shootout
@@ -33,6 +33,7 @@ export interface Listed { player: Player; plays: string }
 
 /** one side's column: its shirt and name, and its players */
 function column(side: Side, team: Team, listed: Listed[], paused = false): HTMLElement {
+  const button = buttonTeam(team);
   const rows = listed.map(({ player, plays }, i) => {
     const role = paused && player.name ? plays : '';
     const keeper = i === 0 && !paused ? ', goleiro' : '';
@@ -49,7 +50,7 @@ function column(side: Side, team: Team, listed: Listed[], paused = false): HTMLE
     'data-team': team.id,
     /* the number as the buttons carry it, on the rim's colour round the
        face's; small here, so in a colour that stands out as text must */
-    vars: { '--face': team.colours[0], '--rim': team.colours[1], '--num': numberColour(team, 4.5) },
+    vars: { '--face': button.colours[0], '--rim': button.colours[1], '--num': numberColour(button, 4.5) },
   },
   !paused && el('header', {}, kit(team, 52, 'full'), el('h2', { text: label(team, true) })),
   el('ol', {}, ...rows));
@@ -57,10 +58,10 @@ function column(side: Side, team: Team, listed: Listed[], paused = false): HTMLE
 
 /** A read-only team sheet while the iPhone is sideways. It has no toss
     button or countdown. The teams and score stay above the player lists. */
-export function pausedLineups(teams: Record<Side, Team>, who: (t: Team) => Listed[], a: number, b: number): HTMLElement {
+export function pausedLineups(teams: Record<Side, Team>, who: (t: Team) => Listed[], a: number, b: number, rings: ReturnType<typeof ringVars>): HTMLElement {
   const side = (team: Team): HTMLElement => el('div', { class: 'pause-team' },
     teamMark(team), el('h3', { text: team.name }));
-  return el('section', { class: 'paused-lineups', 'aria-label': 'Line-ups' },
+  return el('section', { class: 'paused-lineups', 'aria-label': 'Line-ups', vars: rings },
     el('header', { class: 'pause-score' }, side(teams.a),
       el('div', {}, el('small', { text: 'Line-ups' }), el('strong', { text: `${a} – ${b}` })),
       side(teams.b)),

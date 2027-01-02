@@ -121,7 +121,7 @@ export function rivalFor(us: Team, last?: Team): Team {
   const chosen = teamById(rivalChoice());
   if (chosen && chosen.id !== us.id) return awayKitFor(us, chosen);
   const others = TEAMS.filter((t) => real(t) && t.id !== us.id && t.id !== last?.id);
-  /* buttons whose faces would look alike on the table are no match */
+  /* avoid two similar rims unless the flags or crests tell them apart */
   const apart = others.filter((t) => !clash(t, us));
   return apart.length ? pick(apart) : awayKitFor(us, pick(others));
 }
@@ -132,6 +132,43 @@ const rgb = (hex: string): number[] => { const n = parseInt(hex.replace('#', '')
 function gap(p: string, q: string): number {
   const [a, b] = [rgb(p), rgb(q)];
   return a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0);
+}
+
+/** The button wears the shirt round the outside and the shorts in the
+    centre. Where the shorts blend into the shirt, use the trim instead.
+    Keep the kit itself for the shirt, the goleiro and the turn rings. */
+export function buttonTeam(team: Team): Team {
+  const [shirt, trim] = team.colours;
+  const centre = gap(shirt, team.shorts) < 160 ? trim : team.shorts;
+  return { ...team, colours: [centre, shirt] };
+}
+
+const GOLD = '#F3B229';
+const RED = '#E8413C';
+
+/** Brazil wears bright green around its yellow rim. Other yellow rims
+    get red, and red rims get gold. Check gold first since the shirt of
+    You is close to both. A neutral opponent gets gold against green. */
+export function turnRings(a: Team, b: Team): { a: string; b: string } {
+  const against = (team: Team) => {
+    if (team.id === 'brazil') return '#22FF66';
+    const [shirt] = team.colours;
+    if (gap(shirt, GOLD) < 160) return RED;
+    if (gap(shirt, RED) < 160) return GOLD;
+    return null;
+  };
+  const other = (ring: string) => ring === GOLD ? RED : GOLD;
+  const right = against(b);
+  const left = against(a) ?? (right ? other(right) : GOLD);
+  return { a: left, b: right ?? other(left) };
+}
+
+/** The same colours on the table and the team sheets, with the lighter
+    red for the narrow stripe across a score. */
+export function ringVars(us: Team, them: Team) {
+  const { a, b } = turnRings(us, them);
+  const stripe = (ring: string) => ring === RED ? '#ff8b75' : ring;
+  return { '--side-a': a, '--side-b': b, '--stripe-a': stripe(a), '--stripe-b': stripe(b) };
 }
 
 /** how much one colour stands out on another, as WCAG counts it: 1 not at
@@ -145,12 +182,8 @@ export function contrast(p: string, q: string): number {
   return (x + 0.05) / (y + 0.05);
 }
 
-/** the colour a team's numbers are painted in on its rim (the second
-    colour): the face's, as a shirt's number is in its kit, or its shorts';
-    white or black where neither stands out on the rim. Brazil's yellow on
-    green stands out just enough (2.57) on the table, where the number is
-    big on the button; small, as in the line-ups, a number has to stand out
-    as much as any text (`least` 4.5), and Brazil's is black */
+/** Prefer a kit colour on the rim, then white or black. Small numbers
+    in the line-ups need the contrast of ordinary text (`least` 4.5). */
 export function numberColour(team: Team, least = 2.5): string {
   const rim = team.colours[1];
   const kit = [team.colours[0], team.shorts].find((c) => contrast(c, rim) >= least);
@@ -175,15 +208,12 @@ export function plainCrest(team: Team): Plain | null {
   return { text: initials(team), fill: team.colours[1], ink: numberColour(team, 4) };
 }
 
-/** is there something on a team's buttons besides the colour of the face:
+/** is there something on a team's buttons besides their colours:
     a crest added for it, or its flag (YOU's is a star) */
 const marked = (t: Team): boolean => !!t.flag || !!crestOf(t.id);
 
-/** do two teams' buttons look too alike to tell apart: faces (the first
-    colour) close, and nothing on either face to tell them by. Brazil and
-    Australia are both yellow, but their flags are nothing alike; two red
-    clubs are only told apart once one has a crest (their plain crests, a
-    white shield on red for Liverpool and for Man United, do not count) */
+/** Compare the shirts, which colour the rims. Flags and saved crests
+    tell similar buttons apart. A club's plain shield does not count. */
 export const clash = (t: Team, u: Team): boolean =>
   gap(t.colours[0], u.colours[0]) < 160 && !marked(t) && !marked(u);
 

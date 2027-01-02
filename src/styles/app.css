@@ -14,10 +14,6 @@
   --mustard: #F3B229;
   --mustard-dark: #C98F14;
   --gold: #FFC447; --ice: #8FEAD3; --dark: #082622;
-  /* each side's colour on the table, as a football game marks its players:
-     the ring round its buttons when it is to play, and its touches */
-  --side-a: var(--mustard);
-  --side-b: #E8413C;
   --tomato: #E4572E;
   --mint: #79D3B0;
   --mint-dark: #4FAF8A;
@@ -500,7 +496,7 @@ body[data-route="penaltis-1"] .app, body[data-route="penaltis-2"] .app, body[dat
 .pause-score {
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; align-items: center;
   position: sticky; top: 0; z-index: 1; padding: clamp(5px, 2svh, 10px) 16px;
-  background: linear-gradient(90deg, var(--side-a) 50%, #ff8b75 50%) top / 100% 4px no-repeat, #062623;
+  background: linear-gradient(90deg, var(--stripe-a) 50%, var(--stripe-b) 50%) top / 100% 4px no-repeat, #062623;
   border-bottom: 1px solid #ffffff24;
 }
 .pause-team { display: flex; align-items: center; gap: 10px; text-align: left; }
@@ -1063,7 +1059,7 @@ body.pad-on :focus { outline: 3px solid var(--mustard); outline-offset: 2px; }
   .game .score-title {
     display: block; margin: 0; font: 800 18px/1.2 var(--display); text-align: center;
     letter-spacing: .07em; text-transform: uppercase; color: #ffcf5b;
-    padding: 12px 4px 0; border-image: linear-gradient(to right, var(--side-a) 50%, #ff8b75 50%) 1;
+    padding: 12px 4px 0; border-image: linear-gradient(to right, var(--stripe-a) 50%, var(--stripe-b) 50%) 1;
     border-top: 5px solid;
   }
   .match-score {

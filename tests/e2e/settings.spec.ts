@@ -1,7 +1,7 @@
 /* The settings behind the ⚙, and picking teams before a match. */
 
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { noProblems, pastLineups, recordSpeech, said, seed, watchPage } from './helpers';
 
 /** a picture from the device: one red pixel, as a PNG */
@@ -217,6 +217,13 @@ test.describe('Settings', () => {
   });
 });
 
+async function expectButton(page: Page, side: 'us' | 'them', outside: string, centre: string): Promise<void> {
+  const button = page.locator(`.bt-btn.${side}`).first();
+  await expect(button.locator('.bt-rim')).toHaveAttribute('fill', outside);
+  await expect(button.locator('.bt-side')).toHaveAttribute('fill', outside);
+  await expect(button.locator('.bt-face')).toHaveAttribute('fill', centre);
+}
+
 test.describe('Picking teams', () => {
   test('1 player: your team and the computer\'s, kept for next time, and the match plays in their colours', async ({ page }) => {
     const watch = watchPage(page);
@@ -246,8 +253,8 @@ test.describe('Picking teams', () => {
     await expect(score.locator('.team-flag[data-country="brazil"]')).toBeVisible();
     await expect(score.locator('.team-flag[data-country="argentina"]')).toBeVisible();
     await expect(score.locator('.pk-kit')).toHaveCount(0);
-    await expect(page.locator('.bt-btn.us .bt-face').first()).toHaveAttribute('fill', '#FFD500');
-    await expect(page.locator('.bt-btn.them .bt-face').first()).toHaveAttribute('fill', '#75AADB');
+    await expectButton(page, 'us', '#FFD500', '#1F3FA8');
+    await expectButton(page, 'them', '#75AADB', '#1B1B3A');
     /* kept: the same picks next time */
     await page.goto('/#/teams-1');
     await expect(yours.getByRole('button', { name: 'Brazil' })).toHaveAttribute('aria-pressed', 'true');
@@ -274,8 +281,12 @@ test.describe('Picking teams', () => {
     await expect(visiting.locator(shirt)).toHaveAttribute('fill', '#DA291C');
     await bottom.getByRole('button', { name: 'Liverpool' }).click();
     await page.getByRole('button', { name: 'Kick off' }).click();
-    await expect(page.locator('.bt-btn.us .bt-face').first()).toHaveAttribute('fill', '#C8102E');
-    await expect(page.locator('.bt-btn.them .bt-face').first()).toHaveAttribute('fill', '#FFFFFF');
+    /* Liverpool's shorts match the shirt, so the centre uses the white trim.
+       United's away button has a black centre, but the goleiro keeps red bands. */
+    await expectButton(page, 'us', '#C8102E', '#FFFFFF');
+    await expectButton(page, 'them', '#FFFFFF', '#111111');
+    await expect(page.locator('.bt-keeper.away .bt-keeper-block')).toHaveAttribute('fill', '#FFFFFF');
+    await expect(page.locator('.bt-keeper.away .bt-keeper-band').first()).toHaveAttribute('fill', '#DA291C');
     await expect(page.locator('.score-side').last().locator(shirt)).toHaveAttribute('fill', '#FFFFFF');
     noProblems(watch);
   });
@@ -289,8 +300,8 @@ test.describe('Picking teams', () => {
     await expect(shirts.first()).toHaveAttribute('fill', '#FFD500');
     await expect(shirts.last()).toHaveAttribute('fill', '#FFCD00');
     await page.getByRole('button', { name: 'Kick off' }).click();
-    await expect(page.locator('.bt-btn.us .bt-face').first()).toHaveAttribute('fill', '#FFD500');
-    await expect(page.locator('.bt-btn.them .bt-face').first()).toHaveAttribute('fill', '#FFCD00');
+    await expectButton(page, 'us', '#FFD500', '#1F3FA8');
+    await expectButton(page, 'them', '#FFCD00', '#00843D');
   });
 
   test('"Change teams" at full time goes back to picking them', async ({ page }) => {

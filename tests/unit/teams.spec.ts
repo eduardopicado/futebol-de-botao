@@ -1,14 +1,17 @@
 /* The teams: an opponent picked at random never looks like your side on the table. */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RIVALS, TEAMS, YOU, awayKitFor, clash, contrast, initials, numberColour, plainCrest, real, rivalFor, teamById, type Team } from '../../src/game/teams';
+import {
+  RIVALS, TEAMS, YOU, awayKitFor, buttonTeam, clash, contrast, initials, numberColour,
+  plainCrest, real, rivalFor, teamById, turnRings, type Team,
+} from '../../src/game/teams';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 describe('the opponent', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-  it('tells apart faces that look alike, and ones that do not', () => {
+  it('tells apart rims that look alike, and ones that do not', () => {
     expect(clash(teamById('liverpool')!, teamById('man-united')!)).toBe(true);
     expect(clash(YOU, teamById('argentina')!)).toBe(false);
   });
@@ -30,12 +33,13 @@ describe('the opponent', () => {
         expect(visitor, match).toEqual(them);
       }
       expect(clash(us, visitor), match).toBe(false);
+      expect(buttonTeam(us).colours, match).not.toEqual(buttonTeam(visitor).colours);
     }
     expect(changes).toBe(40);
     expect(TEAMS).toEqual(original);
   });
 
-  it('tells apart faces of one colour by the flag on them, or a crest added', async () => {
+  it('tells apart buttons of one colour by their flags or an added crest', async () => {
     /* both yellow, but 🇧🇷 and 🇦🇺 (and YOU's ⭐) are nothing alike */
     expect(clash(teamById('brazil')!, teamById('australia')!)).toBe(false);
     expect(clash(YOU, teamById('brazil')!)).toBe(false);
@@ -87,21 +91,60 @@ describe('the opponent', () => {
   });
 });
 
-describe('the numbers painted on a rim', () => {
-  it('are in the team\'s colours where they stand out: Brazil yellow on green, Argentina in their navy shorts', () => {
-    expect(numberColour(teamById('brazil')!)).toBe('#FFD500');
-    expect(numberColour(teamById('spain')!)).toBe('#C8102E');
-    expect(numberColour(teamById('argentina')!)).toBe('#1B1B3A');
+describe('button colours', () => {
+  const kits = TEAMS.flatMap((team) => {
+    const worn = [{ name: team.id, team }];
+    if (team.away) worn.push({ name: `${team.id} away`, team: { ...team, ...team.away, pattern: 'plain' } });
+    return worn;
   });
 
-  it('stand out on every team\'s rim, white or black where the kit has nothing that does', () => {
-    for (const t of TEAMS) expect(contrast(numberColour(t), t.colours[1]), t.id).toBeGreaterThanOrEqual(2.5);
-    expect(numberColour(teamById('portugal')!)).toBe('#FFFFFF');
-    /* small, in the line-ups: every number as easy to read as any text */
-    for (const t of TEAMS) expect(contrast(numberColour(t, 4.5), t.colours[1]), t.id).toBeGreaterThanOrEqual(4.5);
-    expect(numberColour(teamById('brazil')!, 4.5)).toBe('#111111');
-    expect(numberColour(teamById('spain')!, 4.5)).toBe('#1B2A5C');
+  it('puts the shirt outside and the shorts or contrasting trim inside, without changing the kit', () => {
+    const original = structuredClone(kits);
+    const trim = ['real-madrid', 'bayern', 'psg', 'liverpool', 'chelsea', 'flamengo away', 'bayern away', 'chelsea away'];
+    expect(TEAMS).toHaveLength(24);
+    expect(kits).toHaveLength(34);
+    for (const { name, team } of kits) {
+      const [shirt, second] = team.colours;
+      const centre = trim.includes(name) ? second : team.shorts;
+      expect(buttonTeam(team), name).toEqual({ ...team, colours: [centre, shirt] });
+    }
+    expect(kits).toEqual(original);
+  });
+
+  it('uses trim for similar colours only below a gap of 160', () => {
+    const black: Team = { ...YOU, colours: ['#000000', '#FFFFFF'] };
+    expect(buttonTeam({ ...black, shorts: '#9F0000' }).colours[0]).toBe('#FFFFFF');
+    expect(buttonTeam({ ...black, shorts: '#A00000' }).colours[0]).toBe('#A00000');
+  });
+
+  it('keeps the numbers legible on every rim, including smaller numbers in the line-ups', () => {
+    for (const { name, team } of kits) {
+      const button = buttonTeam(team);
+      expect(contrast(numberColour(button), button.colours[1]), name).toBeGreaterThanOrEqual(2.5);
+      expect(contrast(numberColour(button, 4.5), button.colours[1]), name).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(numberColour(buttonTeam(teamById('brazil')!))).toBe('#1F3FA8');
+    expect(numberColour(buttonTeam(teamById('spain')!))).toBe('#FFFFFF');
+    expect(numberColour(buttonTeam(teamById('arsenal')!), 4.5)).toBe('#000000');
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
+  });
+
+  it('chooses contrasting turn rings for both sides in every home and away pairing', () => {
+    const gold = '#F3B229', red = '#E8413C';
+    /* The gold shirt of You is close to both colours and counts as yellow first. */
+    const yellows = ['you', 'brazil', 'australia', 'barcelona away', 'arsenal away'];
+    const reds = ['spain', 'portugal', 'flamengo', 'barcelona', 'bayern', 'man-united', 'liverpool', 'arsenal'];
+    for (const a of kits) for (const b of kits) {
+      if (a.team.id === b.team.id) continue;
+      let expected = { a: gold, b: red };
+      if (yellows.includes(a.name) && yellows.includes(b.name)) expected = { a: red, b: red };
+      else if (reds.includes(a.name) && reds.includes(b.name)) expected = { a: gold, b: gold };
+      else if (yellows.includes(a.name) || reds.includes(b.name)) expected = { a: red, b: gold };
+      /* Only Brazil changes ring. The opponent keeps its colour on either side. */
+      if (a.name === 'brazil') expected.a = '#22FF66';
+      if (b.name === 'brazil') expected.b = '#22FF66';
+      expect(turnRings(a.team, b.team), `${a.name} v ${b.name}`).toEqual(expected);
+    }
   });
 });
 

@@ -23,7 +23,7 @@ import { narrate, shoutCall } from './narration';
 import { computerLevel } from './choices';
 import { PACE } from './pace';
 import { modeSwitch } from './treino';
-import { label, ourTeam, rivalFor } from './teams';
+import { label, ourTeam, ringVars, rivalFor } from './teams';
 
 /** shots in a run */
 export const SHOTS = 10;
@@ -50,7 +50,7 @@ export function mount(root: HTMLElement): () => void {
   const stage = el('div', { class: 'bt-stage' }, board.node);
   const overlay = el('div', { class: 'bt-overlay', hidden: '' });
   stage.append(overlay);
-  const node = el('div', { class: 'game', vars: SHAPE },
+  const node = el('div', { class: 'game', vars: { ...SHAPE, ...ringVars(us, them) } },
     el('header', { class: 'topbar' }, back, el('div', { class: 'titles' }, modeSwitch('goleiro'), shotEl), score),
     sayEl, stage);
   root.append(node);
