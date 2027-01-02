@@ -850,6 +850,8 @@ body[data-route="home"] .update { flex: none; }
   body:has(> .update) .home-title h1 { max-width: 30svh; }
 }
 @media (max-height: 450px) and (min-width: 600px) {
+  body[data-route="home"]:has(> .update) .app { padding-block: calc(env(safe-area-inset-top, 0px) + 6px) 8px; }
+  body:has(> .update) .app > .home { row-gap: 4px; }
   body:has(> .update) .home-title h1 { max-width: 80svh; }
   body:has(> .update) .modes { gap: 6px; }
   body:has(> .update) .home-match {

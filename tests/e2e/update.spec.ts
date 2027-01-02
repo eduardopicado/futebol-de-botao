@@ -92,7 +92,8 @@ test('a new version is found when the app comes back to the front, waits for a t
      the last game mode still visible and clear of the button. */
   const original = page.viewportSize()!;
   const treino = page.getByRole('link', { name: 'Treino' });
-  for (const [width, height] of [[375, 667], [667, 375], [375, 553], [320, 568], [852, 393]]) {
+  /* The iPhone mini has 680 × 339 left after the landscape safe areas. */
+  for (const [width, height] of [[375, 667], [667, 375], [375, 553], [320, 568], [852, 393], [680, 339]]) {
     await page.setViewportSize({ width, height });
     const screen = `${width} × ${height}`;
     await expect(button, `Update at ${screen}`).toBeInViewport({ ratio: 1 });
