@@ -174,15 +174,21 @@ test.describe('Pênaltis', () => {
 
   test('the shot clock: six seconds once the goleiro is set, stopped by a finger on the button; time up, the kick is lost', async ({ page }) => {
     const watch = watchPage(page);
+    /* A busy runner can miss the first second between the tap and the assertion. */
+    await page.clock.install({ time: new Date('2026-12-17T12:00:00') });
+    await page.clock.pauseAt(new Date('2026-12-17T12:01:00'));
     await seed(page, { 'shootout-setup': partWay('a', []) });
     await page.goto('/#/penaltis-2');
     await page.getByRole('button', { name: '✋ Pronto' }).click();
     await expect(page.locator('.pen-clock')).toHaveText('⏱ 6');
-    await expect(page.locator('.pen-clock')).toHaveText('⏱ 5', { timeout: 2000 });
-    await expect(game(page)).toHaveAttribute('data-kick', 'time', { timeout: 8000 });
+    await page.clock.runFor(1000);
+    await expect(page.locator('.pen-clock')).toHaveText('⏱ 5');
+    await page.clock.runFor(5000);
+    await expect(game(page)).toHaveAttribute('data-kick', 'time');
     await expect(page.locator('.say-words')).toContainText('Time!');
     await expect(page.locator('.pen-mark.miss')).toHaveCount(1);
-    await expect(game(page)).toHaveAttribute('data-turn', 'b', { timeout: 6000 });
+    await page.clock.runFor(2000);
+    await expect(game(page)).toHaveAttribute('data-turn', 'b');
     /* the next kick: a finger on the button stops it */
     await page.getByRole('button', { name: '✋ Pronto' }).click();
     await expect(page.locator('.pen-clock')).toHaveText('⏱ 6');
@@ -191,7 +197,7 @@ test.describe('Pênaltis', () => {
     await page.mouse.move(x, y);
     await page.mouse.down();
     await expect(page.locator('.pen-clock')).toHaveText('');
-    await page.waitForTimeout(6500);
+    await page.clock.runFor(6500);
     await expect(game(page)).toHaveAttribute('data-phase', 'penalty');
     await page.mouse.up();
     noProblems(watch);
