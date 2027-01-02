@@ -88,7 +88,9 @@ choice from its 1 Toque rulebook (`src/content/match.ts` lists them).
   two similar unmarked buttons, `awayKitFor` gives side b a plain away
   kit on its card and throughout play. Side a keeps its home kit. Store
   only the ids and compare rivals by id, since an away kit is a copy.
-  Random opponents and Copa draws still avoid clashes.
+  Treino keeps a chosen opponent between drills. With Anyone, the next
+  draw skips the previous opponent. Random opponents and Copa draws
+  still avoid clashes.
 - Andika for anything a player reads (its single-storey a and g read well at
   any age); Baloo 2 for the big titles.
 - Speech: every call wrapped in try/catch; unlocked on the first tap for iOS.

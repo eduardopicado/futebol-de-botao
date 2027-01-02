@@ -115,12 +115,12 @@ export function awayKitFor(us: Team, them: Team): Team {
   return { ...them, ...them.away, pattern: 'plain' };
 }
 
-/** Treino passes the previous opponent, which may be wearing its away kit. */
+/** Keep a chosen team across drills. Only a random draw skips the previous
+    opponent, compared by id because an away kit is a copy. */
 export function rivalFor(us: Team, last?: Team): Team {
   const chosen = teamById(rivalChoice());
-  const available = (t: Team) => t.id !== us.id && t.id !== last?.id;
-  if (chosen && available(chosen)) return awayKitFor(us, chosen);
-  const others = TEAMS.filter((t) => real(t) && available(t));
+  if (chosen && chosen.id !== us.id) return awayKitFor(us, chosen);
+  const others = TEAMS.filter((t) => real(t) && t.id !== us.id && t.id !== last?.id);
   /* buttons whose faces would look alike on the table are no match */
   const apart = others.filter((t) => !clash(t, us));
   return apart.length ? pick(apart) : awayKitFor(us, pick(others));

@@ -1,7 +1,7 @@
 /* The teams: an opponent picked at random never looks like your side on the table. */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { RIVALS, TEAMS, YOU, awayKitFor, clash, contrast, initials, numberColour, plainCrest, real, rivalFor, teamById } from '../../src/game/teams';
+import { RIVALS, TEAMS, YOU, awayKitFor, clash, contrast, initials, numberColour, plainCrest, real, rivalFor, teamById, type Team } from '../../src/game/teams';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
@@ -52,15 +52,20 @@ describe('the opponent', () => {
     expect(fresh.awayKitFor(united, liverpool)).toEqual(liverpool);
   });
 
-  it('uses the saved rival in its away kit and skips that club for the next drill', () => {
+  it.each([
+    { side: 'brazil', colours: ['#DA291C', '#FFFFFF'], shorts: '#FFFFFF' },
+    { side: 'liverpool', colours: ['#FFFFFF', '#DA291C'], shorts: '#111111' },
+  ])('keeps the picked opponent and its match kit across Treino drills against $side', ({ side, colours, shorts }) => {
     vi.stubGlobal('window', { localStorage: { getItem: (key: string) => key === 'fdb:team-b' ? '"man-united"' : null } });
-    const us = teamById('liverpool')!;
-    const last = rivalFor(us);
-    expect(last).toMatchObject({ id: 'man-united', colours: ['#FFFFFF', '#DA291C'], shorts: '#111111' });
-    expect(rivalFor(us, last).id).not.toBe(last.id);
+    const us = teamById(side)!;
+    let opponent: Team | undefined;
+    for (let drill = 1; drill <= 6; drill++) {
+      opponent = rivalFor(us, opponent);
+      expect(opponent, `drill ${drill}`).toMatchObject({ id: 'man-united', colours, shorts });
+    }
   });
 
-  it('also skips the last club by id in a random draw where its home kit would be eligible', () => {
+  it('skips the last club by id in a random draw where its home kit would be eligible', () => {
     const last = awayKitFor(teamById('liverpool')!, teamById('man-united')!);
     /* Sample the entire draw deterministically, including the slot that could repeat Man United. */
     const random = vi.spyOn(Math, 'random');
