@@ -173,6 +173,26 @@ test.describe('A game controller', () => {
     }
   });
 
+  test('left from any kit row reaches the controls beside the grid in landscape', async ({ page }) => {
+    await plugIn(page);
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.goto('/#/teams-1');
+    const first = page.locator('[data-team="you"]');
+    await expect(first).toBeVisible();
+    const rows = ['you', 'germany', 'portugal', 'barcelona', 'liverpool'];
+    for (const [row, team] of rows.entries()) {
+      /* L1 passes at most the camera, both sides and three filters to reach You. */
+      for (let i = 0; i < 7; i++) {
+        await press(page, 'l1');
+        if (await first.evaluate((el) => el.matches(':focus'))) break;
+      }
+      for (let i = 0; i < row; i++) await press(page, 'down');
+      await expect(page.locator(`[data-team="${team}"]`)).toBeFocused();
+      await press(page, 'left');
+      await expect(page.locator('.crest-btn input:focus, .pick-side:focus, .kick:focus')).toHaveCount(1);
+    }
+  });
+
   test('Treino: a button picked, aimed with the stick, the aim kept when it is let go, east drops it, and three touches score', async ({ page }) => {
     const watch = watchPage(page);
     await plugIn(page);

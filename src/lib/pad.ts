@@ -129,7 +129,7 @@ function pressable(): HTMLElement[] {
   return all.filter((e) => !(e as HTMLButtonElement).disabled && e.getClientRects().length > 0 && !isBack(e) && getComputedStyle(e).visibility !== 'hidden');
 }
 const isBack = (e: Element): boolean => e.classList.contains('icon-btn') && e.textContent?.trim() === '←';
-const middle = (e: Element): Point => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+const middle = (r: DOMRect): Point => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
 /** the button the controller last moved to: south presses only that one,
     never one that kept the focus after a tap */
@@ -142,13 +142,21 @@ function moveFocus(dir: Point): void {
   if (!list.length) return;
   const now = document.activeElement as HTMLElement | null;
   if (!now || now !== mine || !list.includes(now)) { focus(list[0]!); return; }
-  /* Left and right follow the kit row. The crest camera can be a little
-     farther right than the last kit, several rows above it. */
-  const row = dir.x && now.closest('.pick-list') ? now.getBoundingClientRect() : null;
-  const i = towards(middle(now), dir, list.map((e) => {
+  /* Left and right follow the kit row or leave it for controls beside
+     the grid in landscape. The camera above the grid stays out of reach. */
+  const from = now.getBoundingClientRect();
+  const grid = dir.x ? now.closest('.pick-list') : null;
+  const bounds = grid?.getBoundingClientRect();
+  const i = towards(middle(from), dir, list.map((e) => {
     if (e === now) return null;
-    const p = middle(e);
-    return row && (p.y < row.top || p.y > row.bottom) ? null : p;
+    const target = e.getBoundingClientRect();
+    const p = middle(target);
+    if (bounds) {
+      const sameRow = grid?.contains(e) && p.y >= from.top && p.y <= from.bottom;
+      const beside = dir.x < 0 ? target.right <= bounds.left : target.left >= bounds.right;
+      if (!sameRow && !beside) return null;
+    }
+    return p;
   }));
   if (i >= 0) focus(list[i]!);
 }
