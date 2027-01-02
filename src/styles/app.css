@@ -764,7 +764,11 @@ body[data-route="home"] .sound-note { order: -1; margin: calc(env(safe-area-inse
 .home-title h1 { position: relative; width: min(100%, 44svh, 520px); }
 .home-title img { display: block; width: 100%; height: auto; }
 .home-title svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.home-title p { margin: 0; font: 700 .9375rem/1.3 var(--reading); text-wrap: balance; text-shadow: 0 2px 4px #001916; }
+.home-title p {
+  margin: 0; font: 700 .9375rem/1.3 var(--reading); text-wrap: balance; text-shadow: 0 2px 4px #001916;
+  /* Keep fractional letter widths so the tagline matches the iOS launch images in headless Chromium too. */
+  text-rendering: geometricPrecision;
+}
 .modes {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 12px;
   width: min(100%, 480px); container-type: inline-size; margin-bottom: clamp(0px, 27svh - 184px, 100px);
