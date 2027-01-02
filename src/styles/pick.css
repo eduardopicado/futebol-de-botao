@@ -1,0 +1,220 @@
+/* The action and the kit grid have separate space, including when a waiting
+   update or sound prompt is present. */
+body:has(> .app > .pick) {
+  height: 100dvh; display: flex; flex-direction: column;
+}
+body .app:has(> .pick) {
+  flex: 1; min-height: 0; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  container: picker / size; overflow-y: auto;
+}
+body:has(> .update) .app:has(> .pick) { padding-bottom: 12px; }
+.pick {
+  --muted: #b7d4bf; --edge: #609084;
+  --gap: 10px;
+  height: 100%; max-width: 880px; margin: auto;
+  display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, max-content) minmax(min-content, 1fr) auto;
+  grid-template-areas: 'bar' 'setup' 'kits' 'start';
+  color: var(--paper); text-align: center; overflow-wrap: anywhere;
+}
+.pick [hidden] { display: none; }
+.pick :is(button, a) { cursor: pointer; }
+.pick-top { grid-area: bar; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; }
+.pick-top h1 {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: clamp(1.75rem, 4vw, 2.25rem); text-shadow: 0 3px #042522;
+}
+.pick-top h1 svg { color: var(--gold); }
+.pick-top :is(.icon-btn, .crest-btn):not([hidden]) {
+  display: grid; place-items: center; color: var(--paper);
+  background: #092b27d9; width: var(--tap); height: var(--tap); padding: 0;
+  border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 2px 0 #021d1ab3;
+}
+.pick-top .icon-btn { font: 700 24px/1 var(--reading); }
+.pick-top .crest-btn:not([hidden]) { color: var(--ice); }
+.pick-setup {
+  grid-area: setup; display: flex; flex-direction: column; gap: 8px;
+  min-height: 0; overflow-y: auto; padding: 5px; margin: -5px; scroll-padding-block: 5px;
+}
+.pick-setup > * { flex: none; }
+.pick-pair { display: flex; gap: 14px; align-items: stretch; position: relative; }
+.pick-side {
+  flex: 1; min-width: 0; padding: 8px 10px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: center;
+  background: linear-gradient(145deg, #103c36, #082722);
+  border: 2px solid #638e84; border-radius: 17px; color: var(--paper);
+  box-shadow: 0 3px #052521;
+}
+.pick-side[aria-pressed="true"], .pick-side:only-child {
+  border-color: var(--gold); background: linear-gradient(155deg, #205a4f, #0c352f);
+  box-shadow: inset 0 0 0 1px var(--gold), 0 3px #031f1c;
+}
+.pick-label { color: var(--muted); font: 700 .875rem/1.2 var(--reading); }
+.pick-side[aria-pressed="true"] .pick-label, .pick-side:only-child .pick-label { color: var(--gold); }
+.pick-choice {
+  display: flex; gap: 5px; align-items: center; justify-content: center;
+  font: 700 1rem/1.12 var(--reading);
+}
+.pick-choice strong { font-weight: inherit; }
+.pick-choice svg { flex: none; filter: drop-shadow(0 2px 1px #0005); }
+.pick-choice .pk-kit { width: 42px; height: 48px; }
+.pick-vs {
+  position: absolute; top: 50%; left: 50%; translate: -50% -50%; pointer-events: none;
+  width: 32px; height: 32px; display: grid; place-items: center;
+  font: italic 800 15px/1 var(--display); background: #061e1d;
+  border: 1px solid #609287; border-radius: 50%; box-shadow: 0 2px 4px #021612aa;
+}
+.pick-said, .pick-warn, .copa-ending, .pick-tip { margin: 0; font: 700 .875rem/1.3 var(--reading); }
+.pick-said:empty, .pick-warn:empty { display: none; }
+.pick-said { color: var(--ice); }
+.pick-warn, .copa-ending {
+  background: #362e1f; color: #ffdf96; border-radius: 12px; padding: 4px 8px;
+  display: flex; gap: 8px; align-items: center; justify-content: center; text-wrap: balance;
+}
+.pick-warn svg { flex: none; }
+
+/* Player count and keeper rules are separate choices. */
+.pick-rules { display: grid; gap: 6px; }
+.pick-switch, .pick-filters { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.pick-switch :is(button, a), .pick-filters button {
+  display: flex; justify-content: center; align-items: center; gap: 6px;
+  border: 1px solid var(--edge); border-radius: 13px; padding: max(4px, .25rem) 4px;
+  background: #082622dc; color: var(--paper); min-height: var(--tap);
+  font: 700 .9375rem/1.16 var(--reading); text-decoration: none;
+}
+.pick-switch svg { flex: none; }
+.pick-filters button[aria-pressed="true"], .pick-switch [aria-pressed="true"] {
+  background: linear-gradient(#a4f6de, #80dbc4); color: var(--dark); border-color: #afffe6;
+}
+.pick-switch a[aria-current] { color: var(--gold); border-color: var(--gold); background: #193931; box-shadow: inset 0 0 0 1px; }
+.pick-tip { text-wrap: balance; color: var(--paper); }
+
+/* Five pixels of space around the scrolling area keep the focus ring whole. */
+.pick-catalog {
+  grid-area: kits; min-height: 0; display: grid; gap: var(--gap);
+  grid-template-rows: auto minmax(84px, 1fr); grid-template-columns: minmax(0, 1fr);
+}
+.pick-controls { display: grid; gap: 8px; }
+.pick-list {
+  /* Rows scroll in the available height. Their total mustn't push the setup off screen. */
+  contain: size; display: grid; overflow-y: auto; overscroll-behavior: contain;
+  grid-auto-rows: max-content;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(86px, 5.5rem)), 1fr));
+  gap: 8px; align-content: start; margin: -5px; padding: 5px; scroll-padding-block: 5px;
+  scrollbar-width: thin; scrollbar-color: #8fead388 transparent;
+}
+.pick .team {
+  position: relative; min-width: 0; padding: max(5px, .25rem) 3px; gap: 3px;
+  border: 1px solid #497c70; border-radius: 13px; box-shadow: 0 2px 0 #05221e;
+  background: linear-gradient(155deg, #14453e, #0b302b); color: var(--paper);
+  font: 700 .875rem/1.15 var(--reading);
+}
+.pick .team .pk-kit { width: 46px; height: 46px; }
+.pick .team[aria-pressed="true"] {
+  border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold), 0 2px 0 #05221e;
+  background: linear-gradient(145deg, #534b2c, #263b2d);
+}
+.pick .team:disabled { opacity: 1; border-style: dashed; background: #082823; color: var(--muted); cursor: default; }
+.pick .team:disabled .pk-kit { opacity: .55; }
+.pick-flag { position: absolute; top: 9px; left: 5px; width: 17px; }
+.pick-owner { display: none; }
+.pick .team:is(:disabled, [aria-pressed="true"]) .pick-owner {
+  position: absolute; right: 4px; top: 5px; display: grid; place-items: center;
+  background: var(--gold); color: var(--dark); min-width: 18px; height: 18px; border-radius: 50%;
+}
+.pick .team[aria-pressed="true"] .pick-owner svg { stroke-width: 3; }
+.pick .team:disabled .pick-owner {
+  background: #174d45; color: var(--ice); border-radius: 5px; font: 800 .6875rem/1 var(--display);
+  padding: 0 3px; min-height: 1.125rem;
+}
+.pick .kick-row { grid-area: start; }
+.pick .btn.kick {
+  width: 100%; display: flex; justify-content: center; gap: 8px; align-items: center;
+  min-height: 54px; padding: 8px; border-radius: 16px; border: 1px solid #ffe28b;
+  font: 800 1.625rem/1.08 var(--display); background: linear-gradient(#ffda78, #ffba29);
+  color: var(--dark); box-shadow: 0 4px 0 #bc680f, 0 8px 12px #031d1955;
+}
+.pick .kick svg { flex: none; }
+.pick :is(a, button:enabled, .crest-btn):active { transform: translateY(2px); }
+.pick :focus-visible, body.pad-on .pick :focus, .pick label:focus-within {
+  outline: 3px solid var(--paper); outline-offset: 2px; box-shadow: 0 0 0 4px #031916;
+}
+@media (hover: hover) {
+  .pick :is(a, button:enabled, .crest-btn):hover { filter: brightness(1.12); }
+}
+@media (max-width: 359px), (max-height: 567px) {
+  .pick { --gap: 7px; }
+  .pick .team, .pick-label { font-size: .8125rem; }
+  .pick-choice { font-size: .875rem; gap: 2px; }
+  .pick-choice .pk-kit { width: 33px; height: 38px; }
+  .pick-side { padding: 6px 9px; }
+  .pick-switch :is(button, a), .pick-filters button { font-size: .875rem; }
+  .pick .btn.kick { min-height: var(--tap); font-size: 1.375rem; }
+}
+@media (min-width: 700px) and (min-height: 680px) {
+  .pick { --gap: 16px; }
+  .pick-top h1 { font-size: 2.25rem; }
+  .pick-pair { gap: 22px; }
+  .pick-side { min-height: 132px; gap: 10px; padding: 16px; }
+  .pick-choice { font: 800 clamp(1rem, 3vw, 1.625rem)/1 var(--display); gap: 12px; flex-wrap: wrap; }
+  .pick-label, .pick-tip, .pick-switch :is(button, a), .pick-filters button { font-size: 1.0625rem; }
+  .pick-choice .pk-kit { width: 64px; height: 72px; }
+  .pick-vs { width: 44px; height: 44px; font-size: 19px; }
+  .pick-list { grid-template-columns: repeat(auto-fit, minmax(max(102px, 6rem), 1fr)); gap: 12px; }
+  .pick .team { min-height: 108px; gap: 6px; font-size: 1rem; }
+  .pick .team .pk-kit { width: 62px; height: 62px; }
+  .pick-flag { width: 22px; }
+  .pick .btn.kick { min-height: 66px; font-size: 1.875rem; }
+}
+@media (min-width: 700px) and (min-height: 960px) and (orientation: portrait) {
+  .pick-list { grid-template-columns: repeat(auto-fit, minmax(max(138px, 8rem), 1fr)); }
+  .pick .team { min-height: min(11.5dvh, 156px); }
+  .pick .team .pk-kit { width: 80px; height: 80px; }
+}
+@media (min-aspect-ratio: 5/4) and (min-width: 568px) {
+  .pick {
+    max-width: 1200px; column-gap: clamp(16px, 3vw, 44px);
+    grid-template-areas: 'bar kits' 'setup kits' 'start kits';
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .pick-setup { justify-content: safe center; }
+  .pick-pair { gap: 8px; }
+  .pick-side { padding-inline: 8px; }
+  .pick-choice { flex-direction: column; }
+  .pick-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(84px, 5.5rem)), 1fr)); }
+}
+@media (min-aspect-ratio: 5/4) and (max-height: 540px) and (min-width: 568px) {
+  .pick { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); }
+  .pick-top h1 { font-size: 1.375rem; }
+  .pick-side { padding-block: 4px; }
+  .pick-choice { flex-direction: row; }
+  .pick-tip { font-size: .8125rem; }
+  .pick-warn { font-size: .8125rem; padding-block: 2px; }
+  .pick-warn svg { width: 28px; height: 30px; }
+  .pick-setup, .pick-rules { gap: 5px; }
+}
+@media (min-aspect-ratio: 5/4) and (min-height: 680px) {
+  .pick-pair { gap: 18px; }
+  .pick-side { min-height: 232px; }
+  .pick-choice .pk-kit { width: 108px; height: 120px; }
+  .pick-setup, .pick-rules { gap: 16px; }
+  .pick-list { grid-template-columns: repeat(auto-fit, minmax(max(104px, 6rem), 1fr)); }
+}
+
+/* With enlarged type or very little height, let the whole setup scroll.
+   Keep at least a complete row of kits in view inside the list. */
+@container picker (width < 17rem) or (height < 18rem) {
+  .pick { height: auto; min-height: 100%; }
+  .pick-setup { overflow: visible; }
+  .pick-catalog { grid-template-rows: auto max(10rem, 52dvh); }
+  .pick-choice { flex-wrap: wrap; }
+  .pick-filters { grid-auto-columns: auto; }
+  .pick-top h1 { font-size: 1.25rem; }
+  .pick .btn.kick { font-size: 1.125rem; }
+}
+@container picker (width < 16rem) {
+  .pick-pair { flex-direction: column; gap: 22px; }
+  .pick-side { flex: auto; }
+  .pick-filters { gap: 4px; }
+  .pick-filters button { font-size: .8125rem; }
+}

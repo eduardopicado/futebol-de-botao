@@ -58,11 +58,11 @@ test.describe('Copa', () => {
     await page.getByRole('link', { name: 'Copa' }).click();
     await expect(page.locator('.copa-intro')).toContainText('Three matches against the computer');
     await page.getByRole('link', { name: '▶ Pick your team' }).click();
-    await expect(page.getByRole('heading', { name: '🏆 Copa' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Copa' })).toBeVisible();
     /* only your own team: the cup draws the rest */
-    await expect(page.getByRole('group')).toHaveCount(1);
+    await expect(page.locator('.pick-side')).toHaveCount(1);
     await page.getByRole('group', { name: 'Your team' }).getByRole('button', { name: 'Brazil' }).click();
-    await page.getByRole('button', { name: '▶ Start the Copa' }).click();
+    await page.getByRole('button', { name: 'Start the Copa' }).click();
     await expect(page.locator('.copa-round')).toHaveCount(3);
     await expect(page.locator('.copa-round').first()).toHaveClass(/next/);
     await expect(page.locator('.copa-round').first()).toContainText('Quarter-final');
@@ -130,7 +130,7 @@ test.describe('Copa', () => {
     await expect(page.getByRole('link', { name: '▶ Play the semi-final' })).toBeVisible();
     /* a new cup would end this one: the picker says so */
     await page.getByRole('link', { name: 'Start a new cup' }).click();
-    await expect(page.locator('.copa-ending')).toHaveText('You are through to the semi-final: a new Copa ends that one.');
+    await expect(page.locator('.copa-ending')).toHaveText('Starting a new Copa ends your current semi-final run.');
     noProblems(watch);
   });
 
@@ -146,7 +146,7 @@ test.describe('Copa', () => {
     await expect(page.locator('.copa-out')).toContainText('Out in the quarter-final.');
     await expect(page.locator('.copa-round').first()).toContainText('Lost 0 – 3');
     await page.getByRole('link', { name: '▶ Start a new cup' }).click();
-    await expect(page.getByRole('button', { name: '▶ Start the Copa' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start the Copa' })).toBeVisible();
     noProblems(watch);
   });
 

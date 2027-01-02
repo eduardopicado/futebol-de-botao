@@ -30,7 +30,7 @@ test.describe('The flick as the app opens', () => {
     await page.goto('/');
     await expect(intro(page).locator('g')).toHaveCount(1);
     await page.getByRole('link', { name: '1 player' }).click();
-    await expect(page.getByRole('heading', { name: '1 player' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pick teams' })).toBeVisible();
     noProblems(watch);
   });
 

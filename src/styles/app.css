@@ -1,4 +1,5 @@
 @import './fonts.css';
+@import './pick.css';
 
 /*  The look is the Sounds of Reading app's: deep green, cream paper, mustard
     buttons with a solid drop shadow. Andika, with its single-storey a and g,
@@ -12,6 +13,7 @@
   --ink: #14312F;
   --mustard: #F3B229;
   --mustard-dark: #C98F14;
+  --gold: #FFC447; --ice: #8FEAD3; --dark: #082622;
   /* each side's colour on the table, as a football game marks its players:
      the ring round its buttons when it is to play, and its touches */
   --side-a: var(--mustard);
@@ -27,6 +29,7 @@
   --radius: 18px;
   --tap: 48px;
   --gutter: 16px;
+  --safe-top: env(safe-area-inset-top, 0px);
 
   /* cream-on-deep text needs to stay above 4.5:1 */
   --on-deep: #FFF6E7;
@@ -132,7 +135,7 @@ html { background: #0E3A32; }
 .app {
   min-height: 100dvh;
   padding:
-    calc(env(safe-area-inset-top, 0px) + 12px)
+    calc(var(--safe-top) + 12px)
     calc(env(safe-area-inset-right, 0px) + var(--gutter))
     calc(env(safe-area-inset-bottom, 0px) + 28px)
     calc(env(safe-area-inset-left, 0px) + var(--gutter));
@@ -739,13 +742,16 @@ body[data-route="home"] .scene::after {
 }
 body[data-route="home"] .scene .doodles { opacity: .22; }
 body[data-route="home"] .app { display: grid; flex: auto; min-height: 0; }
-body[data-route="home"] :is(.sound-note, .update) {
+:is(body[data-route="home"], body:has(> .app > .pick)) :is(.sound-note, .update) {
   position: static; translate: none; align-self: center; max-width: calc(100% - 32px);
   margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
 }
-body[data-route="home"] .sound-note { order: -1; margin: calc(env(safe-area-inset-top, 0px) + 10px) 0 0; }
+:is(body[data-route="home"], body:has(> .app > .pick)) .sound-note {
+  flex: none; order: -1; margin: calc(var(--safe-top) + 10px) 0 0;
+}
+/* When the sound prompt takes the top inset, the controls follow it directly. */
+:is(body[data-route="home"], body:has(> .app > .pick)):has(> .sound-note:not([hidden])) .app { padding-top: 10px; }
 .app > .home {
-  --gold: #FFC447; --ice: #8FEAD3; --dark: #082622;
   display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr);
   justify-items: center; gap: 8px; width: min(100%, 1060px); margin-inline: auto;
   text-align: center; overflow-wrap: anywhere;
@@ -842,15 +848,18 @@ body[data-route="home"] .sound-note { order: -1; margin: calc(env(safe-area-inse
    above it, keeping both the last mode and the update button reachable. */
 body[data-route="home"]:has(> .update) { height: 100dvh; }
 body[data-route="home"]:has(> .update) .app { overflow-y: auto; padding-bottom: 12px; }
-body[data-route="home"] .update { flex: none; }
+:is(body[data-route="home"], body:has(> .app > .pick)) .update { flex: none; }
 @media (max-height: 900px) {
   body:has(> .update) .modes { margin-bottom: 0; }
 }
 @media (max-height: 800px) and (orientation: portrait) {
   body:has(> .update) .home-title h1 { max-width: 30svh; }
 }
+@media (orientation: portrait) and (max-width: 540px) {
+  body:has(> .sound-note:not([hidden])):has(> .update) .home-title h1 { max-width: 30svh; }
+}
 @media (max-height: 450px) and (min-width: 600px) {
-  body[data-route="home"]:has(> .update) .app { padding-block: calc(env(safe-area-inset-top, 0px) + 6px) 8px; }
+  body[data-route="home"]:has(> .update) .app { padding-block: calc(var(--safe-top) + 6px) 8px; }
   body:has(> .update) .app > .home { row-gap: 4px; }
   body:has(> .update) .home-title h1 { max-width: 80svh; }
   body:has(> .update) .modes { gap: 6px; }
@@ -867,8 +876,8 @@ body[data-route="home"] .update { flex: none; }
 
 /* ── settings ─────────────────────────────────────────────────────────── */
 
-.settings .panel, .pick .panel { display: grid; gap: 10px; }
-.settings h2.lbl, .pick h2.lbl { margin: 0; }
+.settings .panel { display: grid; gap: 10px; }
+.settings h2.lbl { margin: 0; }
 .settings label.field { display: grid; gap: 4px; font-weight: 700; }
 .settings .players { display: grid; gap: 6px; }
 .settings .player { display: grid; grid-template-columns: 6.5em 4.2em minmax(0, 1fr); gap: 8px; align-items: center; }
@@ -900,22 +909,11 @@ label.btn input[type="file"] { position: absolute; top: 0; left: 0; width: 1px; 
 .chip:active { transform: scale(.96); }
 .chip[aria-pressed="true"] { background: var(--mustard); border-color: var(--mustard); color: var(--deep-2); }
 
-/* ── picking teams ────────────────────────────────────────────────────── */
-
-/* Only the choices scroll. Kick off and any colour clash warning have
-   their own row so no part of a kit or its focus ring sits under them. */
-.app:has(> .pick) { height: 100dvh; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); }
-.pick { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
-.pick-list { overflow-y: auto; scroll-padding-block: 8px; }
-.pick-list .panel:first-child { margin-top: 0; }
+/* The shared kit tiles and Copa actions. The picker layout is in pick.css. */
 .kick-row { display: grid; justify-items: center; gap: 8px; }
-.pick .kick-row { padding-top: 10px; }
-.pick .kick-row .btn.big { padding-block: 9px; min-height: 54px; }
-.pick .said:empty { display: none; }
-.kick-row .pick-warn { margin: 0; font-size: 15px; }
 /* the Copa's page scrolls as a whole, its button in reach at the bottom */
 .copa .kick-row { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); margin-top: 8px; }
-.pick .teams, .settings .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.settings .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .team {
   display: grid; justify-items: center; align-content: center; gap: 4px; padding: 4px; min-height: var(--tap); cursor: pointer;
   border-radius: 14px; border: 2px solid rgba(255, 246, 231, .18); background: rgba(255, 246, 231, .06); color: var(--on-deep);
@@ -923,10 +921,8 @@ label.btn input[type="file"] { position: absolute; top: 0; left: 0; width: 1px; 
 }
 .team[aria-pressed="true"] { border-color: var(--mustard); background: rgba(243, 178, 41, .22); }
 .team:disabled { opacity: .35; cursor: default; }
-.team .any { font-size: 32px; line-height: 52px; }
 .team .pk-kit, .lu-team .pk-kit { filter: drop-shadow(0 2px 1px #0005); }
 .team-name { line-height: 1.15; }
-.pick-warn { text-align: center; }
 
 /* ── a new version ────────────────────────────────────────────────────── */
 

@@ -129,6 +129,25 @@ test.describe('A game controller', () => {
     noProblems(watch);
   });
 
+  test('L1 can switch sides and choose a team from the shared grid', async ({ page }) => {
+    await plugIn(page);
+    await page.goto('/#/teams-1');
+    const computer = page.getByRole('button', { name: 'Computer Anyone' });
+    await expect(computer).toBeVisible();
+    /* camera, your team, computer */
+    for (let i = 0; i < 3; i++) await press(page, 'l1');
+    await expect(computer).toBeFocused();
+    await press(page, 'south');
+    await expect(computer).toHaveAttribute('aria-pressed', 'true');
+    /* three filters, Anyone, then Rivals since You is taken */
+    for (let i = 0; i < 5; i++) await press(page, 'l1');
+    await expect(page.locator('[data-team="rivals"]')).toBeFocused();
+    await press(page, 'south');
+    await expect(page.getByRole('button', { name: 'Computer Rivals' })).toBeVisible();
+    await press(page, 'east');
+    await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
+  });
+
   test('Treino: a button picked, aimed with the stick, the aim kept when it is let go, east drops it, and three touches score', async ({ page }) => {
     const watch = watchPage(page);
     await plugIn(page);

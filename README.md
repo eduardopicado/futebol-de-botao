@@ -49,10 +49,10 @@ to the Home Screen again: iOS keeps the picture it was given then.
   opponents are drawn: a quarter-final on easy, a semi-final on medium and
   the final on hard. Win to go through, lose and you are out; the cup is kept
   on the iPad to finish another day, and so is the number of cups won.
-- **Pênaltis:** a penalty shootout, against the computer or two on one iPad.
-  Five kicks each, then a kick each until one side scores and the other does
-  not: the defender places their goleiro and taps **Pronto**, and the taker
-  has one flick.
+- In **Pênaltis**, play against the computer or share an iPad. Choose
+  **Classic** to place the keeper in secret before the kick, or **Arcade**
+  to drag the keeper as the ball comes. After five kicks each, a tie goes
+  to sudden death.
 - **Treino:** practice against three defenders and a goleiro, shooting
   freely. Every set-up comes with a way to score, and **Show me** plays it.
   **🧤 Goleiro** turns it round: ten shots by the computer at your goal, to
@@ -61,11 +61,11 @@ to the Home Screen again: iOS keeps the picture it was given then.
   highlights it until you open the guide. Each step is a few words and
   a little match played on the table to show them: the flick, the touches,
   **Pro gol!**, the goleiro, fouls, no parking at 1 Toque, and the kick-off.
-- **Picking teams:** every match starts by picking each side's team, from
-  the World Cup winners, the big clubs and two made-up sides; the side at the
-  top may be "Anyone". The picks are kept for next time, and **📷 Add a
-  crest** under each side puts a picture from your photos on that team's
-  shirt and buttons.
+- **Picking teams** starts with a tap on the side you want to change. Pick
+  a kit from **Countries** or **Clubs**. **All** also includes the two
+  made-up teams and the **Anyone** option for your opponent. Tap the
+  camera to add a crest from your photos to the selected team's shirts
+  and buttons. Starting a game saves your picks for next time.
 - **Settings (⚙):** goals to win (3, 5 or 10), the rule (3 toques or
   1 toque), four or five buttons a side, how well the computer plays, the
   commentator (Português, English or none), sound effects, reading the words

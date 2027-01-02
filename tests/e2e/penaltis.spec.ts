@@ -120,8 +120,8 @@ test.describe('Pênaltis', () => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Pênaltis' }).click();
     await expect(page.getByRole('heading', { name: 'Pênaltis' })).toBeVisible();
-    await page.getByRole('link', { name: '👥 2 players' }).click();
-    await page.getByRole('button', { name: '▶ Start' }).click();
+    await page.getByRole('link', { name: '2 players' }).click();
+    await page.getByRole('button', { name: 'Start Classic' }).click();
     await pastLineups(page);
     await expect(page.locator('.toss')).toContainText('First kick:');
     await expect(game(page)).toHaveAttribute('data-phase', 'placing', { timeout: 6000 });
@@ -246,9 +246,11 @@ test.describe('Pênaltis', () => {
     const watch = watchPage(page);
     await page.clock.install();
     await page.goto('/#/pen-teams-2');
-    await expect(page.getByRole('button', { name: '🎯 Classic' })).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: '🕹️ Arcade' }).click();
-    await expect(page.getByRole('button', { name: '🕹️ Arcade' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Classic', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const arcade = page.getByRole('button', { name: 'Arcade', exact: true });
+    await arcade.click();
+    await expect(arcade).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Start Arcade' })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('fdb:pen-arcade'))).toBe('true');
     await page.evaluate((setup) => localStorage.setItem('fdb:shootout-setup', JSON.stringify(setup)), partWay('a', []));
     await page.goto('/#/penaltis-2');

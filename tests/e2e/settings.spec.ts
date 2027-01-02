@@ -28,7 +28,7 @@ test.describe('Settings', () => {
     await expect(page.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'Back to the start' }).click();
     await page.getByRole('link', { name: '2 players' }).click();
-    await page.getByRole('button', { name: '▶ Kick off' }).click();
+    await page.getByRole('button', { name: 'Kick off' }).click();
     await pastLineups(page);
     await expect(page.locator('.toss')).toContainText('First to 5 goals');
     noProblems(watch);
@@ -44,7 +44,7 @@ test.describe('Settings', () => {
     expect(await page.evaluate(() => localStorage.getItem('fdb:half'))).toBe('6');
     await page.getByRole('button', { name: 'Back to the start' }).click();
     await page.getByRole('link', { name: '2 players' }).click();
-    await page.getByRole('button', { name: '▶ Kick off' }).click();
+    await page.getByRole('button', { name: 'Kick off' }).click();
     await pastLineups(page);
     await expect(page.locator('.toss')).toContainText('Two halves of 6 turns each');
     await expect(page.locator('.bt-clock')).toHaveText('⏱ 1st half · 12 turns left', { timeout: 8000 });
@@ -65,7 +65,7 @@ test.describe('Settings', () => {
     expect(await page.evaluate(() => localStorage.getItem('fdb:buttons'))).toBe('5');
     await page.getByRole('button', { name: 'Back to the start' }).click();
     await page.getByRole('link', { name: '2 players' }).click();
-    await page.getByRole('button', { name: '▶ Kick off' }).click();
+    await page.getByRole('button', { name: 'Kick off' }).click();
     await pastLineups(page);
     await expect(page.locator('.game')).toHaveAttribute('data-phase', 'kickoff', { timeout: 6000 });
     await expect(page.locator('.bt-btn.us')).toHaveCount(5);
@@ -82,7 +82,7 @@ test.describe('Settings', () => {
     expect(await page.evaluate(() => localStorage.getItem('fdb:rule'))).toBe('"1"');
     await page.getByRole('button', { name: 'Back to the start' }).click();
     await page.getByRole('link', { name: '2 players' }).click();
-    await page.getByRole('button', { name: '▶ Kick off' }).click();
+    await page.getByRole('button', { name: 'Kick off' }).click();
     await pastLineups(page);
     await expect(page.locator('.toss')).toContainText('1 toque');
     noProblems(watch);
@@ -223,20 +223,23 @@ test.describe('Picking teams', () => {
     await page.goto('/');
     await page.getByRole('link', { name: '1 player' }).click();
     const yours = page.getByRole('group', { name: 'Your team' });
-    const theirs = page.getByRole('group', { name: 'The computer plays' });
+    const theirs = page.getByRole('group', { name: 'Computer' });
     await expect(yours.locator('[data-team="brazil"] .pk-shorts')).toHaveAttribute('fill', '#1F3FA8');
     await expect(yours.locator('[data-team="australia"] .pk-shorts')).toHaveAttribute('fill', '#00843D');
-    await expect(theirs.locator('[data-team="any"] .pk-kit')).toHaveCount(0);
+    await expect(yours.getByRole('button')).toHaveCount(24);
     const list = (await page.locator('.pick-list').boundingBox())!;
     const kick = (await page.locator('.btn.kick').boundingBox())!;
-    expect(list.y + list.height).toBeLessThanOrEqual(kick.y);
+    expect(list.y + list.height <= kick.y || kick.x + kick.width <= list.x).toBe(true);
     expect(kick.y + kick.height).toBeLessThanOrEqual(page.viewportSize()!.height);
     await yours.getByRole('button', { name: 'Brazil' }).click();
     await expect(yours.getByRole('button', { name: 'Brazil' })).toHaveAttribute('aria-pressed', 'true');
     /* the computer cannot play as Brazil too */
+    await page.getByRole('button', { name: /^Computer/ }).click();
+    await expect(theirs.locator('[data-team="any"]')).toBeVisible();
+    await expect(theirs.locator('[data-team="any"] .pk-kit')).toHaveCount(0);
     await expect(theirs.getByRole('button', { name: 'Brazil' })).toBeDisabled();
     await theirs.getByRole('button', { name: 'Argentina' }).click();
-    await page.getByRole('button', { name: '▶ Kick off' }).click();
+    await page.getByRole('button', { name: 'Kick off' }).click();
     await expect(page).toHaveURL(/#\/computador$/);
     const score = page.locator('.match-score');
     await expect(score).toHaveAccessibleName('Brazil 0, Argentina 0');
@@ -248,18 +251,23 @@ test.describe('Picking teams', () => {
     /* kept: the same picks next time */
     await page.goto('/#/teams-1');
     await expect(yours.getByRole('button', { name: 'Brazil' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: /^Computer/ }).click();
     await expect(theirs.getByRole('button', { name: 'Argentina' })).toHaveAttribute('aria-pressed', 'true');
     noProblems(watch);
   });
 
   test('says so when the two picked look alike on the table, and not when their flags tell them apart', async ({ page }) => {
     await page.goto('/#/teams-2');
-    const [bottom, top] = [page.getByRole('group', { name: 'Player at the bottom' }), page.getByRole('group', { name: 'Player at the top' })];
+    const [bottom, top] = [page.getByRole('group', { name: 'Bottom player' }), page.getByRole('group', { name: 'Top player' })];
     await bottom.getByRole('button', { name: 'Liverpool' }).click();
+    await page.getByRole('button', { name: /^Top player/ }).click();
     await top.getByRole('button', { name: 'Manchester United' }).click();
     await expect(page.locator('.pick-warn')).toContainText('look alike');
+    await expect(page.locator('.pick-warn .bt-btn')).toHaveCount(2);
     /* both yellow, but 🇧🇷 and 🇦🇺 are on the buttons */
+    await page.getByRole('button', { name: /^Bottom player/ }).click();
     await bottom.getByRole('button', { name: 'Brazil' }).click();
+    await page.getByRole('button', { name: /^Top player/ }).click();
     await top.getByRole('button', { name: 'Australia' }).click();
     await expect(page.locator('.pick-warn')).toHaveText('');
   });
@@ -289,26 +297,28 @@ test.describe('Picking teams', () => {
     await expect(page.locator('.win')).toContainText('É campeão!', { timeout: 10000 });
     await page.getByRole('button', { name: 'Change teams' }).click();
     await expect(page).toHaveURL(/#\/teams-2$/);
-    await expect(page.getByRole('button', { name: '▶ Kick off' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Kick off' })).toBeVisible();
   });
 
   test('a crest for the team picked, from a picture: every shirt of that team wears it', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/#/teams-2');
-    await page.getByRole('group', { name: 'Player at the bottom' }).getByRole('button', { name: 'Palmeiras' }).click();
-    const add = page.locator('.crest-btn').first();
-    await expect(add).toHaveText('📷 Add a crest: Palmeiras');
+    await page.getByRole('group', { name: 'Bottom player' }).getByRole('button', { name: 'Palmeiras' }).click();
+    const add = page.locator('.crest-btn');
+    await expect(add.locator('input')).toHaveAccessibleName('Add a crest for Palmeiras');
     await add.locator('input[type="file"]').setInputFiles(PICTURE);
     await expect(page.locator('.pick-said')).toHaveText('Crest saved for Palmeiras, on this device.');
-    await expect(add).toHaveText('📷 Change crest: Palmeiras');
-    /* on its shirt on both sides */
-    await expect(page.locator('.team[data-team="palmeiras"] .pk-crest')).toHaveCount(2);
-    await expect(page.locator('.team[data-team="palmeiras"] .pk-shorts')).toHaveCount(2);
+    await expect(add.locator('input')).toHaveAccessibleName('Change crest for Palmeiras');
+    for (const kit of [page.locator('.team[data-team="palmeiras"]'), page.locator('.pick-side[aria-pressed=true]')]) {
+      await expect(kit.locator('.pk-crest')).toHaveCount(1);
+      await expect(kit.locator('.pk-shorts')).toHaveCount(1);
+    }
     expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('fdb:crests') ?? '{}')))).toEqual(['palmeiras']);
     /* Anyone, at the top, has no crest to add */
-    await expect(page.locator('.crest-btn').nth(1)).toBeHidden();
-    await page.getByRole('group', { name: 'Player at the top' }).getByRole('button', { name: 'Flamengo' }).click();
-    await page.getByRole('button', { name: '▶ Kick off' }).click();
+    await page.getByRole('button', { name: /^Top player/ }).click();
+    await expect(add).toBeHidden();
+    await page.getByRole('group', { name: 'Top player' }).getByRole('button', { name: 'Flamengo' }).click();
+    await page.getByRole('button', { name: 'Kick off' }).click();
     const sides = page.locator('.score-side');
     await expect(sides.first().locator('.team-crest')).toBeVisible();
     await expect(sides.first().locator('.pk-kit')).toHaveCount(0);
@@ -320,7 +330,7 @@ test.describe('Picking teams', () => {
 
   test('has no accessibility violations', async ({ page }) => {
     await page.goto('/#/teams-1');
-    await expect(page.getByRole('button', { name: '▶ Kick off' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Kick off' })).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });
