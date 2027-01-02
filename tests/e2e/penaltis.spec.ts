@@ -118,7 +118,7 @@ test.describe('Pênaltis', () => {
   test('from the start screen: two players, a toss, the goleiro placed and Pronto, and a goal counted', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/');
-    await page.getByRole('link', { name: '🥅 Pênaltis' }).click();
+    await page.getByRole('link', { name: 'Pênaltis' }).click();
     await expect(page.getByRole('heading', { name: 'Pênaltis' })).toBeVisible();
     await page.getByRole('link', { name: '👥 2 players' }).click();
     await page.getByRole('button', { name: '▶ Start' }).click();

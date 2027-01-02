@@ -67,7 +67,7 @@ test.beforeEach(() => { deployed = false; swAsked = 0; });
 test('a new version is found when the app comes back to the front, waits for a tap, and the tap swaps it in', async ({ page }) => {
   const watch = watchPage(page, origin);
   await page.goto(`${origin}/`);
-  await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   /* opened again, as a player coming back does: now the worker runs the app */
   const reopened = Date.now();
@@ -97,7 +97,7 @@ test('a new version is found when the app comes back to the front, waits for a t
   await button.click();
   await reloaded;
   expect(await page.evaluate(() => (window as unknown as { before?: boolean }).before ?? false)).toBe(false);
-  await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
   await expect(button).toHaveCount(0);
   expect(await page.evaluate(async () => {
     const r = (await navigator.serviceWorker.getRegistration())!;
@@ -117,7 +117,7 @@ test('a swap that never comes: the second tap reloads outright, and then it says
   /* in every page from now on: the worker never hears from the app */
   await page.addInitScript(() => { ServiceWorker.prototype.postMessage = () => undefined; });
   await page.goto(`${origin}/`);
-  await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   const reopened = Date.now();
   await page.reload();

@@ -107,6 +107,6 @@ export function launchStyle(d: Device, o: Orientation): string {
   /* an iPad keeps its status bar held sideways; an iPhone hides it, and its notch goes to the side */
   const iPad = d.w >= 744;
   const [top, side] = o === 'portrait' ? [d.top, 0] : [iPad ? d.top : 0, d.side];
-  return `.modes, .settings-btn, .home-how, .update { visibility: hidden !important; }
+  return `.modes, .home-tools, .update, .sound-note { visibility: hidden !important; }
     .app { padding-top: ${top + 12}px !important; padding-left: calc(${side}px + var(--gutter)) !important; padding-right: calc(${side}px + var(--gutter)) !important; }`;
 }

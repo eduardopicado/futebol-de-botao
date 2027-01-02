@@ -6,24 +6,22 @@
 import { expect, test, type Page } from '@playwright/test';
 import { noProblems, watchPage } from './helpers';
 
-const intro = (page: Page) => page.locator('.home h1 .swash .intro');
-
-/** where the ball stopped, and where the line under the word ends */
-const ends = (page: Page) => page.evaluate(() => {
-  const swash = document.querySelector('.home h1 .swash')!.getBoundingClientRect();
-  const ball = document.querySelector('.home h1 .swash .intro circle:last-child')!.getBoundingClientRect();
-  return { ball: ball.right, line: swash.left + swash.width * 0.98 };
-});
+const intro = (page: Page) => page.locator('.home-title .intro');
 
 test.describe('The flick as the app opens', () => {
   test('your button flicks the ball along the line under Botão, and it stops at the end', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/');
     await expect(intro(page)).toBeAttached();
-    /* the button goes once the ball has stopped; the ball stays, a full stop */
-    await expect(intro(page).locator('g')).toHaveCount(0, { timeout: 5000 });
-    const { ball, line } = await ends(page);
-    expect(Math.abs(ball - line)).toBeLessThan(2);
+    const end = await intro(page).evaluate(async (layer) => {
+      await Promise.all(layer.getAnimations({ subtree: true }).map((a) => a.finished));
+      const ball = layer.querySelector('.home-ball')!.getBoundingClientRect();
+      const disc = layer.querySelector('.home-disc')!.getBoundingClientRect();
+      const logo = layer.getBoundingClientRect();
+      return { x: (ball.left + ball.width / 2 - logo.left) / logo.width, gap: ball.left - disc.right };
+    });
+    expect(end.x).toBeCloseTo(308 / 356, 2);
+    expect(end.gap).toBeGreaterThan(0);
     noProblems(watch);
   });
 
@@ -31,7 +29,7 @@ test.describe('The flick as the app opens', () => {
     const watch = watchPage(page);
     await page.goto('/');
     await expect(intro(page).locator('g')).toHaveCount(1);
-    await page.getByRole('link', { name: '🤖 1 player' }).click();
+    await page.getByRole('link', { name: '1 player' }).click();
     await expect(page.getByRole('heading', { name: '1 player' })).toBeVisible();
     noProblems(watch);
   });
@@ -42,8 +40,7 @@ test.describe('The flick as the app opens', () => {
     await expect(intro(page)).toBeAttached();
     await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Back to the start' }).click();
-    await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
-    await page.waitForTimeout(800);
+    await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
     await expect(intro(page)).toHaveCount(0);
     noProblems(watch);
   });
@@ -52,8 +49,7 @@ test.describe('The flick as the app opens', () => {
     const watch = watchPage(page);
     await page.goto('/#/treino');
     await page.getByRole('button', { name: 'Back to the start' }).click();
-    await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
-    await page.waitForTimeout(800);
+    await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
     await expect(intro(page)).toHaveCount(0);
     noProblems(watch);
   });
@@ -63,9 +59,9 @@ test.describe('The flick as the app opens', () => {
     test('not at all', async ({ page }) => {
       const watch = watchPage(page);
       await page.goto('/');
-      await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
-      await page.waitForTimeout(800);
+      await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
       await expect(intro(page)).toHaveCount(0);
+      await expect(page.locator('.home-ball')).toBeVisible();
       noProblems(watch);
     });
   });

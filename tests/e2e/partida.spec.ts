@@ -73,7 +73,7 @@ test.describe('Partida', () => {
   test('starts with a coin toss, then the kick-off: four a side, two goleiros, all of it on the screen', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/');
-    await page.getByRole('link', { name: '👥 2 players' }).click();
+    await page.getByRole('link', { name: '2 players' }).click();
     await page.getByRole('button', { name: '▶ Kick off' }).click();
     /* the line-ups first (their own test below), and on to the toss */
     await pastLineups(page);

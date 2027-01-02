@@ -229,7 +229,8 @@ src/game/guide.ts         How to play: the steps to tap through, each demo playe
 src/game/choices.ts       what the settings chose, read where a game needs it
 src/game/scene.ts         the desk round the table (the pictures in src/assets/)
 src/game/home.ts          the start screen: 1 player, 2 players, Copa, Pênaltis,
-                          Treino, How to play (offered the first time), and ⚙
+                          Treino, How to play and Settings
+src/game/icons.ts         the menu’s symbols, drawn on a 24-unit grid
 src/game/intro.ts         the flick along the title's line as the app opens: once,
                           never in the way, not under Reduce Motion
 src/game/pick.ts          picking the teams before a match (or your team for a

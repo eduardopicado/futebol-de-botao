@@ -7,7 +7,7 @@
  * and says in the note what it led to; nothing of it stays on the table but
  * where the buttons ended up. Each step's demo has its own lifetime and its
  * own table, so moving on in the middle of one stops it dead. Opening the
- * guide marks it as seen, and the start screen stops offering it. */
+ * guide removes the highlight on its start screen link. */
 
 import { el } from '../lib/dom';
 import { lifetime, type Life } from '../lib/life';

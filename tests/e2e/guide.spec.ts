@@ -1,6 +1,5 @@
-/* How to play: offered the first time, stepped through with every demo
- * played to its end, at either rule; turned down for good; and a demo left in
- * the middle goes no further. */
+/* The guide stays in reach on each visit. Each demo plays to its end
+ * under either rule, and a demo left in the middle goes no further. */
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -16,13 +15,13 @@ async function watched(page: Page, title: string): Promise<void> {
 }
 
 test.describe('How to play', () => {
-  test('the first time, the start screen offers it; every step is shown, and Got it goes back to the start', async ({ page }) => {
+  test('the first time, the start screen highlights it; every step is shown, and Got it goes back to the start', async ({ page }) => {
     const watch = watchPage(page);
     await recordSpeech(page);
     await page.goto('/');
-    const offer = page.getByRole('group', { name: 'New here?' });
-    await expect(offer).toBeVisible();
-    await offer.getByRole('link', { name: '📖 How to play' }).click();
+    const help = page.getByRole('link', { name: 'How to play' });
+    await expect(help).toHaveClass(/first/);
+    await help.click();
     await expect(page.getByRole('heading', { name: 'How to play', level: 1 })).toBeVisible();
     await expect(page.locator('.guide-count')).toHaveText('1 of 6');
     await expect(page.getByRole('button', { name: '← Back' })).toBeDisabled();
@@ -42,23 +41,27 @@ test.describe('How to play', () => {
     }
     await expect(page.locator('.guide-count')).toHaveText('6 of 6');
     await page.getByRole('button', { name: '✓ Got it' }).click();
-    /* seen: no more offer, and the guide is still there below the ways to play */
-    await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
-    await expect(page.getByRole('group', { name: 'New here?' })).toHaveCount(0);
-    await expect(page.locator('.home-how').getByRole('link', { name: '📖 How to play' })).toBeVisible();
+    await expect(help).toBeVisible();
+    await expect(help).not.toHaveClass(/first/);
     noProblems(watch);
   });
 
-  test('Not now: the offer goes, for good, and the guide waits below the ways to play', async ({ page }) => {
+  test('the guide stays in place after opening it, including after a reload', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/');
-    await page.getByRole('button', { name: 'Not now' }).click();
-    await expect(page.getByRole('group', { name: 'New here?' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: '📖 How to play' })).toBeVisible();
+    const help = page.getByRole('link', { name: 'How to play' });
+    await expect(help).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const before = await help.boundingBox();
+    await help.click();
+    await page.getByRole('button', { name: 'Back to the start' }).click();
+    await expect(help).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
-    await expect(page.getByRole('group', { name: 'New here?' })).toHaveCount(0);
-    await page.getByRole('link', { name: '📖 How to play' }).click();
+    await expect(help).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(help).not.toHaveClass(/first/);
+    expect(await help.boundingBox()).toEqual(before);
+    await help.click();
     await expect(page.locator('.guide-title')).toHaveText('Flick');
     noProblems(watch);
   });
@@ -117,14 +120,14 @@ test.describe('How to play', () => {
     await expect(page.locator('.bt-btn.us.b3')).toHaveAttribute('data-y', '56.500');
     /* and leaving in the middle of one is clean */
     await page.getByRole('button', { name: 'Back to the start' }).click();
-    await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
     await page.waitForTimeout(3000);
     noProblems(watch);
   });
 
-  test('has no accessibility violations, the guide nor the offer', async ({ page }) => {
+  test('the start screen and the guide have no accessibility violations', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('group', { name: 'New here?' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'How to play' })).toBeVisible();
     const home = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(home.violations.map((v) => v.id)).toEqual([]);
     await page.goto('/#/how-to-play');

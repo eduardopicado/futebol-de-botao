@@ -62,7 +62,7 @@ test.describe('Treino', () => {
   test('from the start screen onto the table: it all fits, with nothing to scroll, the words above the table or beside it', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/');
-    await page.getByRole('link', { name: '⚽ Treino' }).click();
+    await page.getByRole('link', { name: 'Treino' }).click();
     await expect(page.locator('.bt-btn.us')).toHaveCount(3);
     await expect(page.locator('.bt-btn.them')).toHaveCount(3);
     await expect(page.locator('.bt-keeper.away')).toBeVisible();

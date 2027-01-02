@@ -39,7 +39,7 @@ test.describe('Against the computer', () => {
   test('from the start screen: 1 player, a toss, and the computer plays its own turns', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/');
-    await page.getByRole('link', { name: '🤖 1 player' }).click();
+    await page.getByRole('link', { name: '1 player' }).click();
     await page.getByRole('button', { name: '▶ Kick off' }).click();
     await pastLineups(page);
     await expect(game(page)).toHaveAttribute('data-phase', 'kickoff', { timeout: 6000 });

@@ -24,14 +24,14 @@ test.describe('The router', () => {
     const watch = watchPage(page);
     await page.route(TREINO, (route) => route.abort());
     await page.goto('/');
-    await page.getByRole('link', { name: '⚽ Treino' }).click();
+    await page.getByRole('link', { name: 'Treino' }).click();
     await expect(page.getByRole('heading', { name: 'Oops!' })).toBeVisible();
     await expect(page.locator('.route-error')).toContainText('That screen would not open.');
     expect(watch.errors.some((e) => e.startsWith('Could not open #/treino:'))).toBe(true);
     /* nothing went wrong but that */
     expect(watch.errors.filter((e) => !e.includes('treino'))).toEqual([]);
     await page.getByRole('button', { name: 'Back to the start' }).click();
-    await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
     expect(watch.external).toEqual([]);
   });
 
@@ -59,7 +59,7 @@ test.describe('The router', () => {
     let fetched = false;
     await page.route(TREINO, async (route) => { await sleep(1500); await route.continue(); fetched = true; });
     await page.goto('/');
-    await page.getByRole('link', { name: '⚽ Treino' }).click();
+    await page.getByRole('link', { name: 'Treino' }).click();
     /* changed his mind while it loads */
     await page.evaluate(() => { location.hash = '#/settings'; });
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
@@ -74,7 +74,7 @@ test.describe('The router', () => {
   test('an address the app does not know opens the start screen', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/#/nowhere');
-    await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
     expect(await page.title()).toBe('Futebol de Botão');
     noProblems(watch);
   });
