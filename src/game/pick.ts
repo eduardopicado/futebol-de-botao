@@ -127,7 +127,8 @@ function picker(players: Players, purpose: Purpose = 'match') {
         sfx.tap();
         if (picks.side === 'b') picks.b = team;
         else if (team) picks.a = team;
-        said.textContent = '';
+        /* Keep the crest receipt until the side changes. Removing a line above
+           the kits between two taps would move a different team under the finger. */
         draw();
       });
       button.addEventListener('focus', () => {

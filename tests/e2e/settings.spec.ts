@@ -349,6 +349,21 @@ test.describe('Picking teams', () => {
     noProblems(watch);
   });
 
+  test('a crest confirmation does not move the next team out from under a double tap', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto('/#/teams-2');
+    await page.locator('.crest-btn input').setInputFiles(PICTURE);
+    await expect(page.locator('.pick-said')).toContainText('Crest saved');
+    await page.evaluate(() => document.fonts.ready);
+    const brazil = page.locator('[data-team="brazil"]');
+    const box = (await brazil.boundingBox())!;
+    for (let i = 0; i < 2; i++) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 10);
+    await expect(brazil).toHaveAttribute('aria-pressed', 'true');
+    expect((await brazil.boundingBox())!.y).toBeCloseTo(box.y);
+    await page.getByRole('button', { name: /^Top player/ }).click();
+    await expect(page.locator('.pick-said')).toBeEmpty();
+  });
+
   test('includes the opponent badge in the accessible kit name and has no accessibility violations', async ({ page }) => {
     await seed(page, { 'team-b': 'psg' });
     await page.goto('/#/teams-1');
