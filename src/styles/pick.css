@@ -31,15 +31,17 @@ body:has(> .update) .app:has(> .pick) { padding-bottom: 12px; }
   border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 2px 0 #021d1ab3;
 }
 .pick-top .icon-btn { font: 700 24px/1 var(--reading); }
-.pick-top .crest-btn:not([hidden]) { color: var(--ice); }
-.pick-top .crest-label { display: none; }
+.pick-top .crest-btn:not([hidden]) {
+  display: flex; align-items: center; justify-content: center; color: var(--ice);
+  flex-direction: column; gap: 1px; font: 700 min(.75rem, 14px)/1 var(--reading);
+}
+.pick-top .crest-btn svg { width: 22px; height: 22px; }
 @container picker (width >= 42rem) and (height >= 36rem) {
   .pick-top { grid-template-columns: 92px minmax(0, 1fr) 92px; }
   .pick-top .crest-btn:not([hidden]) {
-    width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;
-    font: 700 1rem/1 var(--reading);
+    width: 100%; flex-direction: row; gap: 6px; font-size: 1rem;
   }
-  .pick-top .crest-label { display: inline; }
+  .pick-top .crest-btn svg { width: 24px; height: 24px; }
 }
 .pick-setup {
   grid-area: setup; display: flex; flex-direction: column; gap: 8px;

@@ -89,6 +89,29 @@ test('the kits stay put when double tapping a team that needs an away shirt', as
   }
 });
 
+test('Crest stays visible under the camera inside the phone button, even with enlarged text', async ({ page }) => {
+  await page.goto('/#/teams-1');
+  const button = page.locator('.pick-top .crest-btn');
+  const label = button.getByText('Crest', { exact: true });
+  await expect(label).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[320, 568], [393, 852], [667, 375]]) {
+    await page.setViewportSize({ width, height });
+    for (const scale of [100, 200]) {
+      await page.addStyleTag({ content: `html { font-size: ${scale}% }` });
+      await expect(label).toBeInViewport({ ratio: 1 });
+      const box = (await button.boundingBox())!;
+      const icon = (await button.locator('svg').boundingBox())!;
+      const word = (await label.boundingBox())!;
+      expect([box.width, box.height]).toEqual([48, 48]);
+      expect(word.y).toBeGreaterThanOrEqual(icon.y + icon.height);
+      expect(word.x).toBeGreaterThanOrEqual(box.x);
+      expect(word.x + word.width).toBeLessThanOrEqual(box.x + box.width);
+      expect(word.y + word.height).toBeLessThanOrEqual(box.y + box.height);
+    }
+  }
+});
+
 test('the shootout controls stay in sight when rotating a small phone', async ({ page }) => {
   await seed(page, { 'team-a': 'liverpool', 'team-b': 'man-united' });
   await page.goto('/#/pen-teams-2');
