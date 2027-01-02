@@ -67,7 +67,7 @@ test.beforeEach(() => { deployed = false; swAsked = 0; });
 test('a new version is found when the app comes back to the front, waits for a tap, and the tap swaps it in', async ({ page }) => {
   const watch = watchPage(page, origin);
   await page.goto(`${origin}/`);
-  await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   /* opened again, as a player coming back does: now the worker runs the app */
   const reopened = Date.now();
@@ -88,6 +88,21 @@ test('a new version is found when the app comes back to the front, waits for a t
   /* back to the front, as after the iPad has been asleep */
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(button).toBeVisible();
+  /* A click would scroll the update into view. Check it on arrival, with
+     the last game mode still visible and clear of the button. */
+  const original = page.viewportSize()!;
+  const treino = page.getByRole('link', { name: 'Treino' });
+  /* The iPhone mini has 680 × 339 left after the landscape safe areas. */
+  for (const [width, height] of [[375, 667], [667, 375], [375, 553], [320, 568], [852, 393], [680, 339]]) {
+    await page.setViewportSize({ width, height });
+    const screen = `${width} × ${height}`;
+    await expect(button, `Update at ${screen}`).toBeInViewport({ ratio: 1 });
+    await expect(treino, `Treino at ${screen}`).toBeInViewport({ ratio: 1 });
+    const last = (await treino.boundingBox())!;
+    const update = (await button.boundingBox())!;
+    expect(last.y + last.height, screen).toBeLessThanOrEqual(update.y);
+  }
+  await page.setViewportSize(original);
   /* waiting for the tap: the new worker waits, the old one still runs the app */
   expect(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())!.waiting)).toBe(true);
   await page.evaluate(() => { (window as unknown as { before: boolean }).before = true; });
@@ -97,7 +112,7 @@ test('a new version is found when the app comes back to the front, waits for a t
   await button.click();
   await reloaded;
   expect(await page.evaluate(() => (window as unknown as { before?: boolean }).before ?? false)).toBe(false);
-  await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
   await expect(button).toHaveCount(0);
   expect(await page.evaluate(async () => {
     const r = (await navigator.serviceWorker.getRegistration())!;
@@ -117,7 +132,7 @@ test('a swap that never comes: the second tap reloads outright, and then it says
   /* in every page from now on: the worker never hears from the app */
   await page.addInitScript(() => { ServiceWorker.prototype.postMessage = () => undefined; });
   await page.goto(`${origin}/`);
-  await expect(page.getByRole('link', { name: '🤖 1 player' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '1 player' })).toBeVisible();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   const reopened = Date.now();
   await page.reload();

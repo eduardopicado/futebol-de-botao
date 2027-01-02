@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 356 228" role="img" aria-label="Futebol de Botão">
+<defs>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe579"/><stop offset=".47" stop-color="#ffcb36"/><stop offset="1" stop-color="#ffac18"/></linearGradient>
+ <linearGradient id="ivory" x2="0" y2="1"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#fff2d8"/></linearGradient>
+ <g id="top" fill-rule="evenodd"><g transform="translate(42 19) scale(1.03 1.09)">
+   <path transform="translate(0 0)" d="M0 0H28V9H11V17H25V26H11V42H0Z"/>
+   <path transform="translate(31 0)" d="M0 0H11V33H20V0H31V35L24 42H7L0 35Z"/>
+   <path transform="translate(65 0)" d="M0 0H31V10H21V42H10V10H0Z"/>
+   <path transform="translate(99 0)" d="M0 0H28V9H11V16H25V25H11V33H28V42H0Z"/>
+   <path transform="translate(130 0)" d="M0 0H25L31 6V17L27 21L31 25V36L25 42H0ZM11 9V17H20V9ZM11 25V33H20V25Z"/>
+   <path transform="translate(164 0)" d="M7 0H25L32 7V35L25 42H7L0 35V7ZM11 9V33H21V9Z"/>
+   <path transform="translate(199 0)" d="M0 0H11V32H27V42H0Z"/></g>
+  <g transform="translate(284 28) scale(.66 .87)">
+   <path transform="translate(0 0)" d="M0 0H23L31 8V34L23 42H0ZM11 9V33H20V9Z"/>
+   <path transform="translate(34 0)" d="M0 0H28V9H11V16H25V25H11V33H28V42H0Z"/></g></g>
+ <g id="bottom" fill-rule="evenodd"><g transform="translate(37 95) scale(1.725 1.656)">
+   <path transform="translate(0 0)" d="M0 0H25L31 6V17L27 21L31 25V36L25 42H0ZM11 9V17H20V9ZM11 25V33H20V25Z"/>
+   <path transform="translate(34 0)" d="M7 0H25L32 7V35L25 42H7L0 35V7ZM11 9V33H21V9Z"/>
+   <path transform="translate(69 0)" d="M0 0H31V10H21V42H10V10H0Z"/>
+   <path transform="translate(103 0)" d="M0 42L7 0H27L34 42H23L22 34H12L11 42ZM13 25H21L18.5 9H15.5Z"/>
+   <path transform="translate(140 0)" d="M7 0H25L32 7V35L25 42H7L0 35V7ZM11 9V33H21V9Z"/></g><path d="M221 89L223 80Q228 75 238 78L245 80Q250 82 256 77L254 86Q250 91 241 88L234 86Q228 84 221 89Z"/></g>
+</defs>
+<g transform="translate(14 10) rotate(-4 178 83) skewX(-10)" stroke-linejoin="round">
+ <g fill="#031F1E" stroke="#031F1E" stroke-width="12"><use href="#top" y="5"/><use href="#bottom" y="6"/><use href="#top"/><use href="#bottom"/></g>
+ <use href="#top" fill="#719A88" y="4"/><use href="#bottom" y="5" fill="#B46112"/>
+ <use href="#top" fill="url(#ivory)"/><use href="#bottom" fill="url(#gold)"/>
+ <path d="M13 25H37V31H5ZM0 38H37V44H8ZM17 51H37V57H24Z" fill="#87E8C8"/>
+ <path d="M38 181L282 192L280 200Z" fill="#8FEAD3"/>
+ <path d="M277 200H319V192H277Z" fill="#fff6e7"/>
+</g>
+</svg>

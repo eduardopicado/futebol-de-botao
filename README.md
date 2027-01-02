@@ -1,8 +1,8 @@
 # Futebol de Botão
 
-The Brazilian table-football game, for the iPad and phones, for all ages. Put
-a finger on one of your buttons, pull back, let go: three touches a turn, and
-tap **Pro gol!** before you shoot.
+Play Brazilian table football on iPad or phone. Pull back on a button and
+let go to flick it. Tap **Pro gol!** before you shoot. Choose one or three
+touches per turn in Settings.
 
 No accounts, no tracking, no network requests. It works offline once added
 to the home screen.
@@ -57,8 +57,8 @@ to the Home Screen again: iOS keeps the picture it was given then.
   freely. Every set-up comes with a way to score, and **Show me** plays it.
   **🧤 Goleiro** turns it round: ten shots by the computer at your goal, to
   save; your best is kept.
-- **📖 How to play:** a short guide, offered the first time the app is
-  opened and below the ways to play after that. Each step is a few words and
+- **How to play** stays at the top left of the start screen. A mint border
+  highlights it until you open the guide. Each step is a few words and
   a little match played on the table to show them: the flick, the touches,
   **Pro gol!**, the goleiro, fouls, no parking at 1 Toque, and the kick-off.
 - **Picking teams:** every match starts by picking each side's team, from

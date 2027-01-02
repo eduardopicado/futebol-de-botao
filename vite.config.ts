@@ -57,7 +57,7 @@ export default defineConfig({
       manifest: {
         name: 'Futebol de Botão',
         short_name: 'Botão',
-        description: 'Brazilian table football: flick your buttons, three touches to score. No accounts, no tracking, works offline.',
+        description: 'Play Brazilian table football on your own or with a friend. Works offline, with no accounts or tracking.',
         lang: 'en-AU',
         start_url: './',
         scope: './',

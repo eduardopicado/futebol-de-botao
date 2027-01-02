@@ -229,9 +229,10 @@ src/game/guide.ts         How to play: the steps to tap through, each demo playe
 src/game/choices.ts       what the settings chose, read where a game needs it
 src/game/scene.ts         the desk round the table (the pictures in src/assets/)
 src/game/home.ts          the start screen: 1 player, 2 players, Copa, Pênaltis,
-                          Treino, How to play (offered the first time), and ⚙
-src/game/intro.ts         the flick along the title's line as the app opens: once,
-                          never in the way, not under Reduce Motion
+                          Treino, How to play and Settings
+src/game/icons.ts         the menu’s symbols, drawn on a 24-unit grid
+src/game/intro.ts         draws the title and the selected team's button, with
+                          one opening flick unless Reduce Motion is on
 src/game/pick.ts          picking the teams before a match (or your team for a
                           Copa), kept for next time, and a crest for the team picked
 src/game/shirts.ts        a team as a shirt to tap, and the button that gives a
@@ -267,6 +268,7 @@ src/lib/                  speech, sfx, audio (the commentator's recorded lines),
                           and its states), pad (game
                           controllers: the sticks, the d-pad through a
                           screen's buttons, the aim kept when a stick is let go)
+src/assets/wordmark.svg   the home screen lettering and underline
 src/assets/tray.webp      the wooden tray, cut from the design handoff, its rim
                           as deep at the bottom as at the top
 src/assets/botao.webp     a botão's light and shade, modelled in 3D and lit

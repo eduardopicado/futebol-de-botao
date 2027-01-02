@@ -27,7 +27,7 @@ test.describe('Settings', () => {
     await expect(page.getByRole('button', { name: '5 goals' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'Back to the start' }).click();
-    await page.getByRole('link', { name: '👥 2 players' }).click();
+    await page.getByRole('link', { name: '2 players' }).click();
     await page.getByRole('button', { name: '▶ Kick off' }).click();
     await pastLineups(page);
     await expect(page.locator('.toss')).toContainText('First to 5 goals');
@@ -43,7 +43,7 @@ test.describe('Settings', () => {
     await expect(page.getByRole('button', { name: '3 goals' })).toHaveAttribute('aria-pressed', 'false');
     expect(await page.evaluate(() => localStorage.getItem('fdb:half'))).toBe('6');
     await page.getByRole('button', { name: 'Back to the start' }).click();
-    await page.getByRole('link', { name: '👥 2 players' }).click();
+    await page.getByRole('link', { name: '2 players' }).click();
     await page.getByRole('button', { name: '▶ Kick off' }).click();
     await pastLineups(page);
     await expect(page.locator('.toss')).toContainText('Two halves of 6 turns each');
@@ -64,7 +64,7 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: '5 and a goleiro' }).click();
     expect(await page.evaluate(() => localStorage.getItem('fdb:buttons'))).toBe('5');
     await page.getByRole('button', { name: 'Back to the start' }).click();
-    await page.getByRole('link', { name: '👥 2 players' }).click();
+    await page.getByRole('link', { name: '2 players' }).click();
     await page.getByRole('button', { name: '▶ Kick off' }).click();
     await pastLineups(page);
     await expect(page.locator('.game')).toHaveAttribute('data-phase', 'kickoff', { timeout: 6000 });
@@ -81,7 +81,7 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: '1 toque' }).click();
     expect(await page.evaluate(() => localStorage.getItem('fdb:rule'))).toBe('"1"');
     await page.getByRole('button', { name: 'Back to the start' }).click();
-    await page.getByRole('link', { name: '👥 2 players' }).click();
+    await page.getByRole('link', { name: '2 players' }).click();
     await page.getByRole('button', { name: '▶ Kick off' }).click();
     await pastLineups(page);
     await expect(page.locator('.toss')).toContainText('1 toque');
@@ -221,7 +221,7 @@ test.describe('Picking teams', () => {
   test('1 player: your team and the computer\'s, kept for next time, and the match plays in their colours', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/');
-    await page.getByRole('link', { name: '🤖 1 player' }).click();
+    await page.getByRole('link', { name: '1 player' }).click();
     const yours = page.getByRole('group', { name: 'Your team' });
     const theirs = page.getByRole('group', { name: 'The computer plays' });
     await expect(yours.locator('[data-team="brazil"] .pk-shorts')).toHaveAttribute('fill', '#1F3FA8');

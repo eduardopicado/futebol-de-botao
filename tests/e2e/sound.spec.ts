@@ -49,7 +49,7 @@ const stopAudio = (page: Page) => page.evaluate(() => (window as unknown as { __
 /** opened, tapped, and the sound heard going for a moment */
 async function soundGoing(page: Page): Promise<void> {
   await page.goto('/');
-  await expect(page.getByRole('link', { name: '⚽ Treino' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Treino' })).toBeVisible();
   await page.mouse.click(5, 5);
   await expect(page.locator('html')).toHaveAttribute('data-sound', 'running');
   await page.waitForTimeout(1200);
@@ -61,7 +61,7 @@ test.describe('Sound, when iOS stops it', () => {
   test('away and back: the sound comes back with no tap, and nothing is said', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/');
-    await expect(page.getByRole('link', { name: '⚽ Treino' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Treino' })).toBeVisible();
     /* nothing to say before the sound has ever started */
     await awayAndBack(page);
     await expect(note(page)).toBeHidden();

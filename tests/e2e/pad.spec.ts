@@ -33,10 +33,15 @@ const reads = (page: Page, n: number): Promise<void> => page.evaluate(async (k) 
 }, n);
 
 async function press(page: Page, b: PadButton): Promise<void> {
-  const i = BUTTONS[b];
-  await page.evaluate((n) => { (window as unknown as { __pad: { buttons: boolean[] } }).__pad.buttons[n] = true; }, i);
-  await reads(page, 3);
-  await page.evaluate((n) => { (window as unknown as { __pad: { buttons: boolean[] } }).__pad.buttons[n] = false; }, i);
+  /* Release as soon as the game reads the press. Waiting on a round trip
+     here can turn a tap into a repeating d-pad hold on a busy device. */
+  await page.evaluate(async (n) => {
+    const w = window as unknown as { __pad: { buttons: boolean[] }; __reads: number };
+    const before = w.__reads;
+    w.__pad.buttons[n] = true;
+    while (w.__reads === before) await new Promise((r) => setTimeout(r, 4));
+    w.__pad.buttons[n] = false;
+  }, BUTTONS[b]);
   await reads(page, 2);
 }
 
@@ -103,27 +108,21 @@ test.describe('A game controller', () => {
     const watch = watchPage(page);
     await plugIn(page);
     await page.goto('/');
-    await expect(page.getByRole('link', { name: '⚽ Treino' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Treino' })).toBeVisible();
     await press(page, 'down');
     await expect(page.locator('body')).toHaveClass(/pad-on/);
-    const first = await page.evaluate(() => document.activeElement?.textContent ?? '');
-    expect(first).not.toBe('');
+    await expect(page.getByRole('link', { name: 'How to play' })).toBeFocused();
     await press(page, 'down');
-    const second = await page.evaluate(() => document.activeElement?.textContent ?? '');
-    expect(second).not.toBe(first);
+    await expect(page.locator('.modes a:focus')).toHaveCount(1);
     /* and the focus shows */
     const outline = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
     expect(outline).toBe('solid');
-    /* on to a link that opens a screen (the first time, "Not now" beside How
-       to play only closes the offer, wherever the layout puts it) */
-    for (let i = 0; i < 6 && !(await page.evaluate(() => !!document.activeElement?.matches('a[href]'))); i += 1) await press(page, 'down');
-    expect(await page.evaluate(() => document.activeElement?.matches('a[href]'))).toBe(true);
     await press(page, 'south');
     await expect(page).not.toHaveURL(/#\/home$|\/$/);
     /* the screen opened, its ← there to go back with */
     await expect(page.locator('button.icon-btn', { hasText: '←' })).toBeVisible();
     await press(page, 'start');
-    await expect(page.getByRole('link', { name: '⚽ Treino' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Treino' })).toBeVisible();
     /* a touch takes over: no focus ring */
     await page.mouse.click(2, 2);
     await expect(page.locator('body')).not.toHaveClass(/pad-on/);

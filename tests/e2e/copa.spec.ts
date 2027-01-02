@@ -55,7 +55,7 @@ test.describe('Copa', () => {
   test('from the start screen: pick a team, the three rounds are drawn, and the quarter-final is played against the first', async ({ page }) => {
     const watch = watchPage(page);
     await page.goto('/');
-    await page.getByRole('link', { name: '🏆 Copa' }).click();
+    await page.getByRole('link', { name: 'Copa' }).click();
     await expect(page.locator('.copa-intro')).toContainText('Three matches against the computer');
     await page.getByRole('link', { name: '▶ Pick your team' }).click();
     await expect(page.getByRole('heading', { name: '🏆 Copa' })).toBeVisible();
@@ -107,7 +107,7 @@ test.describe('Copa', () => {
     await expect(page.locator('.confetti')).toHaveCount(1);
     /* celebrated once: a later visit shows the trophy, quietly */
     await page.getByRole('button', { name: 'Back to the start' }).click();
-    await page.getByRole('link', { name: '🏆 Copa' }).click();
+    await page.getByRole('link', { name: 'Copa' }).click();
     await expect(page.locator('.copa-trophy')).toContainText('won the Copa');
     await expect(page.locator('.confetti')).toHaveCount(0);
     noProblems(watch);
